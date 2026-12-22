@@ -39,7 +39,7 @@ export const GoogleAuthModal = ({ isOpen, onClose, defaultRole = 'CITIZEN', defa
       if (!userData || !token) {
         throw new Error('Authentication response incomplete.');
       }
-      login(userData, token, res.refreshToken, true);
+      login(res, true);
       toast.success(`Signed in with Google as ${userData.name}`);
       onClose();
       const role = (userData.role || 'CITIZEN').toUpperCase();

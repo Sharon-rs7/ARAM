@@ -17,7 +17,12 @@ export const chatbotService = {
       conversationId = null;
     }
 
-    const hasAuthToken = Boolean(localStorage.getItem("token") || sessionStorage.getItem("token"));
+    const hasAuthToken = Boolean(
+      localStorage.getItem("accessToken") ||
+      sessionStorage.getItem("accessToken") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token")
+    );
     const isGuest = userRole === "GUEST" || !hasAuthToken;
 
     const payload = isGuest
