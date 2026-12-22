@@ -79,10 +79,10 @@ const ServerError = lazy(() => import("./pages/Errors/ServerError"));
 const Unauthorized = lazy(() => import("./pages/Errors/Unauthorized"));
 
 const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-slate-900 text-slate-100">
+  <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1523] text-[#0F2744] dark:text-slate-100">
     <div className="flex flex-col items-center space-y-3">
-      <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-      <p className="text-sm font-medium text-slate-400">Loading ARAM...</p>
+      <div className="w-10 h-10 border-4 border-[#0D9488] border-t-transparent rounded-full animate-spin"></div>
+      <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Loading ARAM...</p>
     </div>
   </div>
 );
@@ -157,6 +157,7 @@ function App() {
             <Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="/server-error" element={<ServerError />} />
             <Route path="/track-complaint" element={<TrackComplaint />} />
+            <Route path="/chatbot" element={<Chatbot />} />
 
             {/* Public Authentication Pages (Protected from logged-in users) */}
             <Route element={<PublicRoute />}>

@@ -50,7 +50,7 @@ export default function About() {
 
         <div>
           <Link
-            to="/citizen/chatbot"
+            to="/chatbot"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#163D32] hover:bg-[#1F5948] text-white text-sm font-bold transition"
           >
             <span>Open Legal Aid Assistant</span>

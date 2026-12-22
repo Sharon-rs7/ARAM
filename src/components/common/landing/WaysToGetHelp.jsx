@@ -37,13 +37,13 @@ const WaysToGetHelp = () => {
             if (res?.detectedLanguage) {
               toast.success(`Recognized in ${res.detectedLanguage}!`);
             }
-            navigate(`/citizen/chatbot?q=${encodeURIComponent(transcribedText)}`);
+            navigate(`/chatbot?q=${encodeURIComponent(transcribedText)}`);
           } else {
-            navigate("/citizen/chatbot");
+            navigate("/chatbot");
           }
         } catch (err) {
           toast.error("Voice recognition completed. Opening AI assistant...");
-          navigate("/citizen/chatbot");
+          navigate("/chatbot");
         }
       };
 
@@ -53,7 +53,7 @@ const WaysToGetHelp = () => {
       toast.info("Listening... Speak your grievance in Tamil, Hindi, or English.");
     } catch (err) {
       toast.error("Microphone permission required. Opening AI assistant...");
-      navigate("/citizen/chatbot");
+      navigate("/chatbot");
     }
   };
 

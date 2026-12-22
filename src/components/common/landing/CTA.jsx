@@ -26,7 +26,7 @@ const CTA = () => {
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3.5">
           {/* Primary CTA */}
           <Link
-            to="/citizen/chatbot"
+            to="/chatbot"
             className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#0D3B2E] hover:bg-[#165340] text-white font-bold text-sm shadow-md hover:shadow-lg transition inline-flex items-center justify-center gap-2.5 min-h-[48px]"
           >
             <MessageSquare size={16} />

@@ -37,7 +37,7 @@ export const translations = {
       connectGuide: "Connect Guide",
       noLegalFees: "No Legal Fees",
       piiPrivacy: "Strict PII Privacy",
-      dlsaAligned: "Tamil Nadu DLSA Aligned"
+      dlsaAligned: "Experimental Grievance Assistance"
     },
     trustStrip: {
       multilingual: "Multilingual Legal Assistance",
@@ -164,7 +164,7 @@ export const translations = {
       desc1: "ARAM (அறம்) is built on the fundamental belief that access to justice should not be barred by language, geography, or economic standing.",
       desc2: "By connecting citizens directly with grounded statutory knowledge and verified legal guides, ARAM ensures equitable legal awareness.",
       commitmentsTitle: "ARAM Core Commitments",
-      c1: "Zero Hallucination: All legal advice is verified against certified statutes.",
+      c1: "Experimental Guidance: Verify statutory references with official authorities.",
       c2: "Privacy Protection: Automatic PII masking of Aadhaar and personal details.",
       c3: "Official Email Gateway: Centralized communication from ouraramsupport@gmail.com."
     },
@@ -461,12 +461,12 @@ export const translations = {
     },
     auth: {
       layout: {
-        mobileBadge: "TN Legal Copilot",
-        mobileSubtitle: "Accessible Rights & Assistance Management System",
-        mobileFooter: "End-to-End Encrypted • Independent Civic Legal Aid"
+        mobileBadge: "Experimental Aid",
+        mobileSubtitle: "Experimental Grievance Assistance & Informational Platform",
+        mobileFooter: "Experimental Platform • Not an Official Government or Legal Filing Portal"
       },
       banner: {
-        govtTag: "Govt. of Tamil Nadu & Civic Aid",
+        govtTag: "Experimental Civic Platform",
         copilotDesc: "Accessible Rights & Assistance Management System • AI Legal Copilot",
         slide1Badge: "Grounded AI Triage",
         slide1Title: "Grounded Legal Guidance for Every Citizen",
@@ -477,7 +477,7 @@ export const translations = {
         slide3Badge: "Multilingual Engine",
         slide3Title: "Voice-First Multilingual Accessibility",
         slide3Desc: "Speak your grievance naturally in your native language with voice-first assistance in Tamil, Hindi, and English.",
-        trust1: "Zero Hallucination Grounded Legal Corpus",
+        trust1: "Plain-language grievance drafting & preparation",
         trust2: "Verified DLSA & Taluk Escalation",
         trust3: "Confidential 256-bit Encrypted Triage",
         officialSupport: "Official Support:",

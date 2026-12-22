@@ -82,7 +82,7 @@ const AIHumanBridge = () => {
 
                 <div className="pt-4 border-t border-white/10">
                   <Link
-                    to="/citizen/chatbot"
+                    to="/chatbot"
                     className="w-full py-3 px-5 rounded-2xl bg-white hover:bg-[#DCEBDD] text-[#163D32] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                   >
                     <span>{t("aiHuman.startAi", "Start AI Assessment")}</span>

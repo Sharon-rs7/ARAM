@@ -40,7 +40,7 @@ const Hero = () => {
               {/* PRIMARY CTA: Ask ARAM AI (Dominant) */}
               <button
                 type="button"
-                onClick={() => navigate("/citizen/chatbot")}
+                onClick={() => navigate("/chatbot")}
                 className="flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#0D3B2E] hover:bg-[#165340] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all duration-150 cursor-pointer min-h-[48px] active:scale-[0.98]"
               >
                 <MessageSquare size={17} />
@@ -83,7 +83,7 @@ const Hero = () => {
               <span>•</span>
               <span className="flex items-center gap-1">
                 <CheckCircle2 size={13} className="text-[#12805A]" />
-                {t("hero.dlsaAligned", "Tamil Nadu DLSA Aligned")}
+                {t("hero.dlsaAligned", "Experimental Grievance Assistance")}
               </span>
             </div>
 

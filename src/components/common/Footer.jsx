@@ -24,7 +24,7 @@ const Footer = () => {
           <div className="space-y-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-[#DCEBDD]">Citizen Services</h4>
             <ul className="space-y-2 text-xs text-white/80">
-              <li><Link to="/citizen/chatbot" className="hover:text-white transition block py-1">Ask ARAM AI Assistant</Link></li>
+              <li><Link to="/chatbot" className="hover:text-white transition block py-1">Ask ARAM AI Assistant</Link></li>
               <li><Link to="/citizen/submit-complaint" className="hover:text-white transition block py-1">File Legal Grievance</Link></li>
               <li><Link to="/track-complaint" className="hover:text-white transition block py-1">Track Case Milestone</Link></li>
               <li><Link to="/citizen/documents" className="hover:text-white transition block py-1">Document Readiness Vault</Link></li>

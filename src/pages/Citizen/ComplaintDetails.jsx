@@ -876,7 +876,7 @@ const ComplaintDetails = () => {
               <div className="shrink-0">{drawMockQRCode()}</div>
               <div className="text-left text-[9px] text-[#163D32] font-sans space-y-0.5">
                 <p className="font-black tracking-wider uppercase">ARAM TAMPER-PROOF DIGITAL SEAL</p>
-                <p>Govt. of Tamil Nadu • DLSA Legal Aid Network</p>
+                <p>ARAM • Experimental Grievance Assistance Platform</p>
                 <p className="font-mono text-[8px] text-slate-600">CERT: {formattedRefId}-DLSA-TN</p>
               </div>
             </div>

@@ -95,7 +95,7 @@ const Navbar = () => {
           <div className="hidden lg:flex items-center gap-3">
             {/* Ask ARAM AI primary pill */}
             <Link
-              to="/citizen/chatbot"
+              to="/chatbot"
               className="px-4 py-2 rounded-full bg-[#12805A] hover:bg-[#0D6245] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition hover:shadow-md cursor-pointer"
             >
               <Sparkles size={14} className="text-[#A3E5C9]" />
@@ -104,7 +104,7 @@ const Navbar = () => {
 
             {/* Search Button */}
             <Link
-              to="/citizen/chatbot"
+              to="/chatbot"
               className="p-2 rounded-full text-[#163D32] hover:bg-[#DCEBDD]/40 transition cursor-pointer"
               title="Search legal aid topics"
               aria-label="Search"
@@ -277,7 +277,7 @@ const Navbar = () => {
           <div className="pt-2 border-t border-[#E6E1D8] space-y-2">
             {/* Ask ARAM AI Mobile Button */}
             <Link
-              to="/citizen/chatbot"
+              to="/chatbot"
               onClick={() => setMobileMenuOpen(false)}
               className="w-full text-center text-xs py-3 min-h-[44px] rounded-full bg-[#12805A] hover:bg-[#0D6245] text-white font-bold flex items-center justify-center gap-2 shadow-sm transition"
             >

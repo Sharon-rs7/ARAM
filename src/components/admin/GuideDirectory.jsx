@@ -278,8 +278,8 @@ export default function GuideDirectory({ guides = [], district = "Salem", onGuid
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-[#F7F1E6]/60 border border-[#E6E1D8] text-[11px] text-[#65736D]">
-                Initial login password will be default: <code className="font-mono font-bold text-[#163D32]">Helper@123</code>. The guide can change it upon initial login.
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                An onboarding notification will be sent to the guide so they can set and verify their own password on first sign-in.
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-[#E6E1D8]">

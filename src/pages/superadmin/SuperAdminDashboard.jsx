@@ -109,7 +109,7 @@ export default function SuperAdminDashboard() {
     email: "",
     mobile: "",
     designation: "Regional Administrator",
-    password: "Admin@123"
+    password: ""
   });
 
   const [showCreateGuideModal, setShowCreateGuideModal] = useState(false);
@@ -1750,10 +1750,10 @@ export default function SuperAdminDashboard() {
                       Initial Password
                     </label>
                     <input
-                      type="text"
+                      type="password"
                       value={adminFormData.password}
                       onChange={(e) => setAdminFormData({ ...adminFormData, password: e.target.value })}
-                      placeholder="Admin@123"
+                      placeholder="Set a strong initial password"
                       className="w-full h-10 rounded-xl border border-slate-200 dark:border-emerald-800 bg-slate-50 dark:bg-[#182C26] px-3 font-medium text-slate-800 dark:text-white outline-none focus:border-[#163D32]"
                     />
                   </div>

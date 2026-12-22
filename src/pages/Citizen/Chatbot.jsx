@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import DashboardLayout from "@/components/common/DashboardLayout";
+import Logo from "@/components/common/Logo";
 import { 
   Send, Mic, Sparkles, Scale, BookOpen, AlertCircle, 
-  RotateCcw, Shield, Download, ArrowRight, Loader2, Copy, Check, FileCheck, ExternalLink, Globe
+  RotateCcw, Shield, Download, ArrowRight, ArrowLeft, LogIn, Loader2, Copy, Check, FileCheck, ExternalLink, Globe
 } from "lucide-react";
 import { chatbotService } from "@/services/chatbotService";
 import { complaintService } from "@/services/complaintService";
@@ -94,6 +95,7 @@ const Chatbot = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isGuest = !user;
   const { language, changeLanguage } = useLanguage();
   const { fetchNotifications } = useNotifications();
 
@@ -150,6 +152,10 @@ const Chatbot = () => {
 
   // Load real authenticated user cases for context-aware quick actions
   useEffect(() => {
+    if (!user) {
+      setLoadingCases(false);
+      return;
+    }
     const fetchCases = async () => {
       try {
         setLoadingCases(true);
@@ -183,6 +189,11 @@ const Chatbot = () => {
 
   // Direct In-Chat Complaint Submission
   const handleDirectSubmitComplaint = async (assessmentData = null) => {
+    if (isGuest) {
+      toast.info("Please sign in to save and submit your grievance.");
+      navigate("/login");
+      return;
+    }
     setSubmittingComplaint(true);
     const toastId = toast.loading("Registering complaint in ARAM Legal Registry...");
 
@@ -289,7 +300,8 @@ const Chatbot = () => {
       const response = await chatbotService.askLegalAI({
         message: text,
         language: targetLang,
-        conversationId: conversationId
+        userRole: isGuest ? "GUEST" : (user?.role || "CITIZEN"),
+        conversationId: isGuest ? null : conversationId
       });
       const isConversational = response?.is_conversational || response?.is_greeting || response?.category === "CONVERSATIONAL" || response?.responseType === "LANGUAGE_PREFERENCE";
       
@@ -534,9 +546,8 @@ const Chatbot = () => {
 
   const isFreshConversation = messages.length <= 1;
 
-  return (
-    <DashboardLayout role="citizen">
-      <div className="max-w-4xl mx-auto flex flex-col h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-7rem)]">
+  const chatBody = (
+      <div className={`max-w-4xl mx-auto flex flex-col ${isGuest ? "h-[calc(100dvh-7.5rem)]" : "h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-7rem)]"}`}>
         
         {/* Top Header: Dignified, Non-Technical */}
         <div className="flex items-center justify-between p-3.5 sm:p-4 rounded-3xl bg-[#FFFDF8] border border-[#E6E1D8] shadow-xs mb-3">
@@ -833,8 +844,42 @@ const Chatbot = () => {
         </div>
 
       </div>
-    </DashboardLayout>
   );
+
+  if (isGuest) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0F2744] flex flex-col">
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3">
+          <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F2744] min-h-[40px]">
+                <ArrowLeft size={15} />
+                <span className="hidden sm:inline">Home</span>
+              </Link>
+              <Logo size="sm" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Link to="/login" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0F2744] min-h-[40px]">
+                <LogIn size={14} />
+                <span>Sign In</span>
+              </Link>
+              <Link to="/register" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F2744] hover:bg-[#16365C] text-white text-xs font-semibold min-h-[40px]">
+                <span>Create Free Account</span>
+              </Link>
+            </div>
+          </div>
+        </header>
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-[11px] text-amber-900 font-medium">
+          Experimental Grievance Guidance Chatbot — General informational & drafting assistance only, not a law firm, lawyer, or official filing portal. Sign in to submit or track personal complaints.
+        </div>
+        <main className="flex-1 px-3 sm:px-6 py-4">
+          {chatBody}
+        </main>
+      </div>
+    );
+  }
+
+  return <DashboardLayout role="citizen">{chatBody}</DashboardLayout>;
 };
 
 export default Chatbot;

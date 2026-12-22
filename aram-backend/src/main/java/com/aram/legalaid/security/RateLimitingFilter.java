@@ -46,7 +46,8 @@ public class RateLimitingFilter implements Filter {
                 || path.startsWith("/api/auth/verify-otp")
                 || path.startsWith("/api/auth/reset-password")
                 || path.startsWith("/api/auth/otp-verification")
-                || path.startsWith("/api/support/contact")) {
+                || path.startsWith("/api/support/contact")
+                || path.startsWith("/api/public/chat")) {
             String ip = getClientIP(httpRequest);
             long currentCount = incrementCounter(ip);
 

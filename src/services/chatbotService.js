@@ -17,15 +17,25 @@ export const chatbotService = {
       conversationId = null;
     }
 
-    const payload = {
-      message: message,
-      language: lang,
-      userRole: userRole,
-      complaintId: complaintId,
-      conversationId: conversationId
-    };
+    const hasAuthToken = Boolean(localStorage.getItem("token") || sessionStorage.getItem("token"));
+    const isGuest = userRole === "GUEST" || !hasAuthToken;
 
-    const res = await api.post("/ai/case-assistant", payload);
+    const payload = isGuest
+      ? {
+          message: message,
+          language: lang,
+          userRole: "GUEST"
+        }
+      : {
+          message: message,
+          language: lang,
+          userRole: userRole,
+          complaintId: complaintId,
+          conversationId: conversationId
+        };
+
+    const endpoint = isGuest ? "/public/chat" : "/ai/case-assistant";
+    const res = await api.post(endpoint, payload);
     const data = res.data || {};
 
     if (data.responseType === "LANGUAGE_PREFERENCE" || data.intent === "LANGUAGE_PREFERENCE") {
