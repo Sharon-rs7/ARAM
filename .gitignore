@@ -10,7 +10,6 @@ backups/
 !aram-backend/src/main/resources/db/migration/*.sql
 uploads/
 ai-service/raw_datasets/
-ai-service/models/
 ai-service/venv/
 __pycache__/
 *.log

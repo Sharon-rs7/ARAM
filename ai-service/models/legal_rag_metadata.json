@@ -1,0 +1,9 @@
+{
+  "embedding_model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "dataset_name": "KanoonGPT/indian-legal-documents",
+  "dataset_document_count": 100,
+  "chunk_count": 100,
+  "embedding_dimension": 384,
+  "creation_timestamp": "2026-12-22T12:05:54.150566",
+  "pipeline_version": "RAG_v2.0.0_PRODUCTION"
+}
