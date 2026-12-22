@@ -46,15 +46,9 @@ export default function CaseChatPanel({ complaintId, userRole }) {
   useEffect(() => {
     const fetchComplaint = async () => {
       try {
-        const url = userRole === "HELPER" ? `/volunteer/cases/${complaintId}` : `/complaints/${complaintId}`;
-        const res = await api.get(url);
+        const res = await api.get(`/complaints/${complaintId}`);
         setComplaintLang(res.data?.language || "en-IN");
-      } catch (e) {
-        try {
-          const res = await api.get(`/complaints/${complaintId}`);
-          setComplaintLang(res.data?.language || "en-IN");
-        } catch (err) {}
-      }
+      } catch (err) {}
     };
     fetchComplaint();
   }, [complaintId, userRole]);

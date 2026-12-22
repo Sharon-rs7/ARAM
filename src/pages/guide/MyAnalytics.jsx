@@ -563,21 +563,15 @@ export default function MyAnalytics() {
                   <tbody className="divide-y divide-slate-100 font-semibold font-mono">
                     <tr className="hover:bg-slate-50/50">
                       <td className="py-2.5 text-slate-700 font-sans">Average Case Response Time</td>
-                      <td className="py-2.5 text-slate-800">42 minutes</td>
+                      <td className="py-2.5 text-slate-800">{summary.averageResponseTimeMinutes ? `${summary.averageResponseTimeMinutes} minutes` : "No acknowledgments yet"}</td>
                       <td className="py-2.5 text-slate-400 font-sans">Under 60 minutes</td>
-                      <td className="py-2.5 text-right"><span className="px-2 py-0.5 rounded bg-green-50 text-green-700 font-bold uppercase text-[9px] border border-green-100">Exceeded</span></td>
-                    </tr>
-                    <tr className="hover:bg-slate-50/50">
-                      <td className="py-2.5 text-slate-700 font-sans">SLA Compliance Resolution Rate</td>
-                      <td className="py-2.5 text-slate-800">88%</td>
-                      <td className="py-2.5 text-slate-400 font-sans">At least 85%</td>
-                      <td className="py-2.5 text-right"><span className="px-2 py-0.5 rounded bg-green-50 text-green-700 font-bold uppercase text-[9px] border border-green-100 font-sans">Compliant</span></td>
+                      <td className="py-2.5 text-right"><span className={`px-2 py-0.5 rounded font-bold uppercase text-[9px] border ${!summary.averageResponseTimeMinutes || summary.averageResponseTimeMinutes <= 60 ? "bg-green-50 text-green-700 border-green-100" : "bg-amber-50 text-amber-700 border-amber-100"}`}>{!summary.averageResponseTimeMinutes ? "N/A" : summary.averageResponseTimeMinutes <= 60 ? "Compliant" : "Delayed"}</span></td>
                     </tr>
                     <tr className="hover:bg-slate-50/50">
                       <td className="py-2.5 text-slate-700 font-sans">Resolution Mediation Rate</td>
-                      <td className="py-2.5 text-slate-800">{summary.successRate}%</td>
-                      <td className="py-2.5 text-slate-400 font-sans">At least 90%</td>
-                      <td className="py-2.5 text-right"><span className="px-2 py-0.5 rounded bg-green-50 text-green-700 font-bold uppercase text-[9px] border border-green-100 font-sans">Compliant</span></td>
+                      <td className="py-2.5 text-slate-800">{summary.successRate ?? 0}%</td>
+                      <td className="py-2.5 text-slate-400 font-sans">At least 85%</td>
+                      <td className="py-2.5 text-right"><span className={`px-2 py-0.5 rounded font-bold uppercase text-[9px] border font-sans ${(summary.successRate ?? 0) >= 85 ? "bg-green-50 text-green-700 border-green-100" : "bg-amber-50 text-amber-700 border-amber-100"}`}>{(summary.successRate ?? 0) >= 85 ? "Compliant" : "In Progress"}</span></td>
                     </tr>
                     <tr className="hover:bg-slate-50/50">
                       <td className="py-2.5 text-slate-700 font-sans">Active Workload Capacity Utilization</td>

@@ -451,10 +451,13 @@ const ComplaintDetails = () => {
         setAppointments(appsData || []);
       } catch (e) {}
 
-      try {
-        const notesData = await complaintService.getCaseNotes(id);
-        setCaseNotes(notesData || []);
-      } catch (e) {}
+      const activeRole = String(user?.role || "").toUpperCase();
+      if (activeRole && activeRole !== "CITIZEN") {
+        try {
+          const notesData = await complaintService.getCaseNotes(id);
+          setCaseNotes(notesData || []);
+        } catch (e) {}
+      }
 
       try {
         const fbData = await complaintService.getFeedback(id);

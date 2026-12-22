@@ -909,12 +909,12 @@ export default function SuperAdminDashboard() {
                   </select>
                 </div>
 
-                {/* Priority Filter */}
-                <div>
+                {/* Priority Filter & Export */}
+                <div className="flex items-center gap-2">
                   <select
                     value={complaintPriorityFilter}
                     onChange={(e) => setComplaintPriorityFilter(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-slate-200 dark:border-emerald-800/60 bg-white dark:bg-[#182C26] px-3 text-xs text-slate-800 dark:text-white font-medium outline-none focus:border-[#163D32]"
+                    className="flex-1 h-10 rounded-xl border border-slate-200 dark:border-emerald-800/60 bg-white dark:bg-[#182C26] px-3 text-xs text-slate-800 dark:text-white font-medium outline-none focus:border-[#163D32]"
                   >
                     <option value="ALL">All Priorities</option>
                     <option value="CRITICAL">CRITICAL</option>
@@ -922,6 +922,35 @@ export default function SuperAdminDashboard() {
                     <option value="MEDIUM">MEDIUM</option>
                     <option value="LOW">LOW</option>
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const rows = [
+                        ["Complaint ID", "Title", "District", "Category", "Priority", "Assigned Guide", "Status"],
+                        ...filteredComplaints.map((item) => [
+                          item.complaintCustomId || `ARAM-${item.id}`,
+                          `"${String(item.title || "").replace(/"/g, '""')}"`,
+                          item.district || "",
+                          item.category || "",
+                          item.priority || "",
+                          `"${String(item.assignedHelperName || item.assignedHelper?.name || "Unassigned").replace(/"/g, '""')}"`,
+                          item.status || ""
+                        ])
+                      ];
+                      const csv = rows.map((r) => r.join(",")).join("\n");
+                      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `aram-grievances-${new Date().toISOString().slice(0, 10)}.csv`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="h-10 px-3 rounded-xl bg-[#0F2744] hover:bg-[#16365C] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <Download size={14} />
+                    <span>Export CSV</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -968,10 +997,12 @@ export default function SuperAdminDashboard() {
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
-                          {c.assignedHelper ? (
+                          {(c.assignedHelperName || c.assignedHelper?.name) ? (
                             <div>
-                              <span className="font-bold text-slate-800 dark:text-white">{c.assignedHelper.name}</span>
-                              <span className="text-[9px] text-slate-400 dark:text-emerald-400/60 block">{c.assignedHelper.email}</span>
+                              <span className="font-bold text-slate-800 dark:text-white">{c.assignedHelperName || c.assignedHelper?.name}</span>
+                              {c.assignedHelper?.email && (
+                                <span className="text-[9px] text-slate-400 dark:text-emerald-400/60 block">{c.assignedHelper.email}</span>
+                              )}
                             </div>
                           ) : (
                             <span className="text-amber-600 dark:text-amber-400 font-bold text-[11px] flex items-center gap-1">

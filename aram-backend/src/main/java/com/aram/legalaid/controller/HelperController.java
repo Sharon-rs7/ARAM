@@ -133,14 +133,15 @@ public class HelperController {
         volunteerInfo.put("levelName", perf.getCurrentLevelName());
         volunteerInfo.put("levelNumber", perf.getCurrentLevelNumber());
         
-        volunteerInfo.put("successRate", 95);
-
         long assigned = cases.size();
         long pending = cases.stream().filter(c -> "UNDER_REVIEW".equalsIgnoreCase(c.getStatus().name()) || "SUBMITTED".equalsIgnoreCase(c.getStatus().name())).count();
         long inProgress = cases.stream().filter(c -> "IN_PROGRESS".equalsIgnoreCase(c.getStatus().name())).count();
         long resolved = cases.stream().filter(c -> "RESOLVED".equalsIgnoreCase(c.getStatus().name())).count();
         long highPriority = cases.stream().filter(c -> c.getPriority() != null && ("HIGH".equalsIgnoreCase(c.getPriority().name()) || "CRITICAL".equalsIgnoreCase(c.getPriority().name()))).count();
         long womenSensitive = cases.stream().filter(c -> c.isWomenSensitive() || c.isSensitive()).count();
+
+        int realSuccessRate = assigned > 0 ? (int) Math.round((resolved * 100.0) / assigned) : 0;
+        volunteerInfo.put("successRate", realSuccessRate);
 
         java.util.Map<String, Object> stats = new java.util.HashMap<>();
         stats.put("assigned", assigned);
@@ -149,7 +150,15 @@ public class HelperController {
         stats.put("resolved", resolved);
         stats.put("highPriority", highPriority);
         stats.put("womenSensitive", womenSensitive);
-        stats.put("averageResponseTimeMinutes", 42);
+        long acknowledgedCount = cases.stream().filter(c -> c.getAcknowledgedAt() != null && c.getCreatedAt() != null).count();
+        long avgMinutes = acknowledgedCount > 0
+                ? Math.round(cases.stream()
+                    .filter(c -> c.getAcknowledgedAt() != null && c.getCreatedAt() != null)
+                    .mapToLong(c -> Math.max(1L, java.time.Duration.between(c.getCreatedAt(), c.getAcknowledgedAt()).toMinutes()))
+                    .average()
+                    .orElse(0.0))
+                : 0L;
+        stats.put("averageResponseTimeMinutes", avgMinutes);
 
         java.util.Map<String, Object> activity = new java.util.HashMap<>();
         activity.put("lastLogin", helper.getLastLogin() != null ? helper.getLastLogin().toString() : "N/A");

@@ -24,14 +24,26 @@ const openDB = () => {
   });
 };
 
+const getDraftKey = () => {
+  try {
+    const rawUser = localStorage.getItem("user") || sessionStorage.getItem("user");
+    const parsed = rawUser ? JSON.parse(rawUser) : null;
+    const identity = parsed?.id || parsed?.email || "guest";
+    return `active_citizen_draft_${identity}`;
+  } catch {
+    return "active_citizen_draft_guest";
+  }
+};
+
 export const offlineDraftService = {
   saveDraft: async (draftData) => {
+    const draftKey = getDraftKey();
     try {
       const db = await openDB();
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
       const record = {
-        id: "active_citizen_draft",
+        id: draftKey,
         updatedAt: new Date().toISOString(),
         ...draftData,
       };
@@ -43,18 +55,19 @@ export const offlineDraftService = {
     } catch (err) {
       console.error("IndexedDB saveDraft error:", err);
       try {
-        localStorage.setItem("aram_active_draft_fallback", JSON.stringify(draftData));
+        localStorage.setItem(`aram_draft_fallback_${draftKey}`, JSON.stringify(draftData));
       } catch (e) {}
       return false;
     }
   },
 
   getDraft: async () => {
+    const draftKey = getDraftKey();
     try {
       const db = await openDB();
       const tx = db.transaction(STORE_NAME, "readonly");
       const store = tx.objectStore(STORE_NAME);
-      const request = store.get("active_citizen_draft");
+      const request = store.get(draftKey);
 
       return new Promise((resolve) => {
         request.onsuccess = () => resolve(request.result || null);
@@ -63,7 +76,7 @@ export const offlineDraftService = {
     } catch (err) {
       console.error("IndexedDB getDraft error:", err);
       try {
-        const fallback = localStorage.getItem("aram_active_draft_fallback");
+        const fallback = localStorage.getItem(`aram_draft_fallback_${draftKey}`);
         return fallback ? JSON.parse(fallback) : null;
       } catch (e) {
         return null;
@@ -72,18 +85,19 @@ export const offlineDraftService = {
   },
 
   clearDraft: async () => {
+    const draftKey = getDraftKey();
     try {
       const db = await openDB();
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
-      store.delete("active_citizen_draft");
-      localStorage.removeItem("aram_active_draft_fallback");
+      store.delete(draftKey);
+      localStorage.removeItem(`aram_draft_fallback_${draftKey}`);
       return new Promise((res) => {
         tx.oncomplete = () => res(true);
         tx.onerror = () => res(false);
       });
     } catch (err) {
-      localStorage.removeItem("aram_active_draft_fallback");
+      localStorage.removeItem(`aram_draft_fallback_${draftKey}`);
       return false;
     }
   },
