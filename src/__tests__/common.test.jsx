@@ -38,7 +38,7 @@ describe('Shared UI Components Unit Suite', () => {
 
     it('renders variant classes correctly', () => {
       render(<Button variant="danger">Delete</Button>);
-      expect(screen.getByRole('button')).toHaveClass('bg-red-600');
+      expect(screen.getByRole('button')).toHaveClass('bg-[#C94B4B]');
     });
   });
 

@@ -23,6 +23,10 @@ public class AIClientService {
     private final RestTemplate restTemplate;
     private final AIServiceProperties properties;
     private final UserService userService;
+    private final java.util.concurrent.atomic.AtomicInteger consecutiveFailures = new java.util.concurrent.atomic.AtomicInteger(0);
+    private volatile long circuitOpenUntilMs = 0L;
+    private static final int CIRCUIT_FAILURE_THRESHOLD = 3;
+    private static final long CIRCUIT_OPEN_DURATION_MS = 30_000L;
 
     @Value("${ai.internal.token:aram-secret-token-2026}")
     private String internalToken;
@@ -53,7 +57,7 @@ public class AIClientService {
     private HttpHeaders getHeaders() {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("X-Internal-Token", internalToken != null ? internalToken : "aram-secret-token-2026");
+        headers.set("X-Internal-Token", internalToken != null ? internalToken : "");
         try {
             if (userService != null) {
                 com.aram.legalaid.model.User user = userService.currentUser();
@@ -69,6 +73,26 @@ public class AIClientService {
             headers.set("X-User-District", "Coimbatore");
         }
         return headers;
+    }
+
+    private <T> T executeWithCircuitBreaker(String endpoint, java.util.function.Supplier<T> action) {
+        long now = System.currentTimeMillis();
+        if (now < circuitOpenUntilMs) {
+            throw new IllegalStateException("AI service circuit breaker OPEN for " + endpoint + "; fast-failing to preserve backend stability.");
+        }
+        try {
+            T result = executeWithRetry(endpoint, action);
+            consecutiveFailures.set(0);
+            circuitOpenUntilMs = 0L;
+            return result;
+        } catch (RuntimeException ex) {
+            int failures = consecutiveFailures.incrementAndGet();
+            if (failures >= CIRCUIT_FAILURE_THRESHOLD) {
+                circuitOpenUntilMs = System.currentTimeMillis() + CIRCUIT_OPEN_DURATION_MS;
+                System.err.println("[AI CIRCUIT BREAKER] Opened for 30s after " + failures + " consecutive failures calling " + endpoint);
+            }
+            throw ex;
+        }
     }
 
     private <T> T executeWithRetry(String endpoint, java.util.function.Supplier<T> action) {
@@ -137,7 +161,7 @@ public class AIClientService {
             payload.put("regionId", regionId);
 
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, getHeaders());
-            return restTemplate.postForObject(url, entity, AiTriageResponse.class);
+            return executeWithCircuitBreaker("/complaint/analyze", () -> restTemplate.postForObject(url, entity, AiTriageResponse.class));
         } catch (Exception e) {
             String errorMsg = getDetailedErrorMsg("analyzeComplaint", e);
             System.err.println(errorMsg);
@@ -150,7 +174,7 @@ public class AIClientService {
         String url = properties.getUrl() + "/chat/ask";
         try {
             HttpEntity<AiChatRequest> entity = new HttpEntity<>(request, getHeaders());
-            ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
+            ResponseEntity<Map> response = executeWithCircuitBreaker("/chat/ask", () -> restTemplate.postForEntity(url, entity, Map.class));
             return (Map<String, Object>) response.getBody();
         } catch (Exception e) {
             String errorMsg = getDetailedErrorMsg("askChatbot", e);
@@ -331,6 +355,19 @@ public class AIClientService {
         } catch (Exception e) {
             System.err.println(getDetailedErrorMsg("getSpeechStatus", e));
             return Map.of("modelLoaded", false, "modelSize", "base", "device", "cpu");
+        }
+    }
+
+    public Map<String, Object> getTelemetryStats() {
+        String url = properties.getUrl() + "/telemetry/stats";
+        try {
+            HttpHeaders headers = getHeaders();
+            HttpEntity<Void> entity = new HttpEntity<>(headers);
+            ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.GET, entity, Map.class);
+            return response.getBody() != null ? response.getBody() : Map.of();
+        } catch (Exception e) {
+            System.err.println(getDetailedErrorMsg("getTelemetryStats", e));
+            return Map.of("available", false);
         }
     }
 

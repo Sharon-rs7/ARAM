@@ -1,12 +1,32 @@
 package com.aram.legalaid.service;
 
 import com.aram.legalaid.enums.EmailTemplateType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
 @Service
 public class EmailTemplateService {
+
+    @Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
+
+    @Value("${app.support.email:${spring.mail.username:ouraramsupport@gmail.com}}")
+    private String supportEmail;
+
+    private String resolveSupportEmail() {
+        return (supportEmail != null && !supportEmail.isBlank())
+                ? supportEmail.trim()
+                : "ouraramsupport@gmail.com";
+    }
+
+    private String resolveFrontendBaseUrl() {
+        String base = (frontendUrl != null && !frontendUrl.isBlank())
+                ? frontendUrl.trim()
+                : "http://localhost:5173";
+        return base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+    }
 
     public String buildEmail(EmailTemplateType type, Map<String, String> variables) {
         String userName = variables.getOrDefault("userName", "User");
@@ -66,10 +86,11 @@ public class EmailTemplateService {
         html.append("      </p>\n");
         
         // Sign-off
+        String contactEmail = resolveSupportEmail();
         html.append("      <p style=\"margin: 24px 0 0 0;\">\n");
         html.append("        Regards,<br>\n");
         html.append("        <strong>ARAM Support Team</strong><br>\n");
-        html.append("        <a href=\"mailto:ouraramsupport@gmail.com\" style=\"color: #2563eb; text-decoration: none;\">ouraramsupport@gmail.com</a>\n");
+        html.append("        <a href=\"mailto:").append(contactEmail).append("\" style=\"color: #2563eb; text-decoration: none;\">").append(contactEmail).append("</a>\n");
         html.append("      </p>\n");
         html.append("    </td>\n");
         html.append("  </tr>\n");
@@ -79,10 +100,11 @@ public class EmailTemplateService {
         html.append("    <td style=\"background-color: #f8fafc; color: #64748b; padding: 24px; text-align: center; font-size: 12px; border-top: 1px solid #e2e8f0;\">\n");
         html.append("      <p style=\"margin: 0 0 8px 0;\">&copy; 2026 ARAM Legal Assistance Platform. All rights reserved.</p>\n");
         html.append("      <p style=\"margin: 0 0 12px 0; color: #94a3b8;\">This is an automated email. Please do not reply directly.</p>\n");
+        String appBase = resolveFrontendBaseUrl();
         html.append("      <p style=\"margin: 0;\">\n");
-        html.append("        <a href=\"#\" style=\"color: #64748b; text-decoration: underline;\">Privacy Policy</a> | \n");
-        html.append("        <a href=\"#\" style=\"color: #64748b; text-decoration: underline;\">Terms of Service</a> | \n");
-        html.append("        <a href=\"#\" style=\"color: #64748b; text-decoration: underline;\">Help & Support</a>\n");
+        html.append("        <a href=\"").append(appBase).append("/privacy\" style=\"color: #64748b; text-decoration: underline;\">Privacy Policy</a> | \n");
+        html.append("        <a href=\"").append(appBase).append("/terms\" style=\"color: #64748b; text-decoration: underline;\">Terms of Service</a> | \n");
+        html.append("        <a href=\"").append(appBase).append("/about\" style=\"color: #64748b; text-decoration: underline;\">Help &amp; Support</a>\n");
         html.append("      </p>\n");
         html.append("    </td>\n");
         html.append("  </tr>\n");

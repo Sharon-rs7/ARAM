@@ -39,7 +39,7 @@ const AuthLayout = ({ children }) => {
 
         {/* Mobile-Only Footer Note */}
         <footer className="w-full max-w-md lg:hidden text-center text-[10px] text-[#8B9690] dark:text-slate-500 pb-4 z-10">
-          <span>{t("auth.layout.mobileFooter", "End-to-End Encrypted • Govt. of TN Civic Aid")}</span>
+          <span>{t("auth.layout.mobileFooter", "End-to-End Encrypted • Independent Civic Legal Aid")}</span>
         </footer>
       </div>
     </main>

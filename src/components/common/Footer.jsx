@@ -3,6 +3,7 @@ import Logo from "@/components/common/Logo";
 import { PhoneCall, Heart } from "lucide-react";
 
 const Footer = () => {
+  const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "ouraramsupport@gmail.com";
   return (
     <footer className="bg-[#163D32] text-white border-t border-[#1F5948]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
@@ -15,7 +16,7 @@ const Footer = () => {
               Accessible Rights & Assistance Management System. Grounded AI legal triage and accredited human guide support for every citizen.
             </p>
             <div className="text-[11px] text-[#DCEBDD]/70 font-mono pt-1">
-              Official Gateway: <span className="text-white font-semibold">ouraramsupport@gmail.com</span>
+              Official Gateway: <span className="text-white font-semibold">{supportEmail}</span>
             </div>
           </div>
 

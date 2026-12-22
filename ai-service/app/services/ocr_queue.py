@@ -14,7 +14,7 @@ from app.ocr.field_extractor import extract_document_fields
 from app.services.telemetry_service import telemetry_service
 from app.mongo_logger import log_ai_action
 
-REDIS_HOST = os.getenv("REDIS_HOST", "127.0.0.1")
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
 REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", None) or None
 

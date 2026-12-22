@@ -1,13 +1,15 @@
 package com.aram.legalaid.dto;
 
-import jakarta.validation.constraints.NotBlank;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record GoogleAuthRequest(
-        @NotBlank(message = "Google email is required")
         String email,
         String name,
         String avatarUrl,
         String googleId,
         String role,
-        String district
+        String district,
+        String idToken,
+        String credential
 ) {}

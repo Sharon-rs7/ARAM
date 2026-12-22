@@ -256,7 +256,7 @@ class ConversationManager:
         has_generic_issue_word = any(w in clean for w in ["issue", "issuse", "problem", "dispute", "complaint", "doubt", "help", "iruku", "irukku", "hai", "pananum", "pannanum", "thrla", "therila", "theriyala", "yarkita", "yaarkita", "enga", "where to", "whom to", "how to", "i have", "enakku", "enaku", "oru"])
 
         is_vague = (
-            len(clean.split()) <= 7
+            len(clean.split()) <= 12
             and has_category_word
             and (
                 has_generic_issue_word

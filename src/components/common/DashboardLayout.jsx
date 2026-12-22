@@ -31,7 +31,7 @@ const DashboardLayout = ({ children, role }) => {
   }, []);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#F7F1E6] text-[#18332B]" data-role={currentRole}>
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-[#F7F1E6] text-[#18332B]" data-role={currentRole}>
       {/* Slide-out Mobile Navigation Drawer (For small screens < 1024px) */}
       <MobileDrawer
         isOpen={mobileDrawerOpen}

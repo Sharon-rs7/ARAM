@@ -38,7 +38,11 @@ public class WhatsAppService {
     private final RestTemplate restTemplate;
 
     public WhatsAppService() {
-        this.restTemplate = new RestTemplate();
+        org.springframework.http.client.SimpleClientHttpRequestFactory factory =
+                new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(10000);
+        this.restTemplate = new RestTemplate(factory);
     }
 
     /**
@@ -46,7 +50,7 @@ public class WhatsAppService {
      */
     public boolean sendTextMessage(String recipientMobile, String message) {
         if (!whatsappEnabled) {
-            log.info("[WHATSAPP DISABLED] Skipping WhatsApp message to {}", recipientMobile);
+            log.info("[WHATSAPP DISABLED] Skipping WhatsApp message to {}", maskPhone(recipientMobile));
             return false;
         }
 
@@ -54,7 +58,7 @@ public class WhatsAppService {
 
         if (isSandboxMode()) {
             recordOutbox("TEXT", formattedMobile, message, null, null);
-            log.info("[WHATSAPP SANDBOX] Text sent to {}: {}", formattedMobile, message);
+            log.info("[WHATSAPP SANDBOX] Text queued (len={})", message != null ? message.length() : 0);
             return true;
         }
 
@@ -78,7 +82,7 @@ public class WhatsAppService {
             recordOutbox("TEXT", formattedMobile, message, response.getStatusCode().toString(), response.getBody());
             return response.getStatusCode().is2xxSuccessful();
         } catch (Exception e) {
-            log.error("[WHATSAPP API ERROR] Failed to send text message to {}: {}", formattedMobile, e.getMessage());
+            log.error("[WHATSAPP API ERROR] Failed to send text message to {}: {}", maskPhone(formattedMobile), e.getMessage());
             recordOutbox("TEXT", formattedMobile, message, "FAILED", e.getMessage());
             return false;
         }
@@ -93,7 +97,7 @@ public class WhatsAppService {
                 "Your password reset verification OTP is: *" + otp + "*\n\n" +
                 "⏱️ This code will expire in 5 minutes.\n" +
                 "⚠️ For security, never share this code with anyone.\n\n" +
-                "— Government of Tamil Nadu • ARAM Citizen Legal Access";
+                "— ARAM Legal Aid • Independent Civic Justice Access";
         return sendTextMessage(recipientMobile, msg);
     }
 
@@ -108,7 +112,7 @@ public class WhatsAppService {
 
         if (isSandboxMode()) {
             recordOutbox("TEMPLATE:" + templateName, formattedMobile, paramSummary, null, null);
-            log.info("[WHATSAPP SANDBOX] Template [{}] sent to {}: {}", templateName, formattedMobile, paramSummary);
+            log.info("[WHATSAPP SANDBOX] Template [{}] queued", templateName);
             return true;
         }
 
@@ -141,7 +145,7 @@ public class WhatsAppService {
             recordOutbox("TEMPLATE:" + templateName, formattedMobile, paramSummary, response.getStatusCode().toString(), response.getBody());
             return response.getStatusCode().is2xxSuccessful();
         } catch (Exception e) {
-            log.error("[WHATSAPP API ERROR] Failed to send template message to {}: {}", formattedMobile, e.getMessage());
+            log.error("[WHATSAPP API ERROR] Failed to send template message to {}: {}", maskPhone(formattedMobile), e.getMessage());
             recordOutbox("TEMPLATE:" + templateName, formattedMobile, paramSummary, "FAILED", e.getMessage());
             return false;
         }
@@ -158,7 +162,7 @@ public class WhatsAppService {
         if (isSandboxMode()) {
             recordOutbox("DOCUMENT:" + filename, formattedMobile, caption + " (" + (pdfBytes != null ? pdfBytes.length : 0) + " bytes)", "SANDBOX_OK", null);
             log.info("[WHATSAPP SANDBOX] Document [{}] ({} bytes) dispatched to {}: {}", 
-                    filename, pdfBytes != null ? pdfBytes.length : 0, formattedMobile, caption);
+                    filename, pdfBytes != null ? pdfBytes.length : 0, maskPhone(formattedMobile), caption);
             return true;
         }
 
@@ -214,7 +218,7 @@ public class WhatsAppService {
             recordOutbox("DOCUMENT:" + filename, formattedMobile, caption, msgResponse.getStatusCode().toString(), msgResponse.getBody());
             return msgResponse.getStatusCode().is2xxSuccessful();
         } catch (Exception e) {
-            log.error("[WHATSAPP DOCUMENT ERROR] Failed to send PDF to {}: {}", formattedMobile, e.getMessage());
+            log.error("[WHATSAPP DOCUMENT ERROR] Failed to send PDF to {}: {}", maskPhone(formattedMobile), e.getMessage());
             recordOutbox("DOCUMENT:" + filename, formattedMobile, caption, "FAILED", e.getMessage());
             return false;
         }
@@ -229,10 +233,23 @@ public class WhatsAppService {
     private String normalizePhoneNumber(String phone) {
         if (phone == null) return "";
         String clean = phone.replaceAll("[^0-9]", "");
+        if (clean.startsWith("0") && clean.length() == 11) {
+            clean = clean.substring(1);
+        }
         if (clean.length() == 10) {
             return "91" + clean;
         }
         return clean;
+    }
+
+    private String maskPhone(String phone) {
+        if (phone == null || phone.length() < 4) return "******";
+        return "******" + phone.substring(phone.length() - 4);
+    }
+
+    private String redactSensitiveContent(String content) {
+        if (content == null) return "";
+        return content.replaceAll("\\b(\\d{6})\\b", "******");
     }
 
     private void recordOutbox(String type, String to, String content, String status, String rawResponse) {
@@ -240,16 +257,18 @@ public class WhatsAppService {
             Path logDir = Path.of("target", "logs");
             Files.createDirectories(logDir);
 
+            String maskedTo = maskPhone(to);
+            String safeContent = redactSensitiveContent(content);
             String logLine = String.format("[%s] TYPE=%s | TO=%s | STATUS=%s | CONTENT=%s%n",
-                    LocalDateTime.now(), type, to, status != null ? status : "SANDBOX_DISPATCHED", content);
+                    LocalDateTime.now(), type, maskedTo, status != null ? status : "SANDBOX_DISPATCHED", safeContent);
             Files.writeString(logDir.resolve("whatsapp_outbox.log"), logLine,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 
             String json = String.format(
                     "{\"timestamp\":\"%s\",\"type\":\"%s\",\"to\":\"%s\",\"status\":\"%s\",\"content\":\"%s\"}",
-                    LocalDateTime.now(), type, to, 
+                    LocalDateTime.now(), type, maskedTo, 
                     status != null ? status : "SANDBOX_DISPATCHED",
-                    content != null ? content.replace("\"", "\\\"").replace("\n", " ") : "");
+                    safeContent.replace("\"", "\\\"").replace("\n", " "));
             Files.writeString(logDir.resolve("last_whatsapp.json"), json);
         } catch (Exception ignored) {}
     }

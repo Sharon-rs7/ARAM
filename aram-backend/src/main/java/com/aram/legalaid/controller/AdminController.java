@@ -116,20 +116,41 @@ public class AdminController {
         this.emailService = emailService;
     }
 
+    private User requireCurrentUser(Principal principal) {
+        if (principal == null || principal.getName() == null) {
+            throw new com.aram.legalaid.exception.ForbiddenException("Authentication required");
+        }
+        return userRepository.findByEmail(principal.getName())
+                .orElseThrow(() -> new com.aram.legalaid.exception.ForbiddenException("Authenticated admin not found"));
+    }
+
+    private boolean isSuperAdminUser(User user) {
+        return user != null && user.getRole() == Role.SUPER_ADMIN;
+    }
+
+    private void enforceDistrictScope(User admin, String targetDistrict) {
+        if (isSuperAdminUser(admin)) return;
+        if (admin.getDistrict() == null || admin.getDistrict().isBlank() || targetDistrict == null || !admin.getDistrict().equalsIgnoreCase(targetDistrict.trim())) {
+            throw new com.aram.legalaid.exception.ForbiddenException("Access Denied: Cross-district access is forbidden (" + admin.getDistrict() + ")");
+        }
+    }
+
     @GetMapping("/dashboard")
     public ResponseEntity<AdminDashboardResponse> dashboard(Principal principal) {
-        String email = principal != null ? principal.getName() : "admin@gmail.com";
-        User admin = userRepository.findByEmail(email).orElse(null);
-        String districtFilter = null;
-        if (admin != null && admin.getDistrict() != null && !admin.getDistrict().isEmpty() && !"GLOBAL".equalsIgnoreCase(admin.getDistrict())) {
-            districtFilter = admin.getDistrict();
-        }
+        User admin = requireCurrentUser(principal);
+        String districtFilter = isSuperAdminUser(admin) ? null : admin.getDistrict();
         return ResponseEntity.ok(adminService.dashboard(districtFilter));
     }
 
     @GetMapping("/complaints")
     public ResponseEntity<List<ComplaintResponse>> allComplaints(Principal principal) {
-        return ResponseEntity.ok(complaintService.allComplaints());
+        User admin = requireCurrentUser(principal);
+        if (isSuperAdminUser(admin)) {
+            return ResponseEntity.ok(complaintService.allComplaints());
+        }
+        return ResponseEntity.ok(complaintService.allComplaints().stream()
+                .filter(c -> c.district() != null && c.district().equalsIgnoreCase(admin.getDistrict()))
+                .toList());
     }
 
 
@@ -154,23 +175,43 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    public ResponseEntity<List<UserResponse>> users() {
-        return ResponseEntity.ok(userRepository.findAll().stream().map(mapperService::toUserResponse).toList());
+    public ResponseEntity<List<UserResponse>> users(Principal principal) {
+        User admin = requireCurrentUser(principal);
+        List<User> list = isSuperAdminUser(admin)
+                ? userRepository.findAll()
+                : userRepository.findAll().stream()
+                        .filter(u -> u.getDistrict() != null && u.getDistrict().equalsIgnoreCase(admin.getDistrict()) && u.getRole() != Role.SUPER_ADMIN)
+                        .toList();
+        return ResponseEntity.ok(list.stream().map(mapperService::toUserResponse).toList());
     }
 
     @GetMapping("/users/{id}")
-    public ResponseEntity<UserResponse> user(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> user(@PathVariable Long id, Principal principal) {
+        User admin = requireCurrentUser(principal);
         User user = userRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("User not found"));
+        if (!isSuperAdminUser(admin)) {
+            if (user.getRole() == Role.SUPER_ADMIN) {
+                throw new com.aram.legalaid.exception.ForbiddenException("Access Denied");
+            }
+            enforceDistrictScope(admin, user.getDistrict());
+        }
         return ResponseEntity.ok(mapperService.toUserResponse(user));
     }
 
     @PutMapping("/users/{id}")
     public ResponseEntity<UserResponse> updateUser(@PathVariable Long id, @Valid @RequestBody UserUpdateRequest request, Principal principal) {
+        User admin = requireCurrentUser(principal);
         User user = userRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("User not found"));
+        if (!isSuperAdminUser(admin)) {
+            if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN) {
+                throw new com.aram.legalaid.exception.ForbiddenException("Regional Admins cannot modify Admin or Super Admin accounts");
+            }
+            enforceDistrictScope(admin, user.getDistrict());
+        }
         StringBuilder details = new StringBuilder("Updated fields: ");
         if (request.name() != null) { user.setName(request.name()); details.append("name "); }
         if (request.bio() != null) { user.setBio(request.bio()); details.append("bio "); }
-        if (request.district() != null) { user.setDistrict(request.district()); details.append("district "); }
+        if (request.district() != null && isSuperAdminUser(admin)) { user.setDistrict(request.district()); details.append("district "); }
         if (request.address() != null) { user.setAddress(request.address()); details.append("address "); }
         if (request.preferredLanguage() != null) { user.setPreferredLanguage(request.preferredLanguage()); details.append("preferredLanguage "); }
         if (request.gender() != null) { user.setGender(request.gender()); details.append("gender "); }
@@ -180,48 +221,46 @@ public class AdminController {
             if (!trimmedMobile.isEmpty() && !trimmedMobile.equals(user.getMobile())) {
                 java.util.Optional<User> existingUserOpt = userRepository.findByMobile(trimmedMobile);
                 if (existingUserOpt.isPresent() && !existingUserOpt.get().getId().equals(user.getId())) {
-                    User existing = existingUserOpt.get();
-                    if (Boolean.TRUE.equals(request.claimMobile())) {
-                        String placeholder = "90" + String.format("%08d", existing.getId() % 100000000L);
-                        existing.setMobile(placeholder);
-                        userRepository.save(existing);
-                        user.setMobile(trimmedMobile);
-                        details.append("claimed_mobile ");
-                    } else {
-                        throw new com.aram.legalaid.exception.BadRequestException("MOBILE_ALREADY_EXISTS:Mobile number " + trimmedMobile + " is already linked to another account.");
-                    }
-                } else {
-                    user.setMobile(trimmedMobile);
-                    details.append("mobile ");
+                    throw new com.aram.legalaid.exception.BadRequestException("MOBILE_ALREADY_EXISTS:Mobile number " + trimmedMobile + " is already linked to another account.");
                 }
+                user.setMobile(trimmedMobile);
+                details.append("mobile ");
             }
         }
-        if (request.status() != null) { user.setStatus(request.status()); details.append("status=").append(request.status()).append(" "); }
+        if (request.status() != null) {
+            user.setStatus(request.status());
+            if (request.status() != UserStatus.ACTIVE) {
+                user.setTokenVersion(user.getTokenVersion() + 1);
+            }
+            details.append("status=").append(request.status()).append(" ");
+        }
         
         User saved = userRepository.save(user);
-        String adminName = principal != null ? principal.getName() : "admin@gmail.com";
-        auditLogService.log("USER_UPDATED", adminName, "Updated details for user: " + user.getEmail() + ". " + details.toString());
+        auditLogService.log("USER_UPDATED", admin.getEmail(), "Updated details for user: " + user.getEmail() + ". " + details.toString());
         return ResponseEntity.ok(mapperService.toUserResponse(saved));
     }
 
     @DeleteMapping("/users/{id}")
     public ResponseEntity<UserResponse> deleteUser(@PathVariable Long id, Principal principal) {
+        User admin = requireCurrentUser(principal);
         User user = userRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("User not found"));
+        if (!isSuperAdminUser(admin)) {
+            if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN) {
+                throw new com.aram.legalaid.exception.ForbiddenException("Regional Admins cannot delete Admin or Super Admin accounts");
+            }
+            enforceDistrictScope(admin, user.getDistrict());
+        }
         user.setStatus(UserStatus.DELETED);
+        user.setTokenVersion(user.getTokenVersion() + 1);
         User saved = userRepository.save(user);
-        String adminName = principal != null ? principal.getName() : "admin@gmail.com";
-        auditLogService.log("USER_DELETED", adminName, "Soft deleted user: " + user.getEmail());
+        auditLogService.log("USER_DELETED", admin.getEmail(), "Soft deleted user: " + user.getEmail());
         return ResponseEntity.ok(mapperService.toUserResponse(saved));
     }
 
     @GetMapping({"/helpers", "/volunteers"})
     public ResponseEntity<List<UserResponse>> helpers(Principal principal) {
-        String email = principal != null ? principal.getName() : "admin@gmail.com";
-        User admin = userRepository.findByEmail(email).orElse(null);
-        String districtFilter = null;
-        if (admin != null && admin.getDistrict() != null && !admin.getDistrict().isEmpty() && !"GLOBAL".equalsIgnoreCase(admin.getDistrict())) {
-            districtFilter = admin.getDistrict();
-        }
+        User admin = requireCurrentUser(principal);
+        String districtFilter = isSuperAdminUser(admin) ? null : admin.getDistrict();
         
         List<User> helpers = (districtFilter != null)
                 ? userRepository.findByRoleAndDistrict(Role.HELPER, districtFilter)
@@ -232,23 +271,26 @@ public class AdminController {
 
     @PutMapping("/helpers/{id}/verify")
     public ResponseEntity<UserResponse> verifyHelper(@PathVariable Long id, Principal principal) {
+        User admin = requireCurrentUser(principal);
         User helper = userRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Helper not found"));
+        enforceDistrictScope(admin, helper.getDistrict());
         helper.setHelperVerified(true);
         helper.setStatus(UserStatus.ACTIVE);
         User saved = userRepository.save(helper);
-        String adminName = principal != null ? principal.getName() : "admin@gmail.com";
-        auditLogService.log("HELPER_VERIFIED", adminName, "Verified helper: " + helper.getEmail());
+        auditLogService.log("HELPER_VERIFIED", admin.getEmail(), "Verified helper: " + helper.getEmail());
         return ResponseEntity.ok(mapperService.toUserResponse(saved));
     }
 
     @PutMapping("/helpers/{id}/reject")
     public ResponseEntity<UserResponse> rejectHelper(@PathVariable Long id, Principal principal) {
+        User admin = requireCurrentUser(principal);
         User helper = userRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Helper not found"));
+        enforceDistrictScope(admin, helper.getDistrict());
         helper.setHelperVerified(false);
         helper.setStatus(UserStatus.SUSPENDED);
+        helper.setTokenVersion(helper.getTokenVersion() + 1);
         User saved = userRepository.save(helper);
-        String adminName = principal != null ? principal.getName() : "admin@gmail.com";
-        auditLogService.log("HELPER_REJECTED", adminName, "Rejected helper: " + helper.getEmail());
+        auditLogService.log("HELPER_REJECTED", admin.getEmail(), "Rejected helper: " + helper.getEmail());
         return ResponseEntity.ok(mapperService.toUserResponse(saved));
     }
 
@@ -908,8 +950,10 @@ public class AdminController {
             @RequestBody Map<String, Object> body,
             Principal principal
     ) {
+        User currentUser = requireCurrentUser(principal);
         Complaint complaint = complaintRepository.findById(id)
                 .orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Complaint not found"));
+        enforceDistrictScope(currentUser, complaint.getDistrict());
 
         AIResult aiResult = aiResultRepository.findByComplaint(complaint)
                 .orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("AI Result not found"));
@@ -964,6 +1008,10 @@ public class AdminController {
 
     @GetMapping("/ai/correction-logs/export-csv")
     public ResponseEntity<byte[]> exportCorrectionLogsCSV(Principal principal) {
+        User currentUser = requireCurrentUser(principal);
+        if (!isSuperAdminUser(currentUser)) {
+            throw new com.aram.legalaid.exception.ForbiddenException("Super Admin access required for CSV export");
+        }
         List<com.aram.legalaid.model.AiCorrectionLog> logs = aiCorrectionLogRepository.findAll();
         StringBuilder csv = new StringBuilder();
         csv.append("id,complaintId,modelVersion,originalCategory,correctedCategory,originalPriority,correctedPriority,originalAuthority,correctedAuthority,correctionReason,correctedByAdminId,createdAt\n");
@@ -1014,12 +1062,20 @@ public class AdminController {
     );
 
     @GetMapping("/districts/metrics")
-    public ResponseEntity<List<Map<String, Object>>> getDistrictMetrics() {
+    public ResponseEntity<List<Map<String, Object>>> getDistrictMetrics(Principal principal) {
+        User currentUser = requireCurrentUser(principal);
+        boolean isSuperAdmin = isSuperAdminUser(currentUser);
         List<Complaint> allComplaints = complaintRepository.findAll();
         List<User> allUsers = userRepository.findAll();
 
+        List<String> targetDistricts = isSuperAdmin
+                ? TN_DISTRICTS
+                : TN_DISTRICTS.stream()
+                    .filter(d -> currentUser.getDistrict() != null && d.equalsIgnoreCase(currentUser.getDistrict().trim()))
+                    .toList();
+
         List<Map<String, Object>> result = new java.util.ArrayList<>();
-        for (String dist : TN_DISTRICTS) {
+        for (String dist : targetDistricts) {
             String distLower = dist.trim().toLowerCase();
 
             List<Complaint> distComplaints = allComplaints.stream()
@@ -1065,8 +1121,10 @@ public class AdminController {
             distMap.put("citizensCount", citizensCount);
             distMap.put("hasActiveAdmin", admin != null && admin.getStatus() == UserStatus.ACTIVE);
             distMap.put("adminName", admin != null ? admin.getName() : "Unassigned");
-            distMap.put("adminEmail", admin != null ? admin.getEmail() : null);
-            distMap.put("adminMobile", admin != null ? admin.getMobile() : null);
+            if (isSuperAdmin) {
+                distMap.put("adminEmail", admin != null ? admin.getEmail() : null);
+                distMap.put("adminMobile", admin != null ? admin.getMobile() : null);
+            }
             distMap.put("adminStatus", admin != null ? admin.getStatus().name() : "UNASSIGNED");
 
             result.add(distMap);
@@ -1086,11 +1144,11 @@ public class AdminController {
 
     @PostMapping("/superadmin/admins/create")
     public ResponseEntity<?> createAdminDirectly(@Valid @RequestBody CreateAdminDirectRequest request, Principal principal) {
-        String currentEmail = principal != null ? principal.getName() : "superadmin@gmail.com";
-        User currentUser = userRepository.findByEmail(currentEmail).orElse(null);
-        if (currentUser == null || (currentUser.getRole() != Role.SUPER_ADMIN && currentUser.getRole() != Role.ADMIN)) {
-            throw new com.aram.legalaid.exception.ForbiddenException("Admin or Super Admin access required");
+        User currentUser = requireCurrentUser(principal);
+        if (!isSuperAdminUser(currentUser)) {
+            throw new com.aram.legalaid.exception.ForbiddenException("Super Admin access required");
         }
+        String currentEmail = currentUser.getEmail();
 
         if (request.district() == null || request.district().trim().isEmpty()) {
             throw new com.aram.legalaid.exception.BadRequestException("District is required");
@@ -1296,11 +1354,7 @@ public class AdminController {
         User targetUser = userRepository.findById(id)
                 .orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("User not found"));
 
-        boolean isSuperAdmin = currentUser != null && (
-                currentUser.getRole() == Role.SUPER_ADMIN ||
-                "GLOBAL".equalsIgnoreCase(currentUser.getDistrict()) ||
-                "admin@gmail.com".equalsIgnoreCase(currentUser.getEmail())
-        );
+        boolean isSuperAdmin = isSuperAdminUser(currentUser);
 
         boolean isRegionalAdminForHelper = currentUser != null &&
                 currentUser.getRole() == Role.ADMIN &&
@@ -1330,6 +1384,9 @@ public class AdminController {
         }
 
         targetUser.setStatus(newStatus);
+        if (newStatus != UserStatus.ACTIVE) {
+            targetUser.setTokenVersion(targetUser.getTokenVersion() + 1);
+        }
         userRepository.save(targetUser);
 
         // Synchronize guide profile availability when a helper is suspended or activated
@@ -1351,27 +1408,6 @@ public class AdminController {
         ));
     }
 
-    @PostMapping("/superadmin/audit/tamper")
-    public ResponseEntity<?> tamperBlockchain(Principal principal) {
-        String currentEmail = principal != null ? principal.getName() : "superadmin@gmail.com";
-        User currentUser = userRepository.findByEmail(currentEmail).orElse(null);
-        if (currentUser == null || currentUser.getRole() != Role.SUPER_ADMIN) {
-            throw new com.aram.legalaid.exception.ForbiddenException("Super Admin access required");
-        }
-
-        List<com.aram.legalaid.model.BlockchainBlock> blocks = blockchainBlockRepository.findAllByOrderByBlockIndexAsc();
-        if (blocks.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "No blocks to tamper with"));
-        }
-
-        // Tamper the latest block
-        com.aram.legalaid.model.BlockchainBlock latest = blocks.get(blocks.size() - 1);
-        latest.setBlockHash("00_tampered_corrupted_hash_value");
-        blockchainBlockRepository.save(latest);
-
-        return ResponseEntity.ok(Map.of("success", true, "message", "Latest block hash tampered successfully. Chain is now corrupted."));
-    }
-
     @PostMapping("/superadmin/audit/trigger")
     public ResponseEntity<?> triggerAuditCheck(Principal principal) {
         String currentEmail = principal != null ? principal.getName() : "superadmin@gmail.com";
@@ -1383,6 +1419,18 @@ public class AdminController {
         auditMonitoringScheduler.runDailyAuditCheck();
         boolean valid = blockchainService.verifyFullChain();
         return ResponseEntity.ok(Map.of("success", true, "status", valid ? "SECURE" : "CORRUPTED"));
+    }
+
+    @PostMapping("/superadmin/reports/volunteer-email")
+    public ResponseEntity<?> triggerVolunteerReportEmail(Principal principal) {
+        String currentEmail = principal != null ? principal.getName() : "superadmin@gmail.com";
+        User currentUser = userRepository.findByEmail(currentEmail).orElse(null);
+        if (currentUser == null || currentUser.getRole() != Role.SUPER_ADMIN) {
+            throw new com.aram.legalaid.exception.ForbiddenException("Super Admin access required");
+        }
+
+        int count = auditMonitoringScheduler.runDailyVolunteerReport();
+        return ResponseEntity.ok(Map.of("success", true, "recipientsNotified", count));
     }
 
     @GetMapping("/superadmin/audit/status")
@@ -1403,17 +1451,19 @@ public class AdminController {
             @RequestParam(required = false, defaultValue = "ALL") String district,
             Principal principal
     ) {
-        String currentEmail = principal != null ? principal.getName() : "superadmin@gmail.com";
-        User currentUser = userRepository.findByEmail(currentEmail).orElse(null);
-        if (currentUser == null || (currentUser.getRole() != Role.SUPER_ADMIN && currentUser.getRole() != Role.ADMIN)) {
-            throw new com.aram.legalaid.exception.ForbiddenException("Super Admin or Admin access required");
+        User currentUser = requireCurrentUser(principal);
+        if (!isSuperAdminUser(currentUser)) {
+            throw new com.aram.legalaid.exception.ForbiddenException("Super Admin access required");
         }
+        return ResponseEntity.ok(statewideAnalyticsService.getStatewideAnalytics(timeRange, district));
+    }
 
-        String effectiveDistrict = district;
-        if (currentUser.getRole() == Role.ADMIN && currentUser.getDistrict() != null && !"GLOBAL".equalsIgnoreCase(currentUser.getDistrict())) {
-            effectiveDistrict = currentUser.getDistrict();
+    @GetMapping("/superadmin/telemetry/stats")
+    public ResponseEntity<Map<String, Object>> getAiTelemetryStats(Principal principal) {
+        User currentUser = requireCurrentUser(principal);
+        if (!isSuperAdminUser(currentUser)) {
+            throw new com.aram.legalaid.exception.ForbiddenException("Super Admin access required");
         }
-
-        return ResponseEntity.ok(statewideAnalyticsService.getStatewideAnalytics(timeRange, effectiveDistrict));
+        return ResponseEntity.ok(aiClientService.getTelemetryStats());
     }
 }

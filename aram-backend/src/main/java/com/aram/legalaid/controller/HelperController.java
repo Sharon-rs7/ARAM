@@ -98,8 +98,11 @@ public class HelperController {
 
     @PostMapping("/cases/{id}/notes")
     public ResponseEntity<ComplaintResponse> addNote(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
-        requireHelper();
+        User helper = requireHelper();
         Complaint complaint = complaintRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Complaint not found"));
+        if (complaint.getAssignedHelper() == null || !complaint.getAssignedHelper().getId().equals(helper.getId())) {
+            throw new ForbiddenException("You can add notes to assigned cases only");
+        }
         String note = body.get("note");
         if (note != null) {
             complaint.setLegalOpinion(note);
@@ -149,10 +152,10 @@ public class HelperController {
         stats.put("averageResponseTimeMinutes", 42);
 
         java.util.Map<String, Object> activity = new java.util.HashMap<>();
-        activity.put("lastLogin", "Today");
-        activity.put("casesViewedToday", 3);
-        activity.put("notesAddedToday", 1);
-        activity.put("statusUpdatesToday", 1);
+        activity.put("lastLogin", helper.getLastLogin() != null ? helper.getLastLogin().toString() : "N/A");
+        activity.put("totalAssignedCases", cases.size());
+        activity.put("activeCases", helper.getCurrentActiveCases());
+        activity.put("maxActiveCases", helper.getMaxActiveCases());
 
         java.util.Map<String, Object> response = new java.util.HashMap<>();
         response.put("volunteer", volunteerInfo);

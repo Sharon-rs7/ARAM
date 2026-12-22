@@ -6,19 +6,25 @@ import {
 } from "lucide-react";
 import Button from "@/components/common/Button";
 
-const AiResultCard = ({ data, onProceedToComplaint }) => {
-  if (!data) return null;
+const AiResultCard = ({ data, result, onProceedToComplaint }) => {
+  const cardData = data || result;
+  if (!cardData) return null;
 
-  const problemSummary = data.problemSummary || data.summary || data.question || "Citizen Legal Dispute";
-  const applicableLaw = data.applicableLaw || data.law || "Indian Statutory Law";
-  const section = data.section || data.sections || "Statutory Legal Provision";
-  const explanation = data.explanation || data.answer || "Detailed legal guidance.";
-  const groundedPenalty = data.groundedPenalty || data.penalty || "Statutory relief and applicable judicial remedy.";
-  const nextSteps = Array.isArray(data.nextSteps) ? data.nextSteps : [data.nextSteps || "Consult DLSA legal guide"];
-  const documentChecklist = Array.isArray(data.documentChecklist) ? data.documentChecklist : (data.docs || []);
-  const authority = data.authority || data.recommendedAuthority || "District Legal Services Authority (DLSA)";
-  const safetyNotice = data.safetyNotice || data.disclaimer || "Preliminary AI legal assistance only. In emergencies contact 112/181.";
-  const sourceReference = data.sourceReference || "ARAM Grounded Indian Legal Corpus (1,306 Verified Chunks)";
+  const problemSummary = cardData.headline || cardData.problemSummary || cardData.summary || cardData.question || "Citizen Legal Dispute";
+  const plainSummary = cardData.plainSummary || "";
+  const applicableLaw = cardData.applicableLaw || cardData.law || "Indian Statutory Law";
+  const section = cardData.section || cardData.sections || "Statutory Legal Provision";
+  const explanation = cardData.explanation || cardData.answer || plainSummary || "Detailed legal guidance.";
+  const groundedPenalty = cardData.groundedPenalty || cardData.penalty || "Statutory relief and applicable judicial remedy.";
+  const nextSteps = Array.isArray(cardData.nextSteps) ? cardData.nextSteps : [cardData.nextSteps || "Consult DLSA legal guide"];
+  const documentChecklist = Array.isArray(cardData.requiredDocuments)
+    ? cardData.requiredDocuments
+    : Array.isArray(cardData.documentChecklist)
+    ? cardData.documentChecklist
+    : (cardData.docs || []);
+  const authority = cardData.authority || cardData.recommendedAuthority || "District Legal Services Authority (DLSA)";
+  const safetyNotice = cardData.safetyNotice || cardData.disclaimer || "Preliminary AI legal assistance only. In emergencies contact 112/181.";
+  const sourceReference = cardData.sourceReference || "ARAM Legal Reference Corpus (verify statutory citations with a qualified advocate)";
 
   return (
     <div className="rounded-3xl bg-[#FFFDF8] border border-[#E6E1D8] p-6 sm:p-8 shadow-sm space-y-6 text-[#18332B]">

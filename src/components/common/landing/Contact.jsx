@@ -74,7 +74,7 @@ const Contact = () => {
                 </div>
                 <div className="min-w-0">
                   <h4 className="font-bold text-xs sm:text-sm text-[#18332B]">Official Email Gateway</h4>
-                  <p className="text-xs text-[#163D32] font-mono mt-0.5 break-all font-semibold">ouraramsupport@gmail.com</p>
+                  <p className="text-xs text-[#163D32] font-mono mt-0.5 break-all font-semibold">{import.meta.env.VITE_SUPPORT_EMAIL || "ouraramsupport@gmail.com"}</p>
                 </div>
               </div>
 

@@ -1,7 +1,8 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from app.auth import verify_internal_token
 from app.services.telemetry_service import telemetry_service
 
-router = APIRouter(prefix="/telemetry", tags=["AI Operational Telemetry"])
+router = APIRouter(prefix="/telemetry", tags=["AI Operational Telemetry"], dependencies=[Depends(verify_internal_token)])
 
 @router.get("/stats")
 def get_telemetry_stats():

@@ -39,7 +39,8 @@ const RegisterForm = () => {
     role: "CITIZEN",
     district: "Chennai",
     preferredLanguage: "English",
-    termsAccepted: false
+    termsAccepted: false,
+    analyticsConsent: false
   });
 
   const update = (e) => {
@@ -127,7 +128,8 @@ const RegisterForm = () => {
         password: form.password,
         role: "CITIZEN",
         district: form.district,
-        preferredLanguage: form.preferredLanguage
+        preferredLanguage: form.preferredLanguage,
+        analyticsConsent: Boolean(form.analyticsConsent)
       };
 
       const res = await authService.register(payload);
@@ -376,8 +378,8 @@ const RegisterForm = () => {
           )}
         </div>
 
-        {/* Terms & Conditions */}
-        <div className="pt-2">
+        {/* Explicit Required & Optional Consent (Unchecked by Default) */}
+        <div className="pt-2 space-y-2.5">
           <Checkbox
             id="termsAccepted"
             name="termsAccepted"
@@ -385,7 +387,22 @@ const RegisterForm = () => {
             onChange={update}
             label={
               <span className="text-xs text-slate-600 dark:text-emerald-200/70 select-none">
-                {t("auth.register.terms", "I accept the Terms & Conditions and agree to the privacy policy.")}
+                {t("auth.register.terms", "I accept the")}{" "}
+                <Link to="/terms" className="underline text-[#163D32] dark:text-emerald-400 font-semibold">Terms &amp; Conditions</Link>{" "}
+                and{" "}
+                <Link to="/privacy" className="underline text-[#163D32] dark:text-emerald-400 font-semibold">Privacy Policy</Link>{" "}
+                (required).
+              </span>
+            }
+          />
+          <Checkbox
+            id="analyticsConsent"
+            name="analyticsConsent"
+            checked={form.analyticsConsent}
+            onChange={update}
+            label={
+              <span className="text-[11px] text-slate-500 dark:text-emerald-200/60 select-none">
+                {t("auth.register.analyticsConsent", "Optional: I consent to anonymized usage analytics to help improve legal-aid guidance. (You can register without opting in.)")}
               </span>
             }
           />

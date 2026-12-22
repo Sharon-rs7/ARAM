@@ -14,7 +14,7 @@ router = APIRouter(dependencies=[Depends(verify_internal_token)])
 
 def is_ffmpeg_installed() -> bool:
     try:
-        subprocess.run(["ffmpeg", "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["ffmpeg", "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
         return True
     except Exception:
         return False
@@ -23,7 +23,7 @@ def convert_to_wav_16k(input_path: str, output_path: str) -> bool:
     try:
         # Convert to 16kHz mono WAV format (standard PCM 16-bit)
         cmd = ["ffmpeg", "-y", "-i", input_path, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", output_path]
-        subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+        subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=45)
         return True
     except Exception as e:
         print(f"FFmpeg conversion failed from {input_path} to {output_path}: {e}")
@@ -95,6 +95,9 @@ def detect_speech_language(transcript: str, detected_raw: str, selected_lang: Op
     # Strictly disallow unknown foreign language codes (e.g. 'id', 'ru', 'uk', 'ms')
     return "English"
 
+ALLOWED_AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".aac", ".flac"}
+MAX_AUDIO_BYTES = 25 * 1024 * 1024
+
 @router.post("/speech/transcribe")
 @router.post("/voice/transcribe")
 async def transcribe_speech(
@@ -103,16 +106,29 @@ async def transcribe_speech(
     language: Optional[str] = Form(None),
     preferredOutputLanguage: Optional[str] = Form(None)
 ):
+    safe_name = os.path.basename(file.filename or "audio.webm")
+    _, ext = os.path.splitext(safe_name)
+    ext_lower = ext.lower() or ".webm"
+    if ext_lower not in ALLOWED_AUDIO_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Unsupported audio format")
+
     temp_dir = tempfile.gettempdir()
     unique_suffix = uuid.uuid4().hex
-    temp_file_path = os.path.join(temp_dir, f"audio_upload_{unique_suffix}_{file.filename}")
+    temp_file_path = os.path.join(temp_dir, f"audio_upload_{unique_suffix}{ext_lower}")
     converted_file_path = None
     
     start_time = time.time()
     try:
-        # Save temp file
+        total_bytes = 0
         with open(temp_file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            while True:
+                chunk = file.file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total_bytes += len(chunk)
+                if total_bytes > MAX_AUDIO_BYTES:
+                    raise HTTPException(status_code=413, detail="Uploaded audio exceeds 25 MB limit")
+                buffer.write(chunk)
             
         final_audio_path = temp_file_path
         
@@ -179,6 +195,8 @@ async def transcribe_speech(
             "normalizedText": normalized,
             "message": "Speech transcribed successfully"
         }
+    except HTTPException:
+        raise
     except Exception as e:
         elapsed_ms = int((time.time() - start_time) * 1000)
         telemetry_service.record_event(

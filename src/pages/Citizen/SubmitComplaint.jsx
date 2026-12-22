@@ -74,6 +74,7 @@ const SubmitComplaint = () => {
   const [location, setLocation] = useState(initialDistrict);
   const [incidentDate, setIncidentDate] = useState("");
   const [citizenMobile, setCitizenMobile] = useState(user?.mobile || storedUser?.mobile || "");
+  const [identityVisibility, setIdentityVisibility] = useState("VISIBLE");
   const [citizenDeclaration, setCitizenDeclaration] = useState(false);
   
   // Load real citizen profile from /api/users/me on mount
@@ -649,8 +650,9 @@ const SubmitComplaint = () => {
     }
 
     setLoading(true);
+    let toastId;
     try {
-      const toastId = toast.loading("ARAM AI is analyzing legal context, jurisdiction and requirements...");
+      toastId = toast.loading("ARAM AI is analyzing legal context, jurisdiction and requirements...");
       // Resolve language hint based on user selection, voice detection or script
       let langHint = "en";
       if (speechLanguage === "ta-IN" || aiDetectedLanguage === "Tamil" || /[\u0B80-\u0BFF]/.test(description)) {
@@ -686,9 +688,12 @@ const SubmitComplaint = () => {
       setAiCategoryLabel((res.category || "GENERAL_LEGAL_AID").replace(/_/g, " "));
       setAiPriority(res.priority || "MEDIUM");
       
-      const isSensitiveCase = Boolean(res.sensitive || res.priority === "URGENT" || res.category === "DOMESTIC_VIOLENCE" || res.category === "WOMEN_CHILD_RIGHTS" || res.category === "WOMEN_SAFETY_DOMESTIC_VIOLENCE");
+      const isSensitiveCase = Boolean(res.sensitive || res.priority === "URGENT" || res.category === "DOMESTIC_VIOLENCE" || res.category === "WOMEN_CHILD_RIGHTS" || res.category === "WOMEN_SAFETY_DOMESTIC_VIOLENCE" || res.category === "WORKPLACE_HARASSMENT");
       setAiSensitive(isSensitiveCase);
       setAiPreferredGuideGender(isSensitiveCase ? "FEMALE" : "ANY");
+      if (isSensitiveCase) {
+        setIdentityVisibility("HIDDEN");
+      }
       
       setAiRecommendedAuthority(res.recommendedAuthority || "Tamil Nadu State Legal Services Authority (TNSLSA)");
       
@@ -729,7 +734,7 @@ const SubmitComplaint = () => {
       });
 
     } catch (err) {
-      toast.dismiss(toastId);
+      if (toastId) toast.dismiss(toastId);
       const msg = err.response?.data?.message || err.message || "Failed to query AI service.";
       toast.error(`AI analysis failed: ${msg}. Please ensure backend is active.`);
     } finally {
@@ -797,7 +802,7 @@ const SubmitComplaint = () => {
         description: finalDescription,
         priority: aiPriority || "MEDIUM",
         language: finalLang,
-        identityVisibility: "VISIBLE",
+        identityVisibility: identityVisibility || (aiSensitive ? "HIDDEN" : "VISIBLE"),
         inputMode: "TEXT",
         sensitive: Boolean(aiSensitive),
         preferredHelperGender: aiPreferredGuideGender || "ANY",
@@ -833,7 +838,7 @@ const SubmitComplaint = () => {
       toast.dismiss(toastId);
       toast.success("Complaint successfully registered!");
     } catch (err) {
-      toast.dismiss(toastId);
+      if (toastId) toast.dismiss(toastId);
       const validationErrors = err.response?.data?.validationErrors;
       const serverMessage = err.response?.data?.message;
       if (validationErrors && typeof validationErrors === "object" && Object.keys(validationErrors).length > 0) {
@@ -1875,7 +1880,7 @@ const SubmitComplaint = () => {
                     <div className="p-3 bg-white rounded-xl border border-[#D5E6D8] space-y-1">
                       <span className="text-[10px] font-bold text-[#65736D] uppercase block">Contact Mobile</span>
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-[#163D32] font-mono">{citizenMobile || user?.mobile || "+91 98765 43210"}</span>
+                        <span className="font-bold text-[#163D32] font-mono">{citizenMobile || user?.mobile || "Not provided"}</span>
                         <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
                           OTP Bound
                         </span>
@@ -1884,13 +1889,30 @@ const SubmitComplaint = () => {
 
                     <div className="p-3 bg-white rounded-xl border border-[#D5E6D8] space-y-1">
                       <span className="text-[10px] font-bold text-[#65736D] uppercase block">Email Address</span>
-                      <span className="font-bold text-[#163D32] truncate block">{user?.email || "citizen@aram.tn.gov.in"}</span>
+                      <span className="font-bold text-[#163D32] truncate block">{user?.email || "Not provided"}</span>
                     </div>
 
                     <div className="p-3 bg-white rounded-xl border border-[#D5E6D8] space-y-1">
                       <span className="text-[10px] font-bold text-[#65736D] uppercase block">Jurisdiction District</span>
                       <span className="font-bold text-[#163D32]">{location} (Tamil Nadu)</span>
                     </div>
+                  </div>
+
+                  {/* Identity Privacy & Women-Safety Control */}
+                  <div className="pt-2 border-t border-[#D5E6D8] space-y-1.5">
+                    <label htmlFor="identity-visibility-simple" className="text-[10px] font-bold text-[#65736D] uppercase block">
+                      Identity Privacy Mode (Women-Safety &amp; Confidential Cases)
+                    </label>
+                    <select
+                      id="identity-visibility-simple"
+                      value={identityVisibility}
+                      onChange={(e) => setIdentityVisibility(e.target.value)}
+                      className="w-full rounded-xl border border-[#D5E6D8] bg-white px-3 py-2 text-xs font-semibold text-[#163D32] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    >
+                      <option value="HIDDEN">Hidden — Protect my identity (Recommended for women/sensitive complaints)</option>
+                      <option value="PARTIAL">Partial — Show district only to assigned legal guide</option>
+                      <option value="VISIBLE">Visible — Share my name with assigned legal guide</option>
+                    </select>
                   </div>
 
                   {/* Statutory Citizen Grievance Declaration Checkbox */}
@@ -2077,7 +2099,7 @@ const SubmitComplaint = () => {
                 <div className="p-3 bg-white rounded-xl border border-[#D5E6D8] space-y-1">
                   <span className="text-[10px] font-bold text-[#65736D] uppercase block">Verified Contact Mobile</span>
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#163D32] font-mono">{citizenMobile || user?.mobile || "+91 98765 43210"}</span>
+                    <span className="font-bold text-[#163D32] font-mono">{citizenMobile || user?.mobile || "Not provided"}</span>
                     <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
                       OTP Bound
                     </span>
@@ -2086,13 +2108,30 @@ const SubmitComplaint = () => {
 
                 <div className="p-3 bg-white rounded-xl border border-[#D5E6D8] space-y-1">
                   <span className="text-[10px] font-bold text-[#65736D] uppercase block">Citizen Email Address</span>
-                  <span className="font-bold text-[#163D32] truncate block">{user?.email || "citizen@aram.tn.gov.in"}</span>
+                  <span className="font-bold text-[#163D32] truncate block">{user?.email || "Not provided"}</span>
                 </div>
 
                 <div className="p-3 bg-white rounded-xl border border-[#D5E6D8] space-y-1">
                   <span className="text-[10px] font-bold text-[#65736D] uppercase block">Jurisdiction District</span>
                   <span className="font-bold text-[#163D32]">{location} (Tamil Nadu)</span>
                 </div>
+              </div>
+
+              {/* Identity Privacy & Women-Safety Control */}
+              <div className="pt-2 border-t border-[#D5E6D8] space-y-1.5">
+                <label htmlFor="identity-visibility-advanced" className="text-[10px] font-bold text-[#65736D] uppercase block">
+                  Identity Privacy Mode (Women-Safety &amp; Confidential Cases)
+                </label>
+                <select
+                  id="identity-visibility-advanced"
+                  value={identityVisibility}
+                  onChange={(e) => setIdentityVisibility(e.target.value)}
+                  className="w-full rounded-xl border border-[#D5E6D8] bg-white px-3 py-2 text-xs font-semibold text-[#163D32] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="HIDDEN">Hidden — Protect my identity (Recommended for women/sensitive complaints)</option>
+                  <option value="PARTIAL">Partial — Show district only to assigned legal guide</option>
+                  <option value="VISIBLE">Visible — Share my name with assigned legal guide</option>
+                </select>
               </div>
 
               {/* Statutory Declaration Checkbox */}

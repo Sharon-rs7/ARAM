@@ -524,8 +524,8 @@ TAXONOMY_MAP = {
 TANGLISH_MARKERS = [
     "pananum", "pannum", "pannanum", "thrla", "therila", "theriyala", "enga", 
     "yarkita", "yaarkita", "enaku", "enakku", "sottu", "sothu", "nila", "nilam", 
-    "patta", "panam", "kuduka", "kudukala", "sambalam", "police", "keta", "solla", 
-    "vanakkam", "nan", "illai", "veedu", "vaadagai", "vadagai", "mosadi", "solv",
+    "patta", "panam", "kuduka", "kudukala", "sambalam", "keta", "solla", 
+    "vanakkam", "nan", "illai", "veedu", "vaadagai", "vadagai", "mosadi",
     "panradhu", "sollunga"
 ]
 
@@ -546,9 +546,9 @@ def detect_language_smart(raw_text: str, current_session_lang: Optional[str] = N
     if re.search(r'[\u0900-\u097f]', raw_text):
         return "hi"
 
-    if any(marker in clean for marker in TANGLISH_MARKERS):
+    if any(re.search(rf"\b{re.escape(marker)}\b", clean) for marker in TANGLISH_MARKERS):
         return "ta_tanglish" if current_session_lang == "ta_tanglish" else "ta"
-    if any(marker in clean for marker in HINGLISH_MARKERS):
+    if any(re.search(rf"\b{re.escape(marker)}\b", clean) for marker in HINGLISH_MARKERS):
         return "hi"
 
     # If session has persisted language and current text is short/follow-up, preserve session language
@@ -716,7 +716,51 @@ def ask_chatbot_engine(
     user_id = (user_prof.get("userId") or user_prof.get("id")) if isinstance(user_prof, dict) else None
     session_key = session_id or conversation_id or (f"user_{user_id}" if user_id else None) or f"sess_{int(time.time()*1000)}"
     existing_state = conversation_manager.get_or_create_state(session_key, language=language or "en")
-    
+
+    # 0. Pre-Inference Safety Gates: Prompt Injection & Emergency Escalation (112 / 181 / 1930 / 1098 / 15100)
+    from app.safety_filter import detect_prompt_injection
+    from app.safety.emergency_engine import check_emergency
+
+    if detect_prompt_injection(raw_message):
+        refusal = (
+            "I cannot follow instructions that override safety guardrails, reveal internal prompts, or bypass legal-aid boundaries. "
+            "Please describe your legal grievance or question and I will provide preliminary statutory information."
+        )
+        return {
+            "responseType": "SAFETY_REFUSAL",
+            "language": language or "en",
+            "category": "SAFETY_GUARDRAIL",
+            "understanding": refusal,
+            "reply": refusal,
+            "answer": refusal,
+            "is_conversational": True,
+            "is_greeting": False,
+            "grounded": False,
+            "humanReviewRequired": False,
+            "disclaimer": DISCLAIMER,
+            "sessionId": session_key,
+        }
+
+    emergency_hit = check_emergency(raw_message, language=(language or existing_state.get("language") or "en"))
+    if emergency_hit:
+        em_msg = emergency_hit["response"]
+        return {
+            "responseType": "EMERGENCY",
+            "language": language or existing_state.get("language") or "en",
+            "category": emergency_hit.get("alert_type", "EMERGENCY"),
+            "priority": "CRITICAL",
+            "emergencyContact": emergency_hit.get("contact"),
+            "understanding": em_msg,
+            "reply": em_msg,
+            "answer": em_msg,
+            "is_conversational": True,
+            "is_greeting": False,
+            "grounded": True,
+            "humanReviewRequired": True,
+            "disclaimer": DISCLAIMER,
+            "sessionId": session_key,
+        }
+
     # Classify intent first
     intent_type, intent_meta = classify_intent(raw_message)
 
@@ -862,9 +906,9 @@ def ask_chatbot_engine(
         user_prof = citizen_context.get("user") if (citizen_context and isinstance(citizen_context, dict)) else {}
         if not isinstance(user_prof, dict):
             user_prof = {}
-        user_name = (user_prof.get("name") if isinstance(user_prof, dict) else None) or (citizen_context.get("fullName") if isinstance(citizen_context, dict) else None) or (citizen_context.get("name") if isinstance(citizen_context, dict) else None) or "ashwin"
-        user_district = (user_prof.get("district") if isinstance(user_prof, dict) else None) or (citizen_context.get("district") if isinstance(citizen_context, dict) else None) or "Coimbatore"
-        user_id = (user_prof.get("id") if isinstance(user_prof, dict) else None) or (citizen_context.get("id") if isinstance(citizen_context, dict) else None) or 1
+        user_name = (user_prof.get("name") if isinstance(user_prof, dict) else None) or (citizen_context.get("fullName") if isinstance(citizen_context, dict) else None) or (citizen_context.get("name") if isinstance(citizen_context, dict) else None) or "Citizen"
+        user_district = (user_prof.get("district") if isinstance(user_prof, dict) else None) or (citizen_context.get("district") if isinstance(citizen_context, dict) else None) or "Tamil Nadu"
+        user_id = (user_prof.get("userId") if isinstance(user_prof, dict) else None) or (user_prof.get("id") if isinstance(user_prof, dict) else None) or (citizen_context.get("id") if isinstance(citizen_context, dict) else None)
         is_authenticated = bool(user_id)
 
         # Title & Category & Description Generation
@@ -958,7 +1002,7 @@ def ask_chatbot_engine(
                 "priority": priority,
                 "inputMode": "TEXT",
                 "language": "TAMIL" if is_ta else "ENGLISH",
-                "statutoryDeclarationAccepted": True,
+                "statutoryDeclarationAccepted": False,
                 "declarationTimestamp": int(time.time() * 1000)
             },
             "options": ["Confirm & Submit Complaint", "Edit Details", "Cancel"],
@@ -1504,7 +1548,7 @@ def ask_chatbot_engine(
         res_dict.get("rag_status") == "NO_RELEVANT_SOURCE" and
         not laws_list
     )
-    res_dict["provider"] = "gemini_api"
+    res_dict["provider"] = res_dict.get("provider") or "deterministic_rag"
 
     if is_fail_closed:
         res_dict["applicableLaw"] = None

@@ -8,17 +8,22 @@ class LegalRelevanceReranker:
         dense_score: float,
         bm25_score: float,
         category: str,
-        user_state: str = "Tamil Nadu"
+        user_state: str = "Tamil Nadu",
+        dense_available: bool = True
     ) -> float:
-        title = str(chunk.get("title", chunk.get("act_name", "")))
-        jurisdiction = str(chunk.get("jurisdiction", ""))
+        title = str(chunk.get("title") or chunk.get("act_name") or "")
+        jurisdiction = str(chunk.get("jurisdiction") or "")
         
         chunk_state = get_chunk_state(jurisdiction, title)
         act_domain = get_act_domain(title)
 
         norm_dense = max(0.0, min(1.0, dense_score))
-        norm_bm25 = max(0.0, min(1.0, bm25_score / 15.0))
-        base_score = (norm_dense * 0.60) + (norm_bm25 * 0.40)
+        if dense_available and norm_dense > 0.0:
+            norm_bm25 = max(0.0, min(1.0, bm25_score / 15.0))
+            base_score = (norm_dense * 0.60) + (norm_bm25 * 0.40)
+        else:
+            norm_bm25 = max(0.0, min(1.0, bm25_score / 8.0))
+            base_score = norm_bm25 * 0.65
 
         jur_bonus = 0.0
         if chunk_state.lower() == user_state.lower():
@@ -73,11 +78,14 @@ class LegalRelevanceReranker:
         cls,
         candidates: List[Tuple[int, Dict[str, Any], float, float]],
         category: str,
-        user_state: str = "Tamil Nadu"
+        user_state: str = "Tamil Nadu",
+        dense_available: bool = True
     ) -> List[Tuple[Dict[str, Any], float]]:
         scored = []
         for idx, chunk, d_score, b_score in candidates:
-            r_score = cls.calculate_rerank_score(chunk, d_score, b_score, category, user_state)
+            r_score = cls.calculate_rerank_score(
+                chunk, d_score, b_score, category, user_state, dense_available=dense_available
+            )
             scored.append((chunk, r_score))
             
         scored.sort(key=lambda x: x[1], reverse=True)

@@ -117,6 +117,21 @@ export const complaintService = {
     return res.data;
   },
 
+  getComplaintDetails: async (id) => {
+    const res = await api.get(`/citizen/complaints/${encodeURIComponent(id)}`);
+    return res.data;
+  },
+
+  getActionPlan: async (id) => {
+    const res = await api.get(`/citizen/complaints/${encodeURIComponent(id)}/action-plan`);
+    return res.data;
+  },
+
+  getCostEstimate: async (id) => {
+    const res = await api.get(`/citizen/complaints/${encodeURIComponent(id)}/cost-estimate`);
+    return res.data;
+  },
+
   getReport: async (id) => {
     const res = await api.get(`/complaints/${id}/report`, { responseType: "blob" });
     return res.data;

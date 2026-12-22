@@ -6,7 +6,10 @@ RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:17-jre
 WORKDIR /app
+RUN addgroup --system aram && adduser --system --ingroup aram aram \
+    && mkdir -p /app/uploads/profile && chown -R aram:aram /app
 COPY --from=build /app/target/*.jar app.jar
+USER aram
 EXPOSE 8082
 
 # Note: Cloud platforms (Render, Railway, ECS, Kubernetes) manage container health

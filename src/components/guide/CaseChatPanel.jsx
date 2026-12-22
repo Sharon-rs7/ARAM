@@ -160,20 +160,24 @@ export default function CaseChatPanel({ complaintId, userRole }) {
     let currentDelay = 1000;
     let isDisposed = false;
 
-    const connect = () => {
-      const token = localStorage.getItem("accessToken");
+    const connect = async () => {
+      const token = localStorage.getItem("accessToken") || sessionStorage.getItem("accessToken");
       if (!token || isDisposed) return;
 
-      const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      let wsEndpoint;
-      if (import.meta.env.VITE_WS_URL) {
-        wsEndpoint = `${import.meta.env.VITE_WS_URL}/ws/updates`;
-      } else {
-        wsEndpoint = `${wsProtocol}//${window.location.host}/ws/updates`;
-      }
-      const wsUrl = `${wsEndpoint}?token=${token}`;
-
       try {
+        const ticketRes = await api.post("/ws/ticket");
+        const ticket = ticketRes?.data?.ticket;
+        if (!ticket || isDisposed) return;
+
+        const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        let wsEndpoint;
+        if (import.meta.env.VITE_WS_URL) {
+          wsEndpoint = `${import.meta.env.VITE_WS_URL}/ws/updates`;
+        } else {
+          wsEndpoint = `${wsProtocol}//${window.location.host}/ws/updates`;
+        }
+        const wsUrl = `${wsEndpoint}?ticket=${encodeURIComponent(ticket)}`;
+
         socket = new WebSocket(wsUrl);
 
         socket.onopen = () => {

@@ -30,10 +30,9 @@ export const aiService = {
     }).then((res) => res.data);
   },
 
-  recommendVolunteers: (data) => {
-    return api.post('/volunteers/recommend', data)
-      .then((res) => res.data)
-      .catch(() => []);
+  recommendVolunteers: async () => {
+    // Public citizen triage does not expose volunteer directory matching endpoints; admin assignment uses /regional-admin/complaints/{id}/recommend-guides
+    return [];
   },
 
   askChat: (message, language = 'en', userRole = 'CITIZEN', complaintId = null) => {

@@ -38,16 +38,43 @@ def load_legal_dataset(parquet_path: str = "indian_legal_documents.parquet", max
     if os.path.exists(templates_path):
         with open(templates_path, "r", encoding="utf-8") as f:
             templates_data = json.load(f)
-            for cat, items in templates_data.items():
-                if isinstance(items, list):
-                    for idx, item in enumerate(items):
-                        docs.append({
-                            "doc_id": f"tmpl_{cat}_{idx}",
-                            "document_title": item.get("title", f"Legal Statute for {cat}"),
-                            "document_type": "Act",
-                            "document_jurisdiction": "Central / State (India)",
-                            "issuing_authority": "Ministry of Law and Justice",
-                            "text": f"{item.get('title', '')}\n\n{item.get('description', '')}\n\nApplicable Provisions:\n{item.get('provisions', '')}\n\nProcedure:\n{item.get('procedure', '')}"
-                        })
+            if isinstance(templates_data, list):
+                for idx, item in enumerate(templates_data):
+                    if not isinstance(item, dict):
+                        continue
+                    cat = item.get("category", "GENERAL_LEGAL_AID")
+                    subcat = item.get("subcategory", "")
+                    samples = item.get("sampleComplaints", {})
+                    sample_text = " ".join(str(v) for v in samples.values()) if isinstance(samples, dict) else str(samples)
+                    steps = item.get("nextSteps", [])
+                    steps_text = "\n".join(str(s) for s in steps) if isinstance(steps, list) else str(steps)
+                    req_docs = item.get("requiredDocuments", [])
+                    docs_text = ", ".join(str(d) for d in req_docs) if isinstance(req_docs, list) else str(req_docs)
+                    docs.append({
+                        "doc_id": item.get("problemId", f"tmpl_{cat}_{idx}"),
+                        "document_title": f"{cat}: {subcat}".strip(": "),
+                        "document_type": "Legal Aid Template",
+                        "document_jurisdiction": "Central / Tamil Nadu (India)",
+                        "issuing_authority": item.get("recommendedAuthority", "District Legal Services Authority"),
+                        "text": (
+                            f"Category: {cat}\nSubcategory: {subcat}\n"
+                            f"Recommended Authority: {item.get('recommendedAuthority', '')}\n"
+                            f"Sample Grievances: {sample_text}\n"
+                            f"Required Documents: {docs_text}\n"
+                            f"Procedure:\n{steps_text}"
+                        )
+                    })
+            elif isinstance(templates_data, dict):
+                for cat, items in templates_data.items():
+                    if isinstance(items, list):
+                        for idx, item in enumerate(items):
+                            docs.append({
+                                "doc_id": f"tmpl_{cat}_{idx}",
+                                "document_title": item.get("title", f"Legal Statute for {cat}"),
+                                "document_type": "Act",
+                                "document_jurisdiction": "Central / State (India)",
+                                "issuing_authority": "Ministry of Law and Justice",
+                                "text": f"{item.get('title', '')}\n\n{item.get('description', '')}\n\nApplicable Provisions:\n{item.get('provisions', '')}\n\nProcedure:\n{item.get('procedure', '')}"
+                            })
 
     return docs

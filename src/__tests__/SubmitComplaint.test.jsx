@@ -21,20 +21,25 @@ vi.mock('@/services/offlineDraftService', () => ({
   }
 }));
 
-vi.mock('@/services/aiService', () => ({
-  aiService: {
-    analyzeComplaint: vi.fn().mockResolvedValue({
-      category: 'LABOUR_DISPUTE',
-      priority: 'MEDIUM',
-      detectedLanguage: 'English',
-      headline: 'Labour & Salary Issue',
-      plainSummary: 'My landlord in Coimbatore...',
-      requiredDocuments: [],
-      recommendedDocuments: [],
-      optionalDocuments: []
-    })
-  }
-}));
+vi.mock('@/services/aiService', () => {
+  const result = {
+    category: 'LABOUR_DISPUTE',
+    priority: 'MEDIUM',
+    detectedLanguage: 'English',
+    headline: 'Labour & Salary Issue',
+    plainSummary: 'The citizen reports unpaid salary for 3 months.',
+    requiredDocuments: [],
+    recommendedDocuments: [],
+    optionalDocuments: []
+  };
+  return {
+    aiService: {
+      analyzeComplaint: vi.fn().mockResolvedValue(result),
+      triageComplaint: vi.fn().mockResolvedValue(result),
+      recommendVolunteers: vi.fn().mockResolvedValue([])
+    }
+  };
+});
 
 vi.mock('@/services/complaintService', () => ({
   complaintService: {
@@ -62,8 +67,8 @@ describe('SubmitComplaint Guided Wizard Page Suite', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByPlaceholderText(/refusing to refund my security deposit/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /analyse with ai/i })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/tell us what happened in your own words/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /analyse with aram/i })).toBeInTheDocument();
   });
 
   it('validates description input and advances to Step 2 on valid input', async () => {
@@ -73,14 +78,14 @@ describe('SubmitComplaint Guided Wizard Page Suite', () => {
       </MemoryRouter>
     );
 
-    const textarea = screen.getByPlaceholderText(/refusing to refund my security deposit/i);
+    const textarea = screen.getByPlaceholderText(/tell us what happened in your own words/i);
     fireEvent.change(textarea, { target: { value: 'My company manager has not paid my salary for 3 months.' } });
 
-    const nextBtn = screen.getByRole('button', { name: /analyse with ai/i });
+    const nextBtn = screen.getByRole('button', { name: /analyse with aram/i });
     fireEvent.click(nextBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/step 2: ai case understanding/i)).toBeInTheDocument();
+      expect(screen.getByText(/aram ai case assessment/i)).toBeInTheDocument();
     });
   });
 });

@@ -13,9 +13,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Optional;
-import java.util.Random;
 
 @Service
 public class PasswordResetService {
@@ -94,8 +94,8 @@ public class PasswordResetService {
             }
         }
 
-        // Generate 6-digit OTP
-        String otp = String.format("%06d", new Random().nextInt(1000000));
+        // Generate 6-digit OTP using SecureRandom
+        String otp = String.format("%06d", new SecureRandom().nextInt(1000000));
         LocalDateTime expiryTime = LocalDateTime.now().plusMinutes(5);
 
         PasswordResetOtp newOtp = new PasswordResetOtp();
@@ -106,13 +106,6 @@ public class PasswordResetService {
         newOtp.setAttempts(0);
         newOtp.setUsed(false);
         otpRepository.save(newOtp);
-
-        // [DEV ONLY] Log OTP in backend console
-        System.out.println("\n==================================================");
-        System.out.println("[DEV ONLY] PASSWORD RESET OTP FOR: " + email + (mobile != null ? " / +91" + mobile : ""));
-        System.out.println("OTP CODE: " + otp);
-        System.out.println("EXPIRES AT: " + expiryTime);
-        System.out.println("==================================================\n");
 
         auditLogService.log("PASSWORD_RESET_REQUESTED", email, "Forgot password OTP requested via Multi-Channel.");
 
@@ -208,12 +201,22 @@ public class PasswordResetService {
             throw new BadRequestException("This OTP has expired. Please request a new one.");
         }
 
-        if (!resetOtp.getOtp().equals(otp)) {
-            throw new BadRequestException("Invalid OTP.");
+        if (!java.security.MessageDigest.isEqual(resetOtp.getOtp().getBytes(java.nio.charset.StandardCharsets.UTF_8), otp.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+            int attempts = resetOtp.getAttempts() + 1;
+            resetOtp.setAttempts(attempts);
+            if (attempts >= 5) {
+                resetOtp.setBlockedUntil(LocalDateTime.now().plusMinutes(15));
+                otpRepository.save(resetOtp);
+                auditLogService.log("PASSWORD_RESET_BLOCKED", email, "Too many wrong attempts. Reset blocked for 15 minutes.");
+                throw new BadRequestException("Invalid OTP. Too many wrong attempts. Password reset blocked for 15 minutes.");
+            }
+            otpRepository.save(resetOtp);
+            throw new BadRequestException("Invalid OTP. Attempts remaining: " + (5 - attempts));
         }
 
-        // Update password with encoder
+        // Update password with encoder and revoke active sessions
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
 
         // Mark OTP as used

@@ -38,6 +38,15 @@ public class ComplaintService {
     private final FallbackAIAnalysisService fallbackAIAnalysisService;
     private final VolunteerActivityService volunteerActivityService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
+
+    private String resolveTrackUrl() {
+        String base = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl.trim() : "http://localhost:5173";
+        if (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        return base + "/track-complaint";
+    }
+
     public ComplaintService(ComplaintRepository complaintRepository, AIResultRepository aiResultRepository, UserService userService,
                             AIAnalysisService aiAnalysisService, NotificationService notificationService, MapperService mapperService,
                             BlockchainService blockchainService, AIClientService aiClientService, ProfileCompletionService profileCompletionService,
@@ -103,9 +112,29 @@ public class ComplaintService {
         complaint.setInputMode(request.inputMode());
         complaint.setTranscribedText(request.transcribedText());
         complaint.setTranscriptionConfidence(request.transcriptionConfidence());
-        complaint.setSensitive(Boolean.TRUE.equals(request.sensitive()));
-        complaint.setPreferredHelperGender(request.preferredHelperGender() == null ? HelperGender.ANY : request.preferredHelperGender());
-        complaint.setIdentityVisibility(request.identityVisibility() == null ? IdentityVisibility.VISIBLE : request.identityVisibility());
+        if (request.category() != null) {
+            try {
+                complaint.setCategory(com.aram.legalaid.enums.ComplaintCategory.valueOf(request.category().toUpperCase()));
+            } catch (Exception e) {}
+        }
+        if (complaint.getCategory() == null) {
+            complaint.setCategory(com.aram.legalaid.enums.ComplaintCategory.GENERAL_LEGAL_AID);
+        }
+        boolean autoWomenSensitive = complaint.getCategory() == ComplaintCategory.WOMEN_SAFETY_DOMESTIC_VIOLENCE
+                || (request.category() != null && "WORKPLACE_HARASSMENT".equalsIgnoreCase(request.category().trim()));
+        boolean effectiveSensitive = Boolean.TRUE.equals(request.sensitive()) || autoWomenSensitive;
+        complaint.setSensitive(effectiveSensitive);
+        complaint.setWomenSensitive(autoWomenSensitive || (effectiveSensitive && request.preferredHelperGender() == HelperGender.FEMALE));
+        complaint.setPreferredHelperGender(
+                request.preferredHelperGender() != null
+                        ? request.preferredHelperGender()
+                        : (complaint.isWomenSensitive() ? HelperGender.FEMALE : HelperGender.ANY)
+        );
+        complaint.setIdentityVisibility(
+                request.identityVisibility() != null
+                        ? request.identityVisibility()
+                        : (complaint.isWomenSensitive() ? IdentityVisibility.HIDDEN : IdentityVisibility.VISIBLE)
+        );
         complaint.setDisclaimerAccepted(Boolean.TRUE.equals(request.disclaimerAccepted()));
         if (complaint.isDisclaimerAccepted()) {
             complaint.setDisclaimerAcceptedAt(java.time.LocalDateTime.now());
@@ -115,14 +144,6 @@ public class ComplaintService {
         }
         if (request.safeContactTime() != null) {
             complaint.setSafeContactTime(request.safeContactTime());
-        }
-        if (request.category() != null) {
-            try {
-                complaint.setCategory(com.aram.legalaid.enums.ComplaintCategory.valueOf(request.category().toUpperCase()));
-            } catch (Exception e) {}
-        }
-        if (complaint.getCategory() == null) {
-            complaint.setCategory(com.aram.legalaid.enums.ComplaintCategory.GENERAL_LEGAL_AID);
         }
         if (request.priority() != null) {
             try {
@@ -161,8 +182,11 @@ public class ComplaintService {
             java.util.concurrent.CompletableFuture.runAsync(mineTask);
         }
         
-        notificationService.create(user, "Your complaint has been submitted successfully. Complaint Custom ID: " + savedComplaint.getComplaintCustomId(), NotificationType.IN_APP);
-
+        try {
+            communicationGateway.notifyComplaintSubmitted(savedComplaint, user);
+        } catch (Exception e) {
+            System.err.println("Failed to dispatch communication gateway submission: " + e.getMessage());
+        }
         // Notify district and global admins
         try {
             List<User> admins = userService.getAdmins();
@@ -191,12 +215,6 @@ public class ComplaintService {
             emailService.sendComplaintSubmittedEmail(user.getEmail(), user.getName(), savedComplaint.getComplaintCustomId(), savedComplaint.getDistrict(), citizenState);
         } catch (Exception e) {
             System.err.println("Failed to send complaint submission email: " + e.getMessage());
-        }
-
-        try {
-            communicationGateway.notifyComplaintSubmitted(savedComplaint, user);
-        } catch (Exception e) {
-            System.err.println("Failed to dispatch communication gateway submission: " + e.getMessage());
         }
 
         // Asynchronously queue AI Analysis using the existing Redis queue
@@ -350,7 +368,10 @@ public class ComplaintService {
     public ComplaintResponse updateStatus(Long id, StatusUpdateRequest request) {
         Complaint complaint = findComplaint(id);
         User user = userService.currentUser();
-        
+        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN && user.getRole() != Role.HELPER) {
+            throw new ForbiddenException("Only assigned Legal Guide or Administrator can update complaint status");
+        }
+
         // Admin scoping
         if (user.getRole() == Role.ADMIN && user.getDistrict() != null && !user.getDistrict().equalsIgnoreCase("GLOBAL")) {
             if (complaint.getDistrict() == null || !complaint.getDistrict().equalsIgnoreCase(user.getDistrict())) {
@@ -386,30 +407,6 @@ public class ComplaintService {
             System.err.println("FastAPI sync failed: " + e.getMessage());
         }
 
-        notificationService.create(saved.getUser(), "Your complaint status changed to " + saved.getStatus(), NotificationType.IN_APP);
-
-        if (saved.getUser() != null && saved.getUser().getEmail() != null && oldStatus != request.status()) {
-            try {
-                emailService.sendComplaintStatusUpdateEmail(
-                    saved.getUser().getEmail(),
-                    saved.getUser().getName(),
-                    saved.getComplaintCustomId(),
-                    oldStatus.name(),
-                    request.status().name()
-                );
-                if (request.status() == ComplaintStatus.RESOLVED || request.status() == ComplaintStatus.RESOLVED_BY_GUIDE) {
-                    emailService.sendCaseResolvedEmail(
-                        saved.getUser().getEmail(),
-                        saved.getUser().getName(),
-                        saved.getComplaintCustomId(),
-                        request.note()
-                    );
-                }
-            } catch (Exception mEx) {
-                System.err.println("Status update email error: " + mEx.getMessage());
-            }
-        }
-
         if (saved.getUser() != null && oldStatus != request.status()) {
             try {
                 communicationGateway.notifyStatusUpdated(
@@ -419,6 +416,14 @@ public class ComplaintService {
                     request.status(),
                     request.note()
                 );
+                if (request.status() == ComplaintStatus.RESOLVED || request.status() == ComplaintStatus.RESOLVED_BY_GUIDE) {
+                    emailService.sendCaseResolvedEmail(
+                        saved.getUser().getEmail(),
+                        saved.getUser().getName(),
+                        saved.getComplaintCustomId(),
+                        request.note()
+                    );
+                }
             } catch (Exception cgEx) {
                 System.err.println("Communication gateway status update error: " + cgEx.getMessage());
             }
@@ -545,9 +550,10 @@ public class ComplaintService {
                 "Vanakkam %s,\n" +
                 "Your requested official case report for *%s* has been delivered above.\n" +
                 "Current Status: *%s*\n\n" +
-                "For live updates, visit: https://ouraram.in/track-complaint",
+                "For live updates, visit: %s",
                 citizen.getName(), caseId,
-                complaint.getStatus() != null ? complaint.getStatus().name().replace("_", " ") : "SUBMITTED"
+                complaint.getStatus() != null ? complaint.getStatus().name().replace("_", " ") : "SUBMITTED",
+                resolveTrackUrl()
         );
         whatsAppService.sendTextMessage(citizen.getMobile(), confirmMsg);
 

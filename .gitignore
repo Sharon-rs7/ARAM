@@ -2,6 +2,11 @@ node_modules/
 dist/
 target/
 .env
+.env.*
+!.env.example
+!.env.production.example
+backups/
+*.sql
 uploads/
 ai-service/raw_datasets/
 ai-service/models/

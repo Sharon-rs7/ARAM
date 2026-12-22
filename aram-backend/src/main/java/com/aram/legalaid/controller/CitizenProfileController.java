@@ -116,7 +116,9 @@ public class CitizenProfileController {
         if (body.containsKey("name")) user.setName((String) body.get("name"));
         if (body.containsKey("gender")) user.setGender((String) body.get("gender"));
         if (body.containsKey("address")) user.setAddress((String) body.get("address"));
-        if (body.containsKey("district")) user.setDistrict((String) body.get("district"));
+        if (body.containsKey("district") && (user.getRole() == com.aram.legalaid.enums.Role.CITIZEN || user.getRole() == com.aram.legalaid.enums.Role.SUPER_ADMIN)) {
+            user.setDistrict((String) body.get("district"));
+        }
         if (body.containsKey("state")) user.setState((String) body.get("state"));
         if (body.containsKey("pincode")) user.setPincode((String) body.get("pincode"));
 
@@ -159,10 +161,10 @@ public class CitizenProfileController {
         User user = userService.currentUser();
         String storedName = fileUploadValidator.validateAndGenerateSafeName(file, UploadCategory.IMAGE);
 
-        try {
+        try (java.io.InputStream in = file.getInputStream()) {
             Path targetPath = fileUploadValidator.getSafeUploadPath(storedName, "profile");
             Files.createDirectories(targetPath.getParent());
-            Files.copy(file.getInputStream(), targetPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(in, targetPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 
             user.setAvatarUrl("/uploads/profile/" + storedName);
             userRepository.save(user);

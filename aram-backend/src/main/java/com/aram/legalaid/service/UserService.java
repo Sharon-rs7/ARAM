@@ -57,32 +57,30 @@ public class UserService {
 
     public User updateCurrentUser(UserUpdateRequest request) {
         User user = currentUser();
-        if (request.name() != null) user.setName(request.name());
-        if (request.email() != null && !request.email().equals(user.getEmail())) {
-            if (userRepository.existsByEmail(request.email())) throw new BadRequestException("Email already exists");
-            user.setEmail(request.email());
+        if (request.name() != null) user.setName(request.name().trim());
+        if (request.email() != null) {
+            String nextEmail = request.email().trim().toLowerCase();
+            if (!nextEmail.equals(user.getEmail())) {
+                if (userRepository.existsByEmail(nextEmail)) throw new BadRequestException("Email already exists");
+                user.setEmail(nextEmail);
+                user.setEmailVerified(false);
+            }
         }
         if (request.mobile() != null) {
             String trimmedMobile = request.mobile().trim();
             if (!trimmedMobile.isEmpty() && !trimmedMobile.equals(user.getMobile())) {
                 java.util.Optional<User> existingUserOpt = userRepository.findByMobile(trimmedMobile);
                 if (existingUserOpt.isPresent() && !existingUserOpt.get().getId().equals(user.getId())) {
-                    User existing = existingUserOpt.get();
-                    if (Boolean.TRUE.equals(request.claimMobile())) {
-                        String placeholder = "90" + String.format("%08d", existing.getId() % 100000000L);
-                        existing.setMobile(placeholder);
-                        userRepository.save(existing);
-                        user.setMobile(trimmedMobile);
-                    } else {
-                        throw new BadRequestException("MOBILE_ALREADY_EXISTS:Mobile number " + trimmedMobile + " is already linked to another account.");
-                    }
-                } else {
-                    user.setMobile(trimmedMobile);
+                    throw new BadRequestException("MOBILE_ALREADY_EXISTS:Mobile number " + trimmedMobile + " is already linked to another account.");
                 }
+                user.setMobile(trimmedMobile);
+                user.setMobileVerified(false);
             }
         }
         if (request.bio() != null) user.setBio(request.bio());
-        if (request.district() != null) user.setDistrict(request.district());
+        if (request.district() != null && (user.getRole() == Role.CITIZEN || user.getRole() == Role.SUPER_ADMIN)) {
+            user.setDistrict(request.district().trim());
+        }
         if (request.address() != null) user.setAddress(request.address());
         if (request.preferredLanguage() != null) user.setPreferredLanguage(request.preferredLanguage());
         if (request.gender() != null) user.setGender(request.gender());
@@ -91,7 +89,6 @@ public class UserService {
         if (request.simpleModeEnabled() != null) user.setSimpleModeEnabled(request.simpleModeEnabled());
         if (request.speechRatePreference() != null) user.setSpeechRatePreference(request.speechRatePreference());
         if (request.whatsappOptIn() != null) user.setWhatsappOptIn(request.whatsappOptIn());
-        if (request.mobileVerified() != null) user.setMobileVerified(request.mobileVerified());
         return userRepository.save(user);
     }
 
@@ -104,10 +101,10 @@ public class UserService {
     public User updateAvatar(MultipartFile file) {
         String storedName = fileUploadValidator.validateAndGenerateSafeName(file, UploadCategory.IMAGE);
 
-        try {
+        try (java.io.InputStream in = file.getInputStream()) {
             Path target = fileUploadValidator.getSafeUploadPath(storedName, "profile");
             Files.createDirectories(target.getParent());
-            Files.copy(file.getInputStream(), target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             User user = currentUser();
             user.setAvatarUrl("/uploads/profile/" + storedName);
             return userRepository.save(user);

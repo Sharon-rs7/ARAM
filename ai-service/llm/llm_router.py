@@ -101,7 +101,7 @@ class LLMRouter:
 
         # 3. Grounded Deterministic Chunk-Based Fallback
         if final_output is None:
-            provider_used = "grounded_chunk_fallback"
+            provider_used = "deterministic_rag" if chunks else "fail_closed_guard"
             fallback_used = True
             final_output = self._build_deterministic_fallback(
                 query=query,
@@ -112,7 +112,7 @@ class LLMRouter:
                 required_documents=required_documents,
                 case_summary=case_summary
             )
-            validation_res = ValidationResult(True, [], final_output, 1.0)
+            validation_res = ValidationResult(bool(chunks), [], final_output, 1.0 if chunks else 0.0)
 
         latency = round(time.time() - start_time, 3)
         final_output["provider"] = provider_used
@@ -251,7 +251,7 @@ class LLMRouter:
             "answer": reply_text,
             "disclaimer": "This information is for general legal-aid guidance and is not a substitute for advice from a qualified legal professional.",
             "provider": "fail_closed_guard",
-            "grounded": True
+            "grounded": False
         }
 
     def _build_deterministic_fallback(
@@ -386,7 +386,7 @@ The citizen reported the following situation: {summary}
             "reply": formatted_reply,
             "answer": formatted_reply,
             "disclaimer": "This information is for general legal-aid guidance based on verified statutory sources and is not a substitute for advice from a qualified legal professional.",
-            "provider": "grounded_chunk_fallback",
+            "provider": "deterministic_rag",
             "grounded": True
         }
 

@@ -8,7 +8,10 @@ from app.config import settings
 from app.mongo_logger import log_ai_action
 from app.services.ocr_queue import get_redis_client
 
-BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8082")
+BACKEND_URL = os.getenv(
+    "BACKEND_URL",
+    "http://core-backend:8082" if getattr(settings, "ENVIRONMENT", "development") == "production" else "http://localhost:8082",
+)
 INTERNAL_TOKEN = settings.INTERNAL_API_TOKEN
 
 def update_job_callback(job_id: str, status: str, error: str = None, result_data: str = None):

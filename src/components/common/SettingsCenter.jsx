@@ -929,7 +929,7 @@ export default function SettingsCenter({ role = "citizen" }) {
           })}
 
           {/* Sticky bottom mobile Save changes bar */}
-          <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 px-6 py-3.5 flex gap-3 shadow-2xl">
+          <div className="fixed bottom-16 lg:bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 px-6 py-3.5 flex gap-3 shadow-2xl">
             <button
               onClick={handleSaveChanges}
               disabled={saving}
@@ -975,11 +975,11 @@ export default function SettingsCenter({ role = "citizen" }) {
             {renderTabContent(activeTab)}
 
             {activeTab !== "security" && activeTab !== "devices" && activeTab !== "danger" && activeTab !== "data" && (
-              <div className="pt-6 border-t flex justify-end">
+              <div className="pt-6 border-t border-[#E6E1D8] flex justify-end pb-4 lg:pb-0">
                 <button
                   onClick={handleSaveChanges}
                   disabled={saving}
-                  className="min-h-[44px] px-8 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl transition cursor-pointer flex items-center gap-2 shadow-sm"
+                  className="min-h-[44px] px-8 bg-[#163D32] hover:bg-[#1F5948] text-white text-xs font-extrabold rounded-xl transition cursor-pointer flex items-center gap-2 shadow-sm"
                 >
                   {saving ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
                   Save Changes

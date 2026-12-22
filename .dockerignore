@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+backups/
+uploads/
+ai-service/
+aram-backend/
+auth-service/
+.git/
+.env
+.env.*
+*.log
+scratch/

@@ -84,8 +84,8 @@ public class CaseCommunicationService {
             }
         }
 
-        // Sensitive workflow controls
-        boolean isSensitive = complaint.isSensitive();
+        // Sensitive / Women-Privacy workflow controls
+        boolean isSensitive = complaint.isSensitive() || complaint.isWomenSensitive();
         boolean prefersFemale = complaint.getPreferredHelperGender() == HelperGender.FEMALE;
 
         if (isSensitive || prefersFemale) {
@@ -249,7 +249,7 @@ public class CaseCommunicationService {
 
         String cat = complaint.getCategory() != null ? complaint.getCategory().name() : "GENERAL_LEGAL_AID";
         String lang = complaint.getLanguage() != null ? complaint.getLanguage() : "en";
-        boolean preferWoman = complaint.isSensitive() || (complaint.getPreferredHelperGender() == HelperGender.FEMALE);
+        boolean preferWoman = complaint.isSensitive() || complaint.isWomenSensitive() || (complaint.getPreferredHelperGender() == HelperGender.FEMALE);
 
         return aiClientService.recommendVolunteers(
             complaint.getComplaintCustomId(),
@@ -359,8 +359,18 @@ public class CaseCommunicationService {
 
     @Transactional
     public void markMessageAsRead(Long messageId) {
+        User currentUser = userService.currentUser();
         CaseMessage msg = messageRepository.findById(messageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Message not found"));
+        Complaint complaint = complaintRepository.findById(msg.getComplaintId())
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+        boolean isOwner = complaint.getUser() != null && complaint.getUser().getId().equals(currentUser.getId());
+        boolean isAssignedGuide = complaint.getAssignedHelper() != null && complaint.getAssignedHelper().getId().equals(currentUser.getId());
+        boolean isAdmin = currentUser.getRole() == Role.SUPER_ADMIN ||
+                (currentUser.getRole() == Role.ADMIN && currentUser.getDistrict() != null && currentUser.getDistrict().equalsIgnoreCase(complaint.getDistrict()));
+        if (!isOwner && !isAssignedGuide && !isAdmin) {
+            throw new ForbiddenException("Access to this message is forbidden");
+        }
         msg.setReadStatus(true);
         messageRepository.save(msg);
     }
@@ -538,9 +548,11 @@ public class CaseCommunicationService {
             messageRepository.save(msg);
         });
 
-        // Notify Admins
+        // Notify District Admins matching complaint district (plus Super Admins)
         userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ADMIN)
+                .filter(u -> u.getRole() == Role.SUPER_ADMIN ||
+                        (u.getRole() == Role.ADMIN && u.getDistrict() != null && complaint.getDistrict() != null
+                                && u.getDistrict().trim().equalsIgnoreCase(complaint.getDistrict().trim())))
                 .forEach(admin -> notificationService.create(
                         admin,
                         "Legal Guide escalated case ARAM-2026-000" + complaintId + ". Reason: " + reason,
@@ -552,7 +564,12 @@ public class CaseCommunicationService {
 
     public List<LegalGuideCaseNote> getCaseNotes(Long complaintId) {
         User currentUser = userService.currentUser();
-        if (currentUser.getRole() != Role.HELPER && currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN) {
+        Complaint complaint = complaintRepository.findById(complaintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+        boolean isAssignedGuide = currentUser.getRole() == Role.HELPER && complaint.getAssignedHelper() != null && complaint.getAssignedHelper().getId().equals(currentUser.getId());
+        boolean isDistrictAdmin = currentUser.getRole() == Role.ADMIN && currentUser.getDistrict() != null && currentUser.getDistrict().equalsIgnoreCase(complaint.getDistrict());
+        boolean isSuperAdmin = currentUser.getRole() == Role.SUPER_ADMIN;
+        if (!isAssignedGuide && !isDistrictAdmin && !isSuperAdmin) {
             throw new ForbiddenException("Access denied");
         }
         return caseNoteRepository.findByComplaintIdOrderByCreatedAtDesc(complaintId);

@@ -18,6 +18,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application and models
 COPY . .
+RUN useradd -m aram && chown -R aram:aram /app
+USER aram
 
 EXPOSE 8000
 

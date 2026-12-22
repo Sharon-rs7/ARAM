@@ -536,7 +536,7 @@ const Chatbot = () => {
 
   return (
     <DashboardLayout role="citizen">
-      <div className="max-w-4xl mx-auto flex flex-col h-[calc(100vh-7rem)]">
+      <div className="max-w-4xl mx-auto flex flex-col h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-7rem)]">
         
         {/* Top Header: Dignified, Non-Technical */}
         <div className="flex items-center justify-between p-3.5 sm:p-4 rounded-3xl bg-[#FFFDF8] border border-[#E6E1D8] shadow-xs mb-3">
@@ -671,7 +671,7 @@ const Chatbot = () => {
                   {msg.isComplaintSuccess && msg.complaintId && (
                     <div className="mt-3.5 pt-3 border-t border-[#163D32]/20 flex flex-wrap gap-2">
                       <button
-                        onClick={() => navigate(`/citizen/track-complaints`)}
+                        onClick={() => navigate(`/citizen/history`)}
                         className="px-3.5 py-1.5 rounded-xl bg-[#163D32] text-white text-xs font-bold shadow-xs hover:bg-[#1F5948] transition cursor-pointer flex items-center gap-1.5"
                       >
                         <FileCheck size={14} /> Track Complaint #{msg.complaintId}
@@ -683,7 +683,7 @@ const Chatbot = () => {
                     {msg.sender === "ai" ? (
                       <ReadAloudButton 
                         text={msg.text} 
-                        language={language === "ta" ? "ta-IN" : language === "hi" ? "hi-IN" : "en-IN"} 
+                        language={language?.startsWith("ta") ? "ta-IN" : language?.startsWith("hi") ? "hi-IN" : "en-IN"} 
                       />
                     ) : <span />}
                     <span className={`text-[9px] font-mono shrink-0 ${msg.sender === "user" ? "text-emerald-100/75" : "text-[#8B9690]"}`}>

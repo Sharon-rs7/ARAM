@@ -35,19 +35,17 @@ public class SecurityConfig {
                         .requestMatchers(
                             "/api/auth/**",
                             "/api/health",
-                            "/swagger-ui.html",
-                            "/swagger-ui/**",
-                            "/v3/api-docs/**",
                             "/actuator/health",
                             "/api/jobs/callback",
                             "/ws/updates",
                             "/ws/updates/**",
                             "/api/support/contact",
                             "/api/public/**",
-                            "/uploads/**",
+                            "/uploads/profile/**",
                             "/error"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/authorities/**").authenticated()
+                        .requestMatchers("/api/admin/superadmin/**", "/api/admin/statewide-analytics").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/admin/**", "/api/regional-admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .anyRequest().authenticated()
                 )
@@ -55,7 +53,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
                             response.setContentType("application/json");
-                            response.getWriter().write("{\"error\": \"Unauthorized\", \"message\": \"" + authException.getMessage() + "\"}");
+                            String msg = new com.fasterxml.jackson.databind.ObjectMapper()
+                                    .writeValueAsString(java.util.Map.of("error", "Unauthorized", "message", authException.getMessage() != null ? authException.getMessage() : "Authentication required"));
+                            response.getWriter().write(msg);
                         })
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

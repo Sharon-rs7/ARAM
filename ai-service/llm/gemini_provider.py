@@ -242,7 +242,7 @@ class GeminiProvider(BaseLLMProvider):
             )
         else:
             return (
-                "Vanakkam! 🙏 I am **ARAM AI** — your conversational legal aid assistant. ⚖️\n\n"
+                "Vanakkam! 🙏 I am **ARAM AI Legal Assistant** — your conversational legal aid assistant. ⚖️\n\n"
                 "Here is how I can assist you:\n"
                 "1. **Statutory Legal Guidance 📜:** Providing applicable Indian and Tamil Nadu statutes, sections, and legal procedures.\n"
                 "2. **Multi-Issue Decomposition 🧩:** Breaking down complex multi-part disputes into actionable sub-cases.\n"

@@ -29,11 +29,9 @@ const ProtectedRoute = ({ allowedRoles = [], children }) => {
   const allowed = allowedRoles.map(r => normalizeRole(r));
 
   if (allowed.length > 0 && !allowed.includes(userRole)) {
-    // Intentionally allow SUPER_ADMIN full access, and ADMIN access to administrative/superadmin routes
+    // Allow SUPER_ADMIN statewide administrative access; strictly prevent regional ADMIN from SUPER_ADMIN-only routes
     if (userRole === "SUPER_ADMIN") {
       // Full statewide access granted
-    } else if (userRole === "ADMIN" && (allowed.includes("SUPER_ADMIN") || allowed.includes("ADMIN"))) {
-      // Access granted
     } else {
       console.warn(`Access denied for role '${userRole}'. Expected one of:`, allowed);
       return <Navigate to="/unauthorized" replace />;

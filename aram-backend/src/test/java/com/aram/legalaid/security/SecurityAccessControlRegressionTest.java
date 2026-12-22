@@ -139,4 +139,72 @@ public class SecurityAccessControlRegressionTest {
                 .content("{\"volunteerId\": 1}"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    public void publicRegisterCannotCreateSuperAdmin() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Bad Actor\",\"email\":\"superhack@example.com\",\"mobile\":\"9123456780\",\"password\":\"Test@1234\",\"role\":\"SUPER_ADMIN\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void unverifiedGoogleLoginMustFailClosed() throws Exception {
+        mockMvc.perform(post("/api/auth/google")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"admin@gmail.com\",\"role\":\"ADMIN\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void resetPasswordTestBackdoorMustBeRemoved() throws Exception {
+        mockMvc.perform(post("/api/auth/reset-password-test")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"citizen@gmail.com\"}"))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    public void regionalAdminCannotAccessSuperAdminAnalytics() throws Exception {
+        mockMvc.perform(get("/api/admin/superadmin/statewide-analytics")
+                .with(user("admin_chennai@aram.org").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    public void swaggerDocsRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Autowired
+    private com.aram.legalaid.security.WebSocketTicketService webSocketTicketService;
+
+    @Test
+    public void webSocketTicketRequiresAuthAndIsIssuedOnlyToActiveUsers() throws Exception {
+        userRepository.findByEmail("admin_chennai@aram.org").orElseGet(() -> {
+            User u = new User();
+            u.setName("Chennai Admin");
+            u.setEmail("admin_chennai@aram.org");
+            u.setMobile("9888877771");
+            u.setPasswordHash("dummyhash");
+            u.setRole(Role.ADMIN);
+            u.setStatus(UserStatus.ACTIVE);
+            u.setDistrict("Chennai");
+            return userRepository.save(u);
+        });
+
+        mockMvc.perform(post("/api/ws/ticket"))
+                .andExpect(status().isUnauthorized());
+        String responseJson = mockMvc.perform(post("/api/ws/ticket")
+                .with(user("admin_chennai@aram.org").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.ticket").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        String ticket = new com.fasterxml.jackson.databind.ObjectMapper().readTree(responseJson).get("ticket").asText();
+        org.junit.jupiter.api.Assertions.assertNotNull(webSocketTicketService.consumeTicket(ticket));
+        org.junit.jupiter.api.Assertions.assertNull(webSocketTicketService.consumeTicket(ticket));
+    }
 }

@@ -32,9 +32,9 @@ class GroundingValidator:
         if not isinstance(llm_response, dict):
             return ValidationResult(False, ["Response is not a valid JSON object."], {}, 0.0)
 
-        # If no specific retrieved chunks were found in the 1306 corpus, accept Gemini's structured response directly
+        # Fail-closed when no legal chunks were retrieved
         if not retrieved_chunks:
-            return ValidationResult(True, [], cleaned, 1.0)
+            return ValidationResult(False, ["No retrieved statutory sources available to verify legal claims."], cleaned, 0.0)
 
         # Build lookup maps from retrieved chunks
         valid_acts = set()
@@ -69,7 +69,8 @@ class GroundingValidator:
             ) or (act_name.lower() in full_retrieved_text)
             
             sec_supported = (not sec_num or sec_num.lower() == "null" or sec_num.lower() == "none") or (
-                sec_num.lower() in valid_sections or f"section {sec_num.lower()}" in full_retrieved_text or f"sec {sec_num.lower()}" in full_retrieved_text or f" {sec_num.lower()} " in full_retrieved_text
+                sec_num.lower() in valid_sections
+                or bool(re.search(rf"\b(?:section|sec\.?)\s+{re.escape(sec_num.lower())}\b", full_retrieved_text))
             )
 
             if not act_supported and act_name:

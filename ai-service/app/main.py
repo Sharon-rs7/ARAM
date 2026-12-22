@@ -139,7 +139,7 @@ def chat_ask(
                     if user_district and user_district.upper() != "GLOBAL":
                         ctx_region = context.get("regionId", "")
                         if not ctx_region or ctx_region.lower() != user_district.lower():
-                            raise HTTPException(status_code=403, detail="Access denied: Chennai Admin cannot access Madurai case context.")
+                            raise HTTPException(status_code=403, detail=f"Access denied: {user_district} Admin cannot access {ctx_region or 'other'} case context.")
                 elif user_role in ["HELPER", "ADVOCATE", "GUIDE"]:
                     guide_id = str(context.get("guideAssignment", {}).get("guideId", ""))
                     if not guide_id or guide_id != user_id:
@@ -168,32 +168,46 @@ def chat_ask(
         log_ai_action("chatbot_logs", res)
         
         return res
+    except HTTPException:
+        raise
     except Exception as e:
         import traceback
         traceback.print_exc()
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Internal AI processing error")
 
-@app.post("/documents/ocr")
+@app.post("/documents/ocr", dependencies=[Depends(verify_internal_token)])
 def documents_ocr(
     file: UploadFile = File(...),
     complaintText: Optional[str] = Form(None),
     category: Optional[str] = Form(None)
 ):
     import time
+    from app.config import settings
+    from app.ocr.ocr_engine import mask_sensitive_data
     start_time = time.time()
     temp_dir = tempfile.gettempdir()
     temp_file_path = os.path.join(temp_dir, f"ocr_{uuid_filename(file.filename)}")
+    max_bytes = settings.MAX_DOC_SIZE_MB * 1024 * 1024
     
     try:
+        written = 0
         with open(temp_file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            while True:
+                chunk = file.file.read(65536)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > max_bytes:
+                    raise HTTPException(status_code=413, detail=f"Document exceeds maximum allowed size of {settings.MAX_DOC_SIZE_MB}MB")
+                buffer.write(chunk)
             
         ocr_res = extract_ocr_and_analyze_evidence(
             temp_file_path,
-            filename=file.filename or "",
+            filename=os.path.basename(file.filename or ""),
             complaint_context=complaintText or category or ""
         )
         exact_text = ocr_res.get("exactText") or ocr_res.get("rawText", "")
+        masked_text = mask_sensitive_data(exact_text)
         doc_type = ocr_res.get("documentType", "General Supporting Document")
         
         latency_ms = int((time.time() - start_time) * 1000)
@@ -212,9 +226,10 @@ def documents_ocr(
         
         res = {
             **ocr_res,
-            "rawText": exact_text,
+            "rawText": masked_text,
             "exactText": exact_text,
-            "extractedText": exact_text,
+            "extractedText": masked_text,
+            "ocrTextMasked": masked_text,
             "documentType": doc_type,
             "docTypeConfidence": ocr_res.get("docTypeConfidence", 0.92),
             "legibilityScore": ocr_res.get("legibilityScore", 85),
@@ -228,12 +243,15 @@ def documents_ocr(
             "legalRelevance": ocr_res.get("legalRelevance", "Documentary proof for case triage."),
             "evidentiaryStrength": ocr_res.get("evidentiaryStrength", "STRONG"),
             "actionableAdvice": ocr_res.get("actionableAdvice", "Retain the original document securely."),
-            "verificationStatus": "VERIFIED_ACCURATE",
+            "verificationStatus": "PROCESSED" if exact_text.strip() else "NEEDS_HUMAN_CONFIRMATION",
             "statutoryDisclaimer": "OCR and AI evidence analysis are administrative aids to assist legal volunteers and citizen filings."
         }
         
-        log_ai_action("document_ocr_logs", res)
+        log_payload = {k: v for k, v in res.items() if k != "exactText"}
+        log_ai_action("document_ocr_logs", log_payload)
         return res
+    except HTTPException:
+        raise
     except Exception as e:
         latency_ms = int((time.time() - start_time) * 1000)
         telemetry_service.record_event(
@@ -242,36 +260,64 @@ def documents_ocr(
             success=False,
             details={"error": str(e)}
         )
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Document OCR processing failed")
     finally:
-        if os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
+        try:
+            if os.path.exists(temp_file_path):
+                os.remove(temp_file_path)
+        except OSError:
+            pass
 
-@app.post("/documents/verify")
+@app.post("/documents/verify", dependencies=[Depends(verify_internal_token)])
 def documents_verify(
     file: UploadFile = File(...),
     expectedDocumentType: Optional[str] = Form("SUPPORTING_DOC"),
     complaintCategory: Optional[str] = Form("GENERAL")
 ):
+    from app.config import settings
+    from app.ocr.ocr_engine import mask_sensitive_data
     temp_dir = tempfile.gettempdir()
     temp_file_path = os.path.join(temp_dir, f"verify_{uuid_filename(file.filename)}")
+    max_bytes = settings.MAX_DOC_SIZE_MB * 1024 * 1024
     
     try:
+        written = 0
         with open(temp_file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            while True:
+                chunk = file.file.read(65536)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > max_bytes:
+                    raise HTTPException(status_code=413, detail=f"Document exceeds maximum allowed size of {settings.MAX_DOC_SIZE_MB}MB")
+                buffer.write(chunk)
             
         res = verify_document_service(temp_file_path, expectedDocumentType or "SUPPORTING_DOC", complaintCategory or "GENERAL")
-        log_ai_action("document_verification_logs", res)
+        if isinstance(res, dict):
+            raw_ocr = res.get("exactText") or res.get("ocrText") or res.get("ocrTextMasked") or ""
+            if raw_ocr:
+                res["ocrTextMasked"] = mask_sensitive_data(raw_ocr)
+            log_payload = {k: v for k, v in res.items() if k not in ("exactText", "rawText", "extractedText")}
+            log_ai_action("document_verification_logs", log_payload)
         return res
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Document verification failed")
     finally:
-        if os.path.exists(temp_file_path):
-            os.remove(temp_file_path)
+        try:
+            if os.path.exists(temp_file_path):
+                os.remove(temp_file_path)
+        except OSError:
+            pass
 
 
 
-def uuid_filename(filename: str) -> str:
+def uuid_filename(filename: Optional[str]) -> str:
     import uuid
-    ext = os.path.splitext(filename)[1]
+    safe_base = os.path.basename(filename or "upload.bin")
+    ext = os.path.splitext(safe_base)[1].lower()
+    allowed_exts = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt"}
+    if ext not in allowed_exts:
+        ext = ".bin"
     return f"{uuid.uuid4()}{ext}"

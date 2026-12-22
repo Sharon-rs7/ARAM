@@ -43,6 +43,9 @@ public class DataInitializer {
     @org.springframework.beans.factory.annotation.Value("${SUPERADMIN_EMAIL:}")
     private String superAdminEmail;
 
+    @org.springframework.beans.factory.annotation.Value("${SUPERADMIN_EMAILS:}")
+    private String superAdminEmails;
+
     @org.springframework.beans.factory.annotation.Value("${SUPERADMIN_PASSWORD:}")
     private String superAdminPassword;
 
@@ -104,23 +107,42 @@ public class DataInitializer {
                     saveUserSafely(userRepository, admin);
                 }
             } else {
-                // Production bootstrap: Seed Super Admin if credentials supplied via environment
-                if (superAdminEmail != null && !superAdminEmail.trim().isEmpty() &&
+                // Production bootstrap: Seed Super Admin(s) if credentials supplied via environment
+                String combinedSuperAdmins = "";
+                if (superAdminEmail != null && !superAdminEmail.isBlank()) {
+                    combinedSuperAdmins = superAdminEmail.trim();
+                }
+                if (superAdminEmails != null && !superAdminEmails.isBlank()) {
+                    combinedSuperAdmins = combinedSuperAdmins.isEmpty()
+                            ? superAdminEmails.trim()
+                            : combinedSuperAdmins + "," + superAdminEmails.trim();
+                }
+                if (!combinedSuperAdmins.isEmpty() &&
                         superAdminPassword != null && !superAdminPassword.trim().isEmpty()) {
-                    if (!userRepository.existsByEmail(superAdminEmail.trim())) {
-                        String pass = superAdminPassword.trim();
-                        if (pass.length() < 8) {
-                            throw new IllegalStateException("SUPERADMIN_PASSWORD must be at least 8 characters long!");
+                    String pass = superAdminPassword.trim();
+                    if (pass.length() < 8) {
+                        throw new IllegalStateException("SUPERADMIN_PASSWORD must be at least 8 characters long!");
+                    }
+                    int idx = 0;
+                    for (String rawSaEmail : combinedSuperAdmins.split(",")) {
+                        String saEmail = rawSaEmail.trim().toLowerCase();
+                        if (saEmail.isEmpty() || userRepository.existsByEmail(saEmail)) {
+                            idx++;
+                            continue;
                         }
                         User sa = new User();
                         sa.setName("Super Admin");
-                        sa.setEmail(superAdminEmail.trim());
-                        sa.setMobile("9999999999");
+                        sa.setEmail(saEmail);
+                        sa.setMobile("99999999" + String.format("%02d", 90 + (idx % 10)));
                         sa.setPasswordHash(passwordEncoder.encode(pass));
                         sa.setRole(Role.SUPER_ADMIN);
                         sa.setStatus(UserStatus.ACTIVE);
+                        sa.setDistrict("GLOBAL");
+                        sa.setEmailVerified(true);
+                        sa.setProfileCompleted(true);
                         saveUserSafely(userRepository, sa);
-                        System.out.println("Initialized bootstrap Super Admin account: " + superAdminEmail.trim());
+                        System.out.println("Initialized bootstrap Super Admin account: " + saEmail);
+                        idx++;
                     }
                 }
             }
@@ -553,18 +575,27 @@ public class DataInitializer {
                 }
             }
 
-            // Seed Super Admin User
-            if (!userRepository.existsByEmail("superadmin@gmail.com")) {
-                User sa = new User();
-                sa.setName("Super Admin");
-                sa.setEmail("superadmin@gmail.com");
-                sa.setMobile("9999999998");
-                sa.setPasswordHash(passwordEncoder.encode("Admin@supersecure"));
-                sa.setRole(Role.SUPER_ADMIN);
-                sa.setStatus(UserStatus.ACTIVE);
-                sa.setDistrict("GLOBAL");
-                sa.setProfileCompleted(true);
-                saveUserSafely(userRepository, sa);
+            // Seed Super Admin Users (Owners & Full Access)
+            String[][] ownerSuperAdmins = {
+                    {"Super Admin", "superadmin@gmail.com", "9999999998"},
+                    {"Noyal Ashwin J", "noyalashwin0704@gmail.com", "9999990001"},
+                    {"Sharon R", "robertsharon526@gmail.com", "9999990002"}
+            };
+            for (String[] saEntry : ownerSuperAdmins) {
+                if (!userRepository.existsByEmail(saEntry[1]) && !userRepository.existsByMobile(saEntry[2])) {
+                    User sa = new User();
+                    sa.setName(saEntry[0]);
+                    sa.setEmail(saEntry[1]);
+                    sa.setMobile(saEntry[2]);
+                    sa.setPasswordHash(passwordEncoder.encode("Admin@supersecure"));
+                    sa.setRole(Role.SUPER_ADMIN);
+                    sa.setStatus(UserStatus.ACTIVE);
+                    sa.setDistrict("GLOBAL");
+                    sa.setEmailVerified(true);
+                    sa.setProfileCompleted(true);
+                    sa.setProfileCompletionPercentage(100);
+                    saveUserSafely(userRepository, sa);
+                }
             }
 
             // Seed Common Admin User

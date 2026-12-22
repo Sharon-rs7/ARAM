@@ -21,6 +21,15 @@ public class CommunicationGateway {
     private final WhatsAppService whatsAppService;
     private final SmsService smsService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
+
+    private String trackUrl() {
+        String base = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl.trim() : "http://localhost:5173";
+        if (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        return base + "/track-complaint";
+    }
+
     public CommunicationGateway(
             NotificationService notificationService,
             EmailService emailService,
@@ -62,8 +71,8 @@ public class CommunicationGateway {
                         "📋 *Case ID:* %s\n" +
                         "📍 *District:* %s\n" +
                         "📌 *Status:* AI Analysis in Progress\n\n" +
-                        "You can track your case anytime at: https://ouraram.in/track-complaint",
-                        citizen.getName(), caseId, complaint.getDistrict() != null ? complaint.getDistrict() : "Tamil Nadu"
+                        "You can track your case anytime at: %s",
+                        citizen.getName(), caseId, complaint.getDistrict() != null ? complaint.getDistrict() : "Tamil Nadu", trackUrl()
                 );
                 whatsAppService.sendTextMessage(citizen.getMobile(), waMsg);
             } catch (Exception e) {
@@ -127,9 +136,9 @@ public class CommunicationGateway {
                         "📋 *Case ID:* %s\n" +
                         "🔄 *Current Status:* %s\n" +
                         "📝 *Update Note:* %s\n\n" +
-                        "Review full case details and official response: https://ouraram.in/track-complaint",
+                        "Review full case details and official response: %s",
                         emoji, citizen.getName(), caseId, statusLabel,
-                        (note != null && !note.isBlank()) ? note : "Case review progress recorded by assigned authority."
+                        (note != null && !note.isBlank()) ? note : "Case review progress recorded by assigned authority.", trackUrl()
                 );
                 whatsAppService.sendTextMessage(citizen.getMobile(), waMsg);
             } catch (Exception e) {
@@ -176,10 +185,10 @@ public class CommunicationGateway {
                         "📋 *Case ID:* %s\n" +
                         "⚖️ *Assigned Guide:* %s\n" +
                         "💬 Direct confidential chat is now active in your citizen portal.\n\n" +
-                        "Connect with your guide: https://ouraram.in/track-complaint",
+                        "Connect with your guide: %s",
                         citizen.getName(),
                         complaint.getDistrict() != null ? complaint.getDistrict() : "your district",
-                        caseId, guide.getName()
+                        caseId, guide.getName(), trackUrl()
                 );
                 whatsAppService.sendTextMessage(citizen.getMobile(), waMsg);
             } catch (Exception e) {

@@ -303,7 +303,7 @@ def recommend_volunteer(request: VolunteerMatchRequest):
 @router.post("/recommend/documents")
 def recommend_documents_endpoint(request: DocumentRecommendRequest):
     try:
-        docs = recommend_documents(request.complaintText, request.category, "MEDIUM", "en")
+        docs = recommend_documents(request.complaintText, request.category, "MEDIUM")
         return {"requiredDocuments": docs}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

@@ -41,7 +41,7 @@ const LoginForm = () => {
         username: email.trim(),
         password: password
       });
-      login(res);
+      login(res, rememberMe);
       toast.success(t("auth.login.loginSuccess", "Welcome back to ARAM AI Legal Aid!"));
 
       const role = String(res?.user?.role || res?.role || "").toUpperCase();
@@ -301,7 +301,8 @@ const LoginForm = () => {
         <span>{t("auth.login.googleSignIn", "Sign in with Google")}</span>
       </button>
 
-      {/* 4. Quick Demo Helper */}
+      {/* 4. Quick Demo Helper (DEV ONLY) */}
+      {import.meta.env.DEV && (
       <div className="mt-5 pt-4 border-t border-slate-100 dark:border-emerald-900/40">
         <button
           type="button"
@@ -314,7 +315,7 @@ const LoginForm = () => {
 
         {showDemoBox && (
           <div className="mt-3 p-3 rounded-2xl bg-slate-50 dark:bg-[#162923] border border-slate-200 dark:border-emerald-800/50 space-y-2 text-center">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => fillDemo("citizen@gmail.com", "Citizen@123")}
@@ -331,25 +332,19 @@ const LoginForm = () => {
               </button>
               <button
                 type="button"
-                onClick={() => fillDemo("salem.guide1@gmail.com", "Admin@123")}
+                onClick={() => fillDemo("salem.guide1@gmail.com", "Helper@123")}
                 className="py-2 px-1 rounded-xl bg-white dark:bg-[#1C352E] hover:bg-[#DCEBDD] dark:hover:bg-emerald-900/60 border border-slate-200 dark:border-emerald-700/50 text-[10px] font-bold text-slate-800 dark:text-emerald-100 transition cursor-pointer active:scale-95"
               >
                 {t("auth.login.roleGuide", "Salem Guide")}
               </button>
-              <button
-                type="button"
-                onClick={() => fillDemo("superadmin@gmail.com", "Admin@123")}
-                className="py-2 px-1 rounded-xl bg-white dark:bg-[#1C352E] hover:bg-[#DCEBDD] dark:hover:bg-emerald-900/60 border border-slate-200 dark:border-emerald-700/50 text-[10px] font-bold text-slate-800 dark:text-emerald-100 transition cursor-pointer active:scale-95"
-              >
-                {t("auth.login.roleSuperAdmin", "Super Admin")}
-              </button>
             </div>
             <div className="text-[10px] text-slate-500 dark:text-emerald-300/60 text-left px-1">
-              💡 {t("auth.login.demoHint", "Any district works: <district>.admin@gmail.com / Admin@123 & <district>.guide1@gmail.com / Admin@123")}
+              Dev accounts only: citizen@gmail.com, &lt;district&gt;.admin@gmail.com, &lt;district&gt;.guide1@gmail.com
             </div>
           </div>
         )}
       </div>
+      )}
 
       {/* 5. Create Account Link */}
       <div className="mt-4 text-center">

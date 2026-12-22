@@ -112,5 +112,10 @@ export const volunteerService = {
   getMyVolunteerAnalytics: async () => {
     const res = await api.get("/volunteer/my-analytics");
     return res.data;
+  },
+
+  getVolunteerAnalytics: async (id) => {
+    const res = await api.get(`/admin/volunteers/${encodeURIComponent(id)}/analytics`);
+    return res.data;
   }
 };

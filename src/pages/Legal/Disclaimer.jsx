@@ -3,15 +3,15 @@ import { AlertTriangle, ArrowLeft } from "lucide-react";
 
 export default function Disclaimer() {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="w-full max-w-2xl bg-white rounded-3xl p-8 shadow-xl border border-slate-100">
-        <div className="flex items-center gap-4 border-b pb-6">
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-2xl">
+    <div className="min-h-screen bg-[#FAF8F2] dark:bg-[#0D1915] flex items-center justify-center p-6">
+      <div className="w-full max-w-2xl bg-[#FFFDF8] dark:bg-[#11201B] rounded-3xl p-8 shadow-xl border border-[#E6E1D8] dark:border-emerald-900/40">
+        <div className="flex items-center gap-4 border-b border-[#E6E1D8] dark:border-emerald-900/40 pb-6">
+          <div className="p-3 bg-[#F7F1E6] text-[#B45309] rounded-2xl">
             <AlertTriangle size={32} />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">Legal Disclaimer</h1>
-            <p className="text-slate-500 text-sm">Please read carefully before using ARAM.</p>
+            <h1 className="text-3xl font-bold text-[#163D32] dark:text-white">Legal Disclaimer</h1>
+            <p className="text-[#65736D] dark:text-slate-400 text-sm">Please read carefully before using ARAM.</p>
           </div>
         </div>
 
@@ -26,14 +26,17 @@ export default function Disclaimer() {
             ARAM is an aid dispatch and triage software designed to direct citizens to relevant legal departments and assist volunteer helpers. We do not guarantee the resolution of complaints, nor do we represent any judicial body or law enforcement agency.
           </p>
           <p>
-            By using this platform, you agree that ARAM and its developers are not liable for any action taken or not taken based on the output of this application. For complex legal cases, consult a certified legal advocate or approach your nearest District Legal Services Authority (DLSA).
+            By using this platform, you agree that ARAM provides informational assistance only and does not guarantee any legal outcome or court ruling. For complex legal cases, consult a certified legal advocate or approach your nearest District Legal Services Authority (DLSA — Helpline <strong>15100</strong>).
+          </p>
+          <p className="text-sm text-rose-800 bg-rose-50 p-3 rounded-lg border border-rose-200">
+            <strong>Immediate Emergencies (India):</strong> Police / Emergency: <strong>112</strong> | Women in Distress: <strong>181 / 1091</strong> | Cyber Financial Fraud: <strong>1930</strong> (cybercrime.gov.in) | Childline: <strong>1098</strong> | Mental Health (Tele-MANAS): <strong>14416 / 104</strong>.
           </p>
         </div>
 
-        <div className="mt-8 pt-6 border-t flex justify-end">
+        <div className="mt-8 pt-6 border-t border-[#E6E1D8] dark:border-emerald-900/40 flex justify-end">
           <Link
             to="/"
-            className="flex items-center gap-2 px-6 h-12 bg-slate-900 text-white rounded-xl hover:bg-slate-800 font-medium transition"
+            className="flex items-center gap-2 px-6 h-12 bg-[#163D32] hover:bg-[#1F5948] text-white rounded-xl font-medium transition"
           >
             <ArrowLeft size={16} />
             Back to Home

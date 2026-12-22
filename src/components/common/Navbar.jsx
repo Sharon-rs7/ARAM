@@ -65,7 +65,7 @@ const Navbar = () => {
           <Logo size="md" />
 
           {/* Desktop Nav Links */}
-          <div className="hidden md:flex items-center gap-7">
+          <div className="hidden lg:flex items-center gap-6 xl:gap-7">
             {navLinks.map((link) => {
               const isHash = link.href.includes("#");
               const isActive = location.pathname === link.href;
@@ -92,7 +92,7 @@ const Navbar = () => {
           </div>
 
           {/* Language & Actions */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             {/* Ask ARAM AI primary pill */}
             <Link
               to="/citizen/chatbot"
@@ -185,8 +185,8 @@ const Navbar = () => {
             )}
           </div>
 
-          {/* Mobile top actions & hamburger */}
-          <div className="md:hidden flex items-center gap-2">
+          {/* Mobile & Tablet top actions & hamburger */}
+          <div className="lg:hidden flex items-center gap-2">
             {/* Quick Mobile Theme Button */}
             <button
               type="button"
@@ -212,9 +212,9 @@ const Navbar = () => {
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
+      {/* Mobile / Tablet Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-[#FFFDF8] border-b border-[#E6E1D8] px-5 pt-3 pb-6 space-y-4 shadow-xl animate-in slide-in-from-top-3 duration-200">
+        <div className="lg:hidden bg-[#FFFDF8] border-b border-[#E6E1D8] px-5 pt-3 pb-6 space-y-4 shadow-xl animate-in slide-in-from-top-3 duration-200">
           
           {/* Trilingual Mobile Selector Pill Bar */}
           <div className="space-y-1.5">

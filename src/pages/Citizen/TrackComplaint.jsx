@@ -17,9 +17,11 @@ const TrackComplaint = () => {
 
   const handleTrack = async (e) => {
     e.preventDefault();
-    const cleanId = complaintId.replace(/[^0-9]/g, "");
+    const rawId = complaintId.trim();
+    const isCustomId = /^ARAM-/i.test(rawId);
+    const cleanId = isCustomId ? rawId.toUpperCase() : rawId.replace(/[^0-9]/g, "");
     if (!cleanId) {
-      toast.error("Please enter a valid numeric Case ID (e.g., ARAM-2026-000001 or 1).");
+      toast.error("Please enter a valid Case ID (e.g., ARAM-26-TN-CHE-000001 or numeric ID).");
       return;
     }
 

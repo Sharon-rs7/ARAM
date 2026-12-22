@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { notificationService } from "@/services/notificationService";
+import api from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 
@@ -144,11 +145,14 @@ export const NotificationProvider = ({ children }) => {
 
     let isUnmounted = false;
 
-    const connectWebSocket = () => {
+    const connectWebSocket = async () => {
       if (isUnmounted) return;
 
       try {
-        const cleanToken = token.startsWith("Bearer ") ? token.substring(7) : token;
+        const ticketRes = await api.post("/ws/ticket");
+        const ticket = ticketRes?.data?.ticket;
+        if (!ticket || isUnmounted) return;
+
         const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
         let wsEndpoint;
         if (import.meta.env.VITE_WS_URL) {
@@ -156,7 +160,7 @@ export const NotificationProvider = ({ children }) => {
         } else {
           wsEndpoint = `${protocol}//${window.location.host}/ws/updates`;
         }
-        const wsUrl = `${wsEndpoint}?token=${encodeURIComponent(cleanToken)}`;
+        const wsUrl = `${wsEndpoint}?ticket=${encodeURIComponent(ticket)}`;
 
         console.log("[WS] Connecting to notification stream...");
         const ws = new WebSocket(wsUrl);

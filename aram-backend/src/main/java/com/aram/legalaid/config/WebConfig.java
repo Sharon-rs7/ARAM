@@ -14,10 +14,11 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String location = Path.of(uploadDir).toAbsolutePath().toUri().toString();
-        if (!location.endsWith("/")) {
-            location = location + "/";
+        // Expose only user profile avatars publicly; complaint documents & voice recordings require authenticated download endpoints.
+        String profileLocation = Path.of(uploadDir, "profile").toAbsolutePath().toUri().toString();
+        if (!profileLocation.endsWith("/")) {
+            profileLocation = profileLocation + "/";
         }
-        registry.addResourceHandler("/uploads/**").addResourceLocations(location);
+        registry.addResourceHandler("/uploads/profile/**").addResourceLocations(profileLocation);
     }
 }

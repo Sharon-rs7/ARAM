@@ -11,8 +11,6 @@ services:
       MYSQL_DATABASE: ${DB_NAME:-aram_db}
       MYSQL_USER: ${DB_USERNAME:-aram_user}
       MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
-    ports:
-      - "3306:3306"
     volumes:
       - aram_mysql_data:/var/lib/mysql
     healthcheck:
@@ -29,8 +27,6 @@ services:
     container_name: aram-prod-redis
     restart: unless-stopped
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
-    ports:
-      - "6379:6379"
     volumes:
       - aram_redis_data:/data
     healthcheck:
@@ -41,54 +37,29 @@ services:
     networks:
       - aram-internal-network
 
-  # 3. MongoDB AI Logs & Telemetry
+  # 3. MongoDB AI Logs & Telemetry (Authenticated, Internal Network Only)
   mongodb:
     image: mongo:6.0
     container_name: aram-prod-mongodb
     restart: unless-stopped
     environment:
-      MONGO_INITDB_DATABASE: ${MONGO_DB:-aram_logs}
-    ports:
-      - "27017:27017"
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME:-aram_mongo}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?MONGO_PASSWORD must be set}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-aram_ai_logs}
+      MONGO_APP_USER: ${MONGO_APP_USER:-aram_app}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-}
     volumes:
       - aram_mongo_data:/data/db
+      - ./scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD-SHELL", "mongosh -u \"$${MONGO_INITDB_ROOT_USERNAME}\" -p \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.adminCommand('ping')\" || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - aram-internal-network
 
-  # 4. Auth Service (Port 8081)
-  auth-service:
-    build:
-      context: ./auth-service
-      dockerfile: Dockerfile
-    container_name: aram-prod-auth
-    restart: unless-stopped
-    depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    ports:
-      - "8081:8081"
-    environment:
-      SERVER_PORT: 8081
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${DB_NAME:-aram_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-aram_user}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
-      JWT_EXPIRATION_MS: 3600000
-      JWT_REFRESH_EXPIRATION_MS: 604800000
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
-    networks:
-      - aram-internal-network
-
-  # 5. Core Legal Aid Backend Service (Port 8082)
+  # 4. Core Legal Aid Backend Service (Port 8082 - owns unified auth + domain APIs)
   core-backend:
     build:
       context: ./aram-backend
@@ -98,26 +69,55 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-      auth-service:
-        condition: service_started
+      redis:
+        condition: service_healthy
       ai-service:
         condition: service_healthy
     ports:
       - "8082:8082"
     environment:
       SERVER_PORT: 8082
-      SPRING_PROFILES_ACTIVE: mysql
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${DB_NAME:-aram_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_PROFILES_ACTIVE: mysql,prod
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-aram_db}
+      DB_USERNAME: ${DB_USERNAME:-aram_user}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      DB_USE_SSL: ${DB_USE_SSL:-false}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${DB_NAME:-aram_db}?createDatabaseIfNotExist=true&useSSL=${DB_USE_SSL:-false}&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-aram_user}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
-      SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/${MONGO_DB:-aram_logs}
+      AI_LOGS_MONGODB_ENABLED: "true"
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_USERNAME:-aram_mongo}:${MONGO_PASSWORD:?MONGO_PASSWORD must be set}@mongodb:27017/${MONGO_DB:-aram_ai_logs}?authSource=admin
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?APP_ENCRYPTION_KEY must be set}
       AI_SERVICE_URL: http://ai-service:8000
+      INTERNAL_API_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN must be set}
+      AI_SERVICE_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN must be set}
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN must be set}
-      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_REDIS_ENABLED: ${SPRING_REDIS_ENABLED:-true}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+      SPRING_MAIL_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-${SMTP_USERNAME:-}}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-${SMTP_PASSWORD:-}}
+      APP_MAIL_ENABLED: ${APP_MAIL_ENABLED:-false}
+      APP_SUPPORT_EMAIL: ${APP_SUPPORT_EMAIL:-${SPRING_MAIL_USERNAME:-ouraramsupport@gmail.com}}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-https://aram-lyart.vercel.app}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-https://aram-lyart.vercel.app}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      APP_SMS_PROVIDER: ${APP_SMS_PROVIDER:-MOCK}
+      MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+      MSG91_SENDER_ID: ${MSG91_SENDER_ID:-ARAMSMS}
+      MSG91_TEMPLATE_ID: ${MSG91_TEMPLATE_ID:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_PHONE_NUMBER: ${TWILIO_PHONE_NUMBER:-}
+      WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
       APP_UPLOAD_DIR: /app/uploads
     volumes:
       - aram_uploads:/app/uploads
@@ -140,10 +140,15 @@ services:
       - "8000:8000"
     environment:
       PORT: 8000
+      ENVIRONMENT: production
+      BACKEND_URL: http://core-backend:8082
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-1.5-flash}
+      INTERNAL_API_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN must be set}
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN must be set}
-      MONGO_URI: mongodb://mongodb:27017
+      MONGO_URI: mongodb://${MONGO_USERNAME:-aram_mongo}:${MONGO_PASSWORD:?MONGO_PASSWORD must be set}@mongodb:27017/${MONGO_DB:-aram_ai_logs}?authSource=admin
+      MONGODB_DATABASE: ${MONGO_DB:-aram_ai_logs}
+      MONGO_DB: ${MONGO_DB:-aram_ai_logs}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
@@ -156,24 +161,25 @@ services:
     networks:
       - aram-internal-network
 
-  # 7. Frontend Application (Port 80 / 5173)
+  # 6. Frontend Application (Port 80)
   frontend:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_AUTH_SERVICE_BASE_URL: /api
+        VITE_AI_SERVICE_BASE_URL: /ai-api
+        VITE_USE_MOCKS: "false"
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-ouraramsupport@gmail.com}
     container_name: aram-prod-frontend
     restart: unless-stopped
     depends_on:
-      - auth-service
       - core-backend
       - ai-service
     ports:
       - "80:80"
-    environment:
-      VITE_API_BASE_URL: /api
-      VITE_AUTH_SERVICE_BASE_URL: /api
-      VITE_AI_SERVICE_BASE_URL: /ai-api
-      VITE_USE_MOCKS: "false"
     networks:
       - aram-internal-network
 

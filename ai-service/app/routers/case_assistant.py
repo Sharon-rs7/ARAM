@@ -69,10 +69,22 @@ def case_assistant_endpoint(
                 session_id=session_key
             )
 
-        # 1. Fetch Case Context from Mongo if complaintId provided
+        # 1. Fetch Case Context from Mongo if complaintId provided and enforce RBAC
         mongo_ctx = None
         if complaint_id:
             mongo_ctx = get_ai_context(str(complaint_id))
+            if mongo_ctx:
+                if user_role == "SUPER_ADMIN":
+                    pass
+                elif user_role == "ADMIN":
+                    if user_district and user_district.upper() != "GLOBAL":
+                        ctx_region = mongo_ctx.get("regionId", "")
+                        if ctx_region and ctx_region.lower() != user_district.lower():
+                            raise HTTPException(status_code=403, detail=f"Access denied: {user_district} Admin cannot access {ctx_region} case context.")
+                elif user_role in ["HELPER", "ADVOCATE", "GUIDE"]:
+                    guide_id = str(mongo_ctx.get("guideAssignment", {}).get("guideId", ""))
+                    if x_user_id and guide_id and guide_id != str(x_user_id):
+                        raise HTTPException(status_code=403, detail="Access denied: Guide is not assigned to this case.")
 
         # Merge facts
         category = request.category or (mongo_ctx.get("category") if mongo_ctx else "GENERAL_LEGAL_AID")
@@ -230,7 +242,7 @@ def case_assistant_endpoint(
             "missingDocuments": missing_docs,
             "category": category,
             "provider": provider_used,
-            "grounded": True,
+            "grounded": is_grounded,
             "disclaimer": DISCLAIMER
         }
 

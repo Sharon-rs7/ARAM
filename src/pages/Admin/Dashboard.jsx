@@ -301,8 +301,8 @@ const Dashboard = () => {
                   </div>
 
                   <button
-                    onClick={() => navigate(`/guide/case-review?id=${item.rawId}`)}
-                    className="self-start sm:self-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer shrink-0"
+                    onClick={() => navigate(`/admin/complaint/${item.rawId || item.id}`)}
+                    className="self-start sm:self-center px-4 py-2 bg-[#163D32] hover:bg-[#1F5948] text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer shrink-0"
                   >
                     Review →
                   </button>

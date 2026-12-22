@@ -70,7 +70,8 @@ def classify_user_intent(text: str, conversation_history: Optional[list] = None)
         
     # 5. Direct Complaint Submission Request
     for cp in COMPLAINT_REQUEST_PATTERNS:
-        if re.search(cp, lower):
+        clean_cp = rf"\b(?:{cp.strip()})\b"
+        if re.search(clean_cp, lower):
             return {
                 "intent": "COMPLAINT_SUBMISSION_REQUEST",
                 "language": detected_lang,

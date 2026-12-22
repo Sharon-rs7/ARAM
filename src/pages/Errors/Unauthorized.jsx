@@ -15,19 +15,19 @@ export default function Unauthorized() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="w-full max-w-md bg-white rounded-3xl p-8 shadow-xl text-center border border-slate-100">
-        <div className="w-20 h-20 bg-amber-50 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-6">
+    <div className="min-h-screen bg-[#FAF8F2] dark:bg-[#0D1915] flex items-center justify-center p-6">
+      <div className="w-full max-w-md bg-[#FFFDF8] dark:bg-[#11201B] rounded-3xl p-8 shadow-xl text-center border border-[#E6E1D8] dark:border-emerald-900/40">
+        <div className="w-20 h-20 bg-[#F7F1E6] text-[#B45309] rounded-full flex items-center justify-center mx-auto mb-6">
           <Lock size={40} />
         </div>
-        <h1 className="text-4xl font-extrabold text-slate-900 mb-2">403</h1>
-        <h2 className="text-xl font-bold text-slate-800 mb-4">Access Denied</h2>
-        <p className="text-slate-500 mb-8 leading-relaxed">
+        <h1 className="text-4xl font-extrabold text-[#163D32] dark:text-white mb-2">403</h1>
+        <h2 className="text-xl font-bold text-[#18332B] dark:text-slate-200 mb-4">Access Denied</h2>
+        <p className="text-[#65736D] dark:text-slate-400 mb-8 leading-relaxed">
           You do not have permissions to access this department or dashboard.
         </p>
         <Link
           to={getDashboardPath()}
-          className="inline-flex items-center justify-center gap-2 h-14 px-8 w-full bg-amber-600 text-white rounded-xl hover:bg-amber-700 font-semibold transition shadow-lg shadow-amber-100"
+          className="inline-flex items-center justify-center gap-2 h-14 px-8 w-full bg-[#163D32] text-white rounded-xl hover:bg-[#1F5948] font-semibold transition shadow-lg"
         >
           <ArrowLeft size={18} />
           {isAuthenticated ? "Back to Dashboard" : "Go to Login"}

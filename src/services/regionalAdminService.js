@@ -43,5 +43,22 @@ export const regionalAdminService = {
       adminNote
     });
     return res.data;
+  },
+
+  getGuideRequests: async (district) => {
+    const res = await api.get("/admin/helpers");
+    const list = Array.isArray(res.data) ? res.data : [];
+    const targetDist = district ? district.trim().toLowerCase() : null;
+    return list.filter((u) => !u.helperVerified && (!targetDist || !u.district || u.district.trim().toLowerCase() === targetDist));
+  },
+
+  approveGuideRequest: async (id) => {
+    const res = await api.put(`/admin/helpers/${encodeURIComponent(id)}/verify`);
+    return res.data;
+  },
+
+  rejectGuideRequest: async (id) => {
+    const res = await api.put(`/admin/helpers/${encodeURIComponent(id)}/reject`);
+    return res.data;
   }
 };

@@ -322,8 +322,10 @@ const ManageUsers = () => {
                     <div className="flex justify-center gap-3">
 
                       <button
-                        onClick={() => navigate("/admin/user-details")}
-                        className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-800 transition duration-150 shadow-sm"
+                        type="button"
+                        onClick={() => toast.info(`${user.name} (${user.email}) — Role: ${user.role} | Status: ${user.status}`)}
+                        title="View User Summary"
+                        className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50 hover:text-[#163D32] transition duration-150 shadow-sm cursor-pointer"
                       >
                         <Eye size={18} />
                       </button>

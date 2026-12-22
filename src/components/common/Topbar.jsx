@@ -29,8 +29,8 @@ const Topbar = ({ onToggleSidebar, role = "citizen" }) => {
       navigate(`/superadmin/dashboard?tab=complaints&search=${encodeURIComponent(searchQuery)}`);
     } else if (user?.role === "ADMIN") {
       navigate(`/admin/complaints?search=${encodeURIComponent(searchQuery)}`);
-    } else if (user?.role === "LEGAL_GUIDE" || user?.role === "VOLUNTEER") {
-      navigate(`/volunteer/dashboard?search=${encodeURIComponent(searchQuery)}`);
+    } else if (user?.role === "GUIDE" || user?.role === "HELPER" || user?.role === "LEGAL_GUIDE" || user?.role === "VOLUNTEER") {
+      navigate(`/guide/assigned-cases?search=${encodeURIComponent(searchQuery)}`);
     } else {
       navigate(`/citizen/chatbot?q=${encodeURIComponent(searchQuery)}`);
     }
@@ -73,8 +73,21 @@ const Topbar = ({ onToggleSidebar, role = "citizen" }) => {
       {/* Right side controls */}
       <div className="flex items-center gap-1.5 sm:gap-3 ml-2 sm:ml-4 shrink-0">
         
-        {/* Language selector pill */}
-        <div className="flex items-center bg-[#F7F1E6] rounded-full p-1 border border-[#E6E1D8]">
+        {/* Language selector pill: compact cycle on narrow mobile, full pills on sm+ */}
+        <button
+          type="button"
+          onClick={() => {
+            const idx = availableLanguages.findIndex((l) => l.code === language);
+            const next = availableLanguages[(idx + 1) % availableLanguages.length];
+            if (next) changeLanguage(next.code);
+          }}
+          className="sm:hidden px-2.5 py-1.5 rounded-full bg-[#F7F1E6] border border-[#E6E1D8] text-[11px] font-bold text-[#163D32] cursor-pointer shrink-0"
+          title="Switch language"
+        >
+          {language?.toUpperCase() || "EN"}
+        </button>
+
+        <div className="hidden sm:flex items-center bg-[#F7F1E6] rounded-full p-1 border border-[#E6E1D8]">
           {availableLanguages.map((l) => (
             <button
               key={l.code}

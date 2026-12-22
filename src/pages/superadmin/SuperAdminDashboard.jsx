@@ -529,7 +529,7 @@ export default function SuperAdminDashboard() {
               <Shield size={13} className="text-emerald-400" />
               <span>Statewide Master Authority</span>
               <span>•</span>
-              <span>Primary: superadmin@gmail.com</span>
+              <span>Owner: {authUser?.email || "superadmin@gmail.com"}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
               Tamil Nadu Statewide Command Center

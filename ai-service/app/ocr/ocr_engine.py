@@ -26,14 +26,16 @@ def mask_sensitive_data(text: str) -> str:
         return ""
     # Mask Aadhaar numbers (12 digits, optional spaces/hyphens)
     text = re.sub(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b", "XXXX-XXXX-XXXX", text)
-    # Mask Mobile numbers (10 digits starting with 6-9)
-    text = re.sub(r"\b[6-9]\d{9}\b", "XXXXXXXXXX", text)
+    # Mask PAN numbers (ABCDE1234F)
+    text = re.sub(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", "XXXXX0000X", text)
+    # Mask Mobile numbers (+91 optional + 10 digits starting with 6-9)
+    text = re.sub(r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{9}(?!\d)", "XXXXXXXXXX", text)
+    # Mask UPI IDs (all major PSP handles) before generic email masking
+    text = re.sub(r"\b[\w\.-]+@(?:upi|ybl|paytm|okaxis|okhdfcbank|okicici|oksbi|ibl|axl|sbi|icici|hdfcbank|apl)\b", "XXXX@UPI", text, flags=re.IGNORECASE)
     # Mask Email addresses
     text = re.sub(r"\b[\w\.-]+@[\w\.-]+\.\w+\b", "XXXX@XXXX.COM", text)
-    # Mask UPI IDs
-    text = re.sub(r"\b[\w\.-]+@(?:upi|ybl|paytm|okaxis|okhdfcbank)\b", "XXXX@UPI", text)
-    # Mask long digit strings (likely bank account numbers)
-    text = re.sub(r"\b\d{11,16}\b", "XXXXXXXXXXXX", text)
+    # Mask long digit strings (9-18 digits, e.g., bank account numbers)
+    text = re.sub(r"\b\d{9,18}\b", "XXXXXXXXXXXX", text)
     return text
 
 def extract_pdf_text_local(file_path: str) -> str:

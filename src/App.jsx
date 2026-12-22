@@ -11,6 +11,7 @@ import ErrorBoundary from "@/components/common/ErrorBoundary";
 
 /* Landing & Auth */
 const LandingPage = lazy(() => import("./pages/Landing/LandingPage"));
+const About = lazy(() => import("./pages/Legal/About"));
 const Login = lazy(() => import("./pages/Auth/Login"));
 const Register = lazy(() => import("./pages/Auth/Register"));
 const ForgotPassword = lazy(() => import("./pages/Auth/ForgotPassword"));
@@ -152,6 +153,7 @@ function App() {
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/disclaimer" element={<Disclaimer />} />
             <Route path="/cookie-policy" element={<CookiePolicy />} />
+            <Route path="/about" element={<About />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="/server-error" element={<ServerError />} />
             <Route path="/track-complaint" element={<TrackComplaint />} />
@@ -223,7 +225,7 @@ function App() {
             </Route>
 
             {/* Super Admin Protected Routes */}
-            <Route element={<ProtectedRoute allowedRoles={["SUPER_ADMIN", "ADMIN"]} />}>
+            <Route element={<ProtectedRoute allowedRoles={["SUPER_ADMIN"]} />}>
               <Route path="/superadmin/dashboard" element={<SuperAdminDashboard />} />
               <Route path="/superadmin/audit-logs" element={<AuditLogs />} />
               <Route path="/superadmin/audit" element={<Navigate to="/superadmin/audit-logs" replace />} />

@@ -60,30 +60,22 @@ const CaseReview = () => {
           toast.error("Case details not found.");
         }
 
-        // 2. Fetch AI recommendations
+        // 2. Fetch recommendations
         try {
           const recs = await adminService.getRecommendedGuides(complaintId);
-          setRecommendedGuides(recs || []);
+          setRecommendedGuides(Array.isArray(recs) ? recs : []);
         } catch (rErr) {
-          console.warn("Using fallback recommendations:", rErr);
-          setRecommendedGuides([
-            { legalGuideId: 2, name: "Arun Kumar", matchScore: 94, languages: "Tamil", specializations: "Property", experienceLevel: "SENIOR", womenSupportTrained: false },
-            { legalGuideId: 3, name: "Priya Devi", matchScore: 89, languages: "Tamil, Hindi", specializations: "Property, Domestic Violence", experienceLevel: "EXPERT", womenSupportTrained: true }
-          ]);
+          console.warn("Failed to load recommended guides:", rErr);
+          setRecommendedGuides([]);
         }
 
         // 3. Fetch all guides for manual search
         try {
           const guidesData = await adminService.getVolunteers();
-          setAllGuides(guidesData || []);
+          setAllGuides(Array.isArray(guidesData) ? guidesData : []);
         } catch (gErr) {
-          console.warn("Using fallback guides list:", gErr);
-          setAllGuides([
-            { id: 2, name: "Arun Kumar", role: "VOLUNTEER", status: "ACTIVE", languagesKnown: "Tamil, English", specialization: "Property", maxActiveCases: 5, currentActiveCases: 1, availabilityStatus: "AVAILABLE", rating: 4.7, experienceLevel: "SENIOR" },
-            { id: 3, name: "Priya Devi", role: "VOLUNTEER", status: "ACTIVE", languagesKnown: "Tamil, English, Hindi", specialization: "Property, Family Law", maxActiveCases: 5, currentActiveCases: 2, availabilityStatus: "AVAILABLE", rating: 4.9, experienceLevel: "EXPERT" },
-            { id: 4, name: "Karthik S", role: "VOLUNTEER", status: "ACTIVE", languagesKnown: "Tamil, English", specialization: "Labour Dispute", maxActiveCases: 5, currentActiveCases: 0, availabilityStatus: "AVAILABLE", rating: 4.2, experienceLevel: "SENIOR" },
-            { id: 5, name: "Suresh M (Junior)", role: "VOLUNTEER", status: "ACTIVE", languagesKnown: "Tamil", specialization: "General", maxActiveCases: 5, currentActiveCases: 3, availabilityStatus: "AVAILABLE", rating: 3.9, experienceLevel: "JUNIOR" }
-          ]);
+          console.warn("Failed to load guides directory:", gErr);
+          setAllGuides([]);
         }
       } catch (err) {
         toast.error("Failed to load review workspace details.");
@@ -117,7 +109,7 @@ const CaseReview = () => {
         "Admin review workspace allocation."
       );
       toast.success(`Assigned case ARAM-${complaintId} to Guide ${guideName}!`);
-      navigate("/admin/dashboard");
+      navigate("/guide/dashboard");
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to assign Guide.");
     } finally {
@@ -130,12 +122,12 @@ const CaseReview = () => {
 
   const handleEscalate = () => {
     toast.info("Case escalated to District Legal Services Authority (DLSA).");
-    navigate("/admin/dashboard");
+    navigate("/guide/dashboard");
   };
 
   const handleReject = () => {
     toast.success("Case rejected and citizen notified.");
-    navigate("/admin/dashboard");
+    navigate("/guide/dashboard");
   };
 
   const filteredGuides = allGuides.filter((g) => {

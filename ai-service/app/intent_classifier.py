@@ -30,7 +30,7 @@ LANGUAGE_SELECTION_PATTERNS = [
     r"^(\s*| )(hinglish|tanglish|thannglish|thanglish|tamil|tamiil|தமிழ்|hindi|இந்தி|english|ஆங்கிலம்)\??(\s*| )$",
     r"^(\s*| )(hinglish|tanglish|thannglish|thanglish|tamil|tamiil|tamilil|tamil-la|tamil\s+la|thamizh)\s+(pesalama|pesalam|pesa|pesunga|pesuvom|theriyuma|pesa\s+mudiyuma|pesa\s+mudium(\s+ha|\s+ah)?|pesalaama|pesuviya|pesuva|pesuveera|pesuviye)\??(\s*| )$",
     r"^(\s*| )(தமிழ்ல|தமிழில்|தமிழ்)\s+(பேசலாமா|பேசலாம்|பேசுங்க|பேச\s+முடியுமா|தெரியுமா|பேசவும்|பேசுவீங்களா)\??(\s*| )$",
-    r"^(\s*| )(can\s+(you|we)\s+speak(\s+in)?\s+(hinglish|tanglish|thannglish|thanglish|tamil|hindi|english)|speak(\s+in)?\s+(hinglish|tanglish|thannglish|thanglish|tamil|hindi|english)|talk\s+in\s+(hinglish|tanglish|thannglish|thanglish|tamil|hindi|english)|in\s+(hinglish|tanglish|thannglish|thanglish|tamil|hindi|english)\s+please)\??(\s*| )$",
+    r"^(\s*| )(can\s+(you|we)\s+speak(\s+in)?\s+(hinglish|tanglish|thannglish|thanglish|tamil|hindi|english)(\s+please)?|speak(\s+in)?\s+(hinglish|tanglish|thannglish|thanglish|tamil|hindi|english)(\s+please)?|talk\s+in\s+(hinglish|tanglish|thannglish|thanglish|tamil|hindi|english)(\s+please)?|in\s+(hinglish|tanglish|thannglish|thanglish|tamil|hindi|english)\s+please)\??(\s*| )$",
     r"^(\s*| )(हिंदी\s+में\s+बात\s+करो|हिंदी\s+बोल\s+सकते\s+हो|क्या\s+आप\s+हिंदी\s+बोलते\s+हैं|हिंदी\s+में\s+बताएं)\??(\s*| )$",
     r"^(\s*| )(hindi|hinglish)\s+(me|mein)?\s+(baat\s+karo|baat\s+karein|baat\s+karoge|bolte\s+ho|bol\s+sakte\s+ho|aati\s+hai|samajhte\s+ho)\??(\s*| )$",
     r"^(\s*| )(english\s+please|speak\s+english|switch\s+to\s+(hinglish|tanglish|tamil|hindi|english)|talk\s+in\s+(hinglish|tanglish|tamil|hindi|english))\??(\s*| )$"
@@ -120,7 +120,10 @@ def classify_intent(text: str) -> Tuple[str, Dict[str, Any]]:
     clean = text.strip()
     clean_lower = clean.lower()
     word_count = len(clean_lower.split())
-    has_legal_keyword = any(k in clean_lower for k in LEGAL_DOMAIN_KEYWORDS)
+    has_legal_keyword = any(
+        (re.search(r"\b" + re.escape(k) + r"\b", clean_lower) is not None) if k.isascii() else (k in clean_lower)
+        for k in LEGAL_DOMAIN_KEYWORDS
+    )
 
     # 1. Check Emergency First
     if any(k in clean_lower for k in EMERGENCY_KEYWORDS):
@@ -264,7 +267,10 @@ def classify_intent(text: str) -> Tuple[str, Dict[str, Any]]:
         return INTENTS["LEGAL_PROCEDURE"], {"confidence": 0.95, "is_follow_up": True}
 
     # 10. Check if utterance has ANY real legal domain keywords
-    has_legal_keyword = any(k in clean_lower for k in LEGAL_DOMAIN_KEYWORDS)
+    has_legal_keyword = any(
+        (re.search(r"\b" + re.escape(k) + r"\b", clean_lower) is not None) if k.isascii() else (k in clean_lower)
+        for k in LEGAL_DOMAIN_KEYWORDS
+    )
     if not has_legal_keyword and len(clean_lower.split()) <= 6:
         # Non-legal short conversational query (e.g. "what is your name", "tell me something", "how do you work", "pesuviya")
         return INTENTS["GENERAL_CONVERSATION"], {"confidence": 0.85}

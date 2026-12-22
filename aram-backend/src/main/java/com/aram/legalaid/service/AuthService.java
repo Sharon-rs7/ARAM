@@ -47,8 +47,8 @@ public class AuthService {
             throw new BadRequestException("Mobile number is already registered");
         }
         Role role = request.role() == null ? Role.CITIZEN : request.role();
-        if (role == Role.ADMIN) {
-            throw new BadRequestException("Admin registration is not allowed from public API");
+        if (role != Role.CITIZEN && role != Role.HELPER) {
+            throw new BadRequestException("Public registration is allowed only for Citizen or Legal Guide accounts.");
         }
         User user = new User();
         user.setName(request.name().trim());
@@ -57,6 +57,9 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setRole(role);
         user.setStatus(UserStatus.ACTIVE);
+        if (role == Role.HELPER) {
+            user.setHelperVerified(false);
+        }
         user.setGender(request.gender());
         user.setSpecialization(request.specialization());
         if (request.district() != null && !request.district().trim().isEmpty()) {
@@ -83,48 +86,91 @@ public class AuthService {
         return issueTokens(user);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.core.env.Environment environment;
+
+    @org.springframework.beans.factory.annotation.Value("${app.google.client-id:}")
+    private String googleClientId;
+
     @Transactional
     public AuthResponse loginWithGoogle(GoogleAuthRequest request) {
-        if (request == null || request.email() == null || request.email().trim().isEmpty()) {
-            throw new BadRequestException("Google email is required");
+        if (request == null) {
+            throw new BadRequestException("Google authentication payload is required");
         }
-        String email = request.email().trim().toLowerCase();
+        boolean isProdProfile = environment != null
+                && environment.acceptsProfiles(org.springframework.core.env.Profiles.of("prod", "production"));
+        if (isProdProfile && (googleClientId == null || googleClientId.isBlank())) {
+            throw new BadRequestException("Google Sign-In is disabled until GOOGLE_CLIENT_ID is configured on the server.");
+        }
+        String rawToken = request.idToken() != null && !request.idToken().isBlank()
+                ? request.idToken().trim()
+                : (request.credential() != null ? request.credential().trim() : "");
+        if (rawToken.isEmpty()) {
+            throw new BadRequestException("Verified Google ID token is required for Google Sign-In.");
+        }
 
-        User user = userRepository.findByEmail(email).orElse(null);
-        if (user == null) {
-            user = new User();
-            String name = request.name() != null && !request.name().trim().isEmpty()
-                    ? request.name().trim()
-                    : email.split("@")[0].replace(".", " ");
-            user.setName(name);
-            user.setEmail(email);
-            // Generate valid 10-digit Indian mobile placeholder if not supplied
-            long randSuffix = 100000000L + (long) (Math.random() * 899999999L);
-            user.setMobile("9" + String.valueOf(randSuffix));
-            user.setPasswordHash(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
-
-            Role assignedRole = Role.CITIZEN;
-            if (request.role() != null && !request.role().trim().isEmpty()) {
-                String r = request.role().trim().toUpperCase();
-                if ("HELPER".equals(r) || "GUIDE".equals(r) || "VOLUNTEER".equals(r)) {
-                    assignedRole = Role.HELPER;
-                } else if ("ADMIN".equals(r)) {
-                    assignedRole = Role.ADMIN;
+        String verifiedEmail;
+        String verifiedName = null;
+        String verifiedPicture = null;
+        try {
+            org.springframework.http.client.SimpleClientHttpRequestFactory rf =
+                    new org.springframework.http.client.SimpleClientHttpRequestFactory();
+            rf.setConnectTimeout(5000);
+            rf.setReadTimeout(8000);
+            org.springframework.web.client.RestTemplate rt = new org.springframework.web.client.RestTemplate(rf);
+            @SuppressWarnings("unchecked")
+            java.util.Map<String, Object> tokenInfo = rt.getForObject(
+                    "https://oauth2.googleapis.com/tokeninfo?id_token={token}",
+                    java.util.Map.class,
+                    rawToken
+            );
+            if (tokenInfo == null || tokenInfo.get("email") == null || !"true".equalsIgnoreCase(String.valueOf(tokenInfo.get("email_verified")))) {
+                throw new BadCredentialsException("Invalid or unverified Google ID token");
+            }
+            if (googleClientId != null && !googleClientId.isBlank()) {
+                String aud = String.valueOf(tokenInfo.getOrDefault("aud", ""));
+                if (!googleClientId.trim().equals(aud)) {
+                    throw new BadCredentialsException("Google ID token audience mismatch");
                 }
             }
-            user.setRole(assignedRole);
+            verifiedEmail = tokenInfo.get("email").toString().trim().toLowerCase();
+            if (tokenInfo.get("name") != null) verifiedName = tokenInfo.get("name").toString().trim();
+            if (tokenInfo.get("picture") != null) verifiedPicture = tokenInfo.get("picture").toString().trim();
+        } catch (BadCredentialsException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BadCredentialsException("Google ID token verification failed");
+        }
+
+        User user = userRepository.findByEmail(verifiedEmail).orElse(null);
+        if (user == null) {
+            user = new User();
+            String name = verifiedName != null && !verifiedName.isEmpty()
+                    ? verifiedName
+                    : (request.name() != null && !request.name().trim().isEmpty() ? request.name().trim() : verifiedEmail.split("@")[0].replace(".", " "));
+            user.setName(name);
+            user.setEmail(verifiedEmail);
+            java.security.SecureRandom secureRandom = new java.security.SecureRandom();
+            String generatedMobile;
+            do {
+                long randSuffix = 100000000L + (Math.abs(secureRandom.nextLong()) % 899999999L);
+                generatedMobile = "9" + randSuffix;
+            } while (userRepository.existsByMobile(generatedMobile));
+            user.setMobile(generatedMobile);
+            user.setPasswordHash(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
+            user.setRole(Role.CITIZEN);
             user.setStatus(UserStatus.ACTIVE);
             user.setEmailVerified(true);
 
             String district = (request.district() != null && !request.district().trim().isEmpty())
                     ? request.district().trim()
-                    : "Coimbatore";
+                    : "Chennai";
             user.setDistrict(district);
             user.setState("Tamil Nadu");
             user.setProfileCompleted(true);
             user.setProfileCompletionPercentage(100);
-            if (request.avatarUrl() != null && !request.avatarUrl().trim().isEmpty()) {
-                user.setAvatarUrl(request.avatarUrl().trim());
+            if (verifiedPicture != null && !verifiedPicture.isEmpty()) {
+                user.setAvatarUrl(verifiedPicture);
             }
             user = userRepository.save(user);
         } else {
@@ -132,13 +178,8 @@ public class AuthService {
                 throw new BadRequestException("Account is not active");
             }
             user.setEmailVerified(true);
-            if (request.avatarUrl() != null && !request.avatarUrl().trim().isEmpty() && (user.getAvatarUrl() == null || user.getAvatarUrl().isEmpty())) {
-                user.setAvatarUrl(request.avatarUrl().trim());
-            }
-            if (request.district() != null && !request.district().trim().isEmpty()) {
-                user.setDistrict(request.district().trim());
-            } else if (user.getDistrict() == null || user.getDistrict().trim().isEmpty()) {
-                user.setDistrict("Chennai");
+            if (verifiedPicture != null && !verifiedPicture.isEmpty() && (user.getAvatarUrl() == null || user.getAvatarUrl().isEmpty())) {
+                user.setAvatarUrl(verifiedPicture);
             }
         }
 
@@ -148,13 +189,19 @@ public class AuthService {
     }
 
     public AuthResponse refresh(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new BadRequestException("Refresh token is required");
+        }
         if (!"refresh".equals(jwtUtil.extractTokenType(refreshToken))) {
             throw new BadRequestException("Invalid refresh token");
         }
         String email = jwtUtil.extractUsername(refreshToken);
         User user = userRepository.findByEmail(email).orElseThrow(() -> new BadRequestException("Invalid refresh token"));
-        if (!jwtUtil.isTokenValid(refreshToken, email)) {
-            throw new BadRequestException("Expired refresh token");
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new BadRequestException("Account is not active");
+        }
+        if (!jwtUtil.isTokenValid(refreshToken, email) || jwtUtil.extractTokenVersion(refreshToken) != user.getTokenVersion()) {
+            throw new BadRequestException("Expired or revoked refresh token");
         }
         return issueTokens(user);
     }
@@ -204,8 +251,8 @@ public class AuthService {
     }
 
     private AuthResponse issueTokens(User user) {
-        String access = jwtUtil.generateAccessToken(user.getId(), user.getEmail(), user.getRole());
-        String refresh = jwtUtil.generateRefreshToken(user.getId(), user.getEmail(), user.getRole());
+        String access = jwtUtil.generateAccessToken(user.getId(), user.getEmail(), user.getRole(), user.getTokenVersion());
+        String refresh = jwtUtil.generateRefreshToken(user.getId(), user.getEmail(), user.getRole(), user.getTokenVersion());
         return new AuthResponse(access, refresh, "Bearer", jwtUtil.getAccessTokenExpiryMinutes(), mapperService.toUserResponse(user));
     }
 }

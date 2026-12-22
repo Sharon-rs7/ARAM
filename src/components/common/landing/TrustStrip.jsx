@@ -108,9 +108,7 @@ const TrustStrip = () => {
             </div>
 
             <span className="text-[11px] text-[#65736D] hidden sm:inline-block">
-              {metrics.isLive 
-                ? t("trustStrip.verifiedRealTime", "Verified Real-Time Counts") 
-                : t("trustStrip.tnGovInitiative", "Government of Tamil Nadu • Legal Aid Initiative")}
+              {t("trustStrip.tnGovInitiative", "Independent Tamil Nadu Legal Aid Initiative")}
             </span>
           </div>
 

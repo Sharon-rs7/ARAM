@@ -27,8 +27,9 @@ export function exportToCSV(filename, rows) {
   const dataRows = rows.map((r) =>
     Object.values(r)
       .map((val) => {
-        const str = val === null || val === undefined ? "" : String(val);
-        return `"${str.replace(/"/g, '""')}"`;
+        const raw = val === null || val === undefined ? "" : String(val);
+        const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+        return `"${safe.replace(/"/g, '""')}"`;
       })
       .join(",")
   );
@@ -51,9 +52,10 @@ export function exportTableToCSV(filename, columns, rows) {
     columns
       .map((col) => {
         const key = col.key || col.accessor;
-        const val = r[key];
-        const str = val === null || val === undefined ? "" : String(val);
-        return `"${str.replace(/"/g, '""')}"`;
+        const raw = r[key];
+        const str = raw === null || raw === undefined ? "" : String(raw);
+        const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+        return `"${safe.replace(/"/g, '""')}"`;
       })
       .join(",")
   );

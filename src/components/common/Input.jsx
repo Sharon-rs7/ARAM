@@ -13,6 +13,7 @@ const Input = ({
       {label && (
         <label htmlFor={id} className="block text-xs font-bold text-[#18332B] tracking-wide">
           {label}
+          {props.required && <span className="text-[#C94B4B] ml-0.5" aria-hidden="true">*</span>}
         </label>
       )}
       <div className="relative">

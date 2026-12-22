@@ -89,6 +89,6 @@ def recommend_documents(text: str, category: str, priority: str):
     return {
         "requiredDocuments": combined[:4],
         "confidence": 0.88,
-        "modelBased": True
+        "modelBased": False
     }
 

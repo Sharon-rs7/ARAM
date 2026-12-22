@@ -62,7 +62,7 @@ def recommend_authority(text: str, category: str, priority: str = "MEDIUM", dist
         "authorityType": category,
         "confidence": 0.90,
         "manualReviewRequired": priority == "URGENT",
-        "modelBased": True,
-        "prediction_source": "INTELLIGENT_LEGAL_ROUTING"
+        "modelBased": False,
+        "prediction_source": "RULE_BASED_LEGAL_ROUTING"
     }
 

@@ -69,8 +69,12 @@ const processQueue = (error, token = null) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
-    if (error.response && error.response.status === 401 && !originalRequest._retry) {
+    const originalRequest = error.config || {};
+    const requestUrl = String(originalRequest.url || "");
+    const isAuthEndpoint = ["/auth/login", "/auth/register", "/auth/google", "/auth/refresh"].some((p) =>
+      requestUrl.includes(p)
+    );
+    if (error.response && error.response.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -171,6 +175,7 @@ export function logout() {
   sessionStorage.removeItem('refreshToken');
   sessionStorage.removeItem('user');
   sessionStorage.removeItem('role');
+  delete api.defaults.headers.common['Authorization'];
 }
 
 export const userApi = {

@@ -55,20 +55,29 @@ public class JwtUtil {
     }
 
     public String generateAccessToken(Long userId, String email, Role role) {
-        return generateToken(userId, email, role, accessTokenExpiryMinutes, ChronoUnit.MINUTES, "access");
+        return generateAccessToken(userId, email, role, 0);
+    }
+
+    public String generateAccessToken(Long userId, String email, Role role, int tokenVersion) {
+        return generateToken(userId, email, role, tokenVersion, accessTokenExpiryMinutes, ChronoUnit.MINUTES, "access");
     }
 
     public String generateRefreshToken(Long userId, String email, Role role) {
-        return generateToken(userId, email, role, refreshTokenExpiryDays, ChronoUnit.DAYS, "refresh");
+        return generateRefreshToken(userId, email, role, 0);
     }
 
-    private String generateToken(Long userId, String email, Role role, long amount, ChronoUnit unit, String tokenType) {
+    public String generateRefreshToken(Long userId, String email, Role role, int tokenVersion) {
+        return generateToken(userId, email, role, tokenVersion, refreshTokenExpiryDays, ChronoUnit.DAYS, "refresh");
+    }
+
+    private String generateToken(Long userId, String email, Role role, int tokenVersion, long amount, ChronoUnit unit, String tokenType) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .setSubject(email)
                 .claim("userId", userId)
                 .claim("role", role.name())
                 .claim("tokenType", tokenType)
+                .claim("tokenVersion", tokenVersion)
                 .setIssuedAt(Date.from(now))
                 .setExpiration(Date.from(now.plus(amount, unit)))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
@@ -81,6 +90,11 @@ public class JwtUtil {
 
     public String extractTokenType(String token) {
         return extractAllClaims(token).get("tokenType", String.class);
+    }
+
+    public int extractTokenVersion(String token) {
+        Integer v = extractAllClaims(token).get("tokenVersion", Integer.class);
+        return v != null ? v : 0;
     }
 
     public boolean isTokenValid(String token, String username) {

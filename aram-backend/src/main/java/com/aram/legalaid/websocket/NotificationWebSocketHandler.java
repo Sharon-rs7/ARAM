@@ -89,12 +89,12 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
 
             if (targetUserId != null && targetUserId.equals(wsUserId)) {
                 authorized = true;
-            } else if ("ADMIN".equals(wsRoleStr) || "SUPER_ADMIN".equals(wsRoleStr)) {
-                if (complaint == null || wsDistrict == null || wsDistrict.isEmpty() || wsDistrict.equalsIgnoreCase("GLOBAL") || (complaint.getDistrict() != null && wsDistrict.equalsIgnoreCase(complaint.getDistrict()))) {
+            } else if (complaint != null && ("ADMIN".equals(wsRoleStr) || "SUPER_ADMIN".equals(wsRoleStr))) {
+                if ("SUPER_ADMIN".equals(wsRoleStr) || (wsDistrict != null && !wsDistrict.isEmpty() && complaint.getDistrict() != null && wsDistrict.equalsIgnoreCase(complaint.getDistrict()))) {
                     authorized = true;
                 }
             } else if (complaint != null) {
-                if ("CITIZEN".equals(wsRoleStr) && complaint.getUser().getId().equals(wsUserId)) {
+                if ("CITIZEN".equals(wsRoleStr) && complaint.getUser() != null && complaint.getUser().getId().equals(wsUserId)) {
                     authorized = true;
                 } else if ("HELPER".equals(wsRoleStr) && complaint.getAssignedHelper() != null && complaint.getAssignedHelper().getId().equals(wsUserId)) {
                     authorized = true;
@@ -104,8 +104,9 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
             if (authorized) {
                 try {
                     String json = objectMapper.writeValueAsString(payload);
-                    session.sendMessage(new TextMessage(json));
-                    System.out.println("[WS SENT] Pushed real-time update to session: " + session.getId());
+                    synchronized (session) {
+                        session.sendMessage(new TextMessage(json));
+                    }
                 } catch (IOException e) {
                     System.err.println("[WS SEND ERROR] Failed to send message to session " + session.getId() + ": " + e.getMessage());
                 }

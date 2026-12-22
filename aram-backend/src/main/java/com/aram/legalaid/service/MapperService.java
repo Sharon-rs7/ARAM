@@ -54,12 +54,42 @@ public class MapperService {
         );
     }
 
+    private String resolveVisibleCitizenName(Complaint complaint) {
+        if (complaint == null || complaint.getUser() == null) {
+            return "Protected Identity";
+        }
+        com.aram.legalaid.enums.IdentityVisibility vis = complaint.getIdentityVisibility();
+        if (vis == null || vis == com.aram.legalaid.enums.IdentityVisibility.VISIBLE) {
+            return complaint.getUser().getName();
+        }
+        // Allow the complaint owner and SUPER_ADMIN to see the real name; mask for Guides and other viewers
+        try {
+            org.springframework.security.core.Authentication auth =
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated()) {
+                String viewerEmail = auth.getName();
+                boolean isOwner = viewerEmail != null && viewerEmail.equalsIgnoreCase(complaint.getUser().getEmail());
+                boolean isSuperAdmin = auth.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
+                if (isOwner || isSuperAdmin) {
+                    return complaint.getUser().getName();
+                }
+            }
+        } catch (Exception ignored) {
+            // Fail safe: mask identity if security context cannot be resolved
+        }
+        if (vis == com.aram.legalaid.enums.IdentityVisibility.HIDDEN) {
+            return "Protected Identity";
+        }
+        return "Citizen (" + (complaint.getDistrict() != null ? complaint.getDistrict() : "District") + ")";
+    }
+
     public ComplaintResponse toComplaintResponse(Complaint complaint, AIResult aiResult) {
         Long helperId = complaint.getAssignedHelper() != null ? complaint.getAssignedHelper().getId() : null;
         String helperName = complaint.getAssignedHelper() != null ? complaint.getAssignedHelper().getName() : null;
         BlockchainInfoResponse blockchainInfo = blockchainService.getBlockchainInfo(complaint);
         return new ComplaintResponse(
-                complaint.getId(), complaint.getComplaintCustomId(), complaint.getComplaintCustomId(), complaint.getUser().getId(), complaint.getUser().getName(), complaint.getTitle(),
+                complaint.getId(), complaint.getComplaintCustomId(), complaint.getComplaintCustomId(), complaint.getUser().getId(), resolveVisibleCitizenName(complaint), complaint.getTitle(),
                 complaint.getDescription(), complaint.getLanguage(), complaint.getDistrict(), complaint.getInputMode(),
                 complaint.getCategory(), complaint.getCategory() == null ? null : complaint.getCategory().getDisplayName(),
                 complaint.getPriority(), complaint.getPriorityScore(), complaint.getAuthority(), complaint.getStatus(),

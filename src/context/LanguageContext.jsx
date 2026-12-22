@@ -51,7 +51,7 @@ export const translations = {
       liveRegistry: "Statewide Live Civic Registry Data",
       platformIndicators: "Statewide Civic Platform Indicators",
       verifiedRealTime: "Verified Real-Time Counts",
-      tnGovInitiative: "Government of Tamil Nadu • Legal Aid Initiative",
+      tnGovInitiative: "Independent Tamil Nadu Legal Aid Initiative",
       totalComplaints: "Total Complaints",
       acrossDistricts: "Across {count} Districts",
       activeInReview: "Active in Review",
@@ -463,7 +463,7 @@ export const translations = {
       layout: {
         mobileBadge: "TN Legal Copilot",
         mobileSubtitle: "Accessible Rights & Assistance Management System",
-        mobileFooter: "End-to-End Encrypted • Govt. of TN Civic Aid"
+        mobileFooter: "End-to-End Encrypted • Independent Civic Legal Aid"
       },
       banner: {
         govtTag: "Govt. of Tamil Nadu & Civic Aid",
@@ -622,7 +622,7 @@ export const translations = {
       liveRegistry: "மாநில அளவிலான நேரடி குடிமக்கள் பதிவேடு",
       platformIndicators: "மாநில அளவிலான சட்ட உதவி புள்ளிவிவரங்கள்",
       verifiedRealTime: "சரிபார்க்கப்பட்ட நேரடி எண்ணிக்கைகள்",
-      tnGovInitiative: "தமிழ்நாடு அரசு • குடிமக்கள் சட்ட உதவி முயற்சி",
+      tnGovInitiative: "சுயாதீன தமிழ்நாடு சட்ட உதவி முயற்சி",
       totalComplaints: "மொத்த புகார்கள்",
       acrossDistricts: "38 மாவட்டங்களில்",
       activeInReview: "பரிசீலனையில் உள்ளவை",
@@ -1189,7 +1189,7 @@ export const translations = {
       liveRegistry: "राज्यव्यापी लाइव नागरिक रजिस्ट्री डेटा",
       platformIndicators: "राज्यव्यापी नागरिक मंच संकेतक",
       verifiedRealTime: "सत्यापित रीयल-टाइम संख्या",
-      tnGovInitiative: "तमिलनाडु सरकार • कानूनी सहायता पहल",
+      tnGovInitiative: "स्वतंत्र तमिलनाडु कानूनी सहायता पहल",
       totalComplaints: "कुल शिकायतें",
       acrossDistricts: "38 जिलों में",
       activeInReview: "समीक्षाधीन मामले",

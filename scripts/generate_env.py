@@ -26,6 +26,8 @@ def main():
     db_root_password = generate_secret(24)
     redis_password = generate_secret(24)
 
+    app_encryption_key = generate_secret(32)
+
     env_content = f"""# ==============================================================================
 # ARAM Environment Configuration (Generated Automatically)
 # Do not commit this file to source control.
@@ -51,7 +53,7 @@ MONGO_DB=aram_logs
 JWT_SECRET={jwt_secret}
 INTERNAL_API_TOKEN={internal_token}
 AI_INTERNAL_TOKEN={internal_token}
-APP_ENCRYPTION_KEY=ARAMLegalAidEncryptionSecretKey2026
+APP_ENCRYPTION_KEY={app_encryption_key}
 
 # Email Service
 SPRING_MAIL_USERNAME=

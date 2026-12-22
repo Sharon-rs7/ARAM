@@ -71,7 +71,7 @@ export default function RegionalGuides() {
             Loading legal guides register...
           </div>
         ) : (
-          <GuideDirectory guides={guides} />
+          <GuideDirectory guides={guides} district={district} onGuideAdded={loadGuides} />
         )}
       </div>
     </DashboardLayout>

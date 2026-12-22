@@ -22,8 +22,8 @@ def normalize_text(text: str, resolved_lang: str = None) -> dict:
     normalized = text.lower().strip()
     normalized = re.sub(r"\s+", " ", normalized)
 
-    # 2. Remove repeated letters
-    normalized = re.sub(r"(.)\1{2,}", r"\1", normalized)
+    # 2. Remove repeated letters (preserve digits so amounts/years like 10000 or 2000 are never collapsed)
+    normalized = re.sub(r"([a-zA-Z])\1{2,}", r"\1", normalized)
 
     # 3. Handle common transliteration and translation variants for Tamil/Tanglish/mixed
     if detected_lang in ["ta", "ta-en"]:
@@ -38,7 +38,7 @@ def normalize_text(text: str, resolved_lang: str = None) -> dict:
             r"மூன்று\w*": "three",
             r"இரண்டு\w*": "two",
             r"வேலை\w*": "job",
-            r"பண\w*": "money",
+            r"பண(?!ி)\w*": "money",
             r"\b(?:நிலம்\w*|நிலத்து\w*|நிலத்தி\w*|நிலங்கள்\w*|நில(?![\u0b80-\u0bff]))": "land",
             r"வீட்டு\w*": "house",
             r"வீடு\w*": "house",

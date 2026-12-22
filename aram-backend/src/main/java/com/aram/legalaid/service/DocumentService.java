@@ -98,14 +98,12 @@ public class DocumentService {
         String contentType = file.getContentType();
         Complaint complaint = complaintService.findComplaint(complaintId);
         User user = userService.currentUser();
-        if (user.getRole() != Role.ADMIN && !complaint.getUser().getId().equals(user.getId())) {
-            throw new ForbiddenException("You cannot upload document for this complaint");
-        }
+        verifyComplaintReadAccess(complaint, user);
 
-        try {
+        try (java.io.InputStream in = file.getInputStream()) {
             Path target = fileUploadValidator.getSafeUploadPath(safeName, null);
             Files.createDirectories(target.getParent());
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
 
             UploadedDocument document = new UploadedDocument();
             document.setComplaint(complaint);
@@ -135,8 +133,11 @@ public class DocumentService {
                     result.setDocumentId(saved.getId());
                     result.setComplaintId(complaint.getId());
                     String extracted = aiRes.exactText() != null ? aiRes.exactText() : (aiRes.ocrTextMasked() != null ? aiRes.ocrTextMasked() : "");
+                    String masked = (aiRes.ocrTextMasked() != null && !aiRes.ocrTextMasked().isBlank())
+                            ? aiRes.ocrTextMasked()
+                            : redactPiiText(extracted);
                     result.setOcrText(extracted);
-                    result.setMaskedOcrText(extracted);
+                    result.setMaskedOcrText(masked);
                     result.setOcrConfidence(aiRes.ocrConfidence());
                     result.setImageQualityScore(aiRes.imageQualityScore());
                     result.setDocumentType(aiRes.documentType() != null ? aiRes.documentType() : "Supporting Evidence");
@@ -184,18 +185,51 @@ public class DocumentService {
         }
     }
 
+    private void verifyComplaintReadAccess(Complaint complaint, User user) {
+        if (user.getRole() == Role.SUPER_ADMIN) {
+            return;
+        }
+        if (user.getRole() == Role.ADMIN) {
+            if (user.getDistrict() != null && !"GLOBAL".equalsIgnoreCase(user.getDistrict())
+                    && (complaint.getDistrict() == null || !user.getDistrict().equalsIgnoreCase(complaint.getDistrict()))) {
+                throw new ForbiddenException("You cannot access documents outside your assigned district");
+            }
+            return;
+        }
+        if (user.getRole() == Role.HELPER) {
+            if (complaint.getAssignedHelper() == null || !complaint.getAssignedHelper().getId().equals(user.getId())) {
+                throw new ForbiddenException("You are not the assigned helper for this complaint");
+            }
+            return;
+        }
+        if (complaint.getUser() == null || !complaint.getUser().getId().equals(user.getId())) {
+            throw new ForbiddenException("You cannot view documents for this complaint");
+        }
+    }
+
+    private String redactPiiText(String text) {
+        if (text == null || text.isEmpty()) return "";
+        String masked = text.replaceAll("\\b\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}\\b", "XXXX-XXXX-XXXX");
+        masked = masked.replaceAll("(?<!\\d)(?:\\+91[\\s-]?)?[6-9]\\d{9}(?!\\d)", "XXXXXXXXXX");
+        masked = masked.replaceAll("\\b[\\w.-]+@[\\w.-]+\\.\\w+\\b", "XXXX@XXXX.COM");
+        masked = masked.replaceAll("\\b[A-Z]{5}[0-9]{4}[A-Z]\\b", "XXXXX0000X");
+        masked = masked.replaceAll("\\b\\d{9,18}\\b", "XXXXXXXXXXXX");
+        return masked;
+    }
+
     @Transactional
     public DocumentResponse ocrVerify(Long documentId) {
         UploadedDocument document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found"));
-        
+        User user = userService.currentUser();
+        verifyComplaintReadAccess(document.getComplaint(), user);
+
         document.setVerificationStatus(VerificationStatus.OCR_PROCESSING);
         UploadedDocument savedDoc = documentRepository.save(document);
 
         String expectedType = determineExpectedType(savedDoc);
         String categoryStr = savedDoc.getComplaint().getCategory() != null ? savedDoc.getComplaint().getCategory().name() : "GENERAL_LEGAL_AID";
-        
-        User user = userService.currentUser();
+
         Long userId = user != null ? user.getId() : null;
 
         // Serialize requestMetadata JSON
@@ -342,11 +376,7 @@ public class DocumentService {
     public List<DocumentResponse> byComplaint(Long complaintId) {
         Complaint complaint = complaintService.findComplaint(complaintId);
         User user = userService.currentUser();
-        if (user.getRole() != Role.ADMIN 
-                && !complaint.getUser().getId().equals(user.getId())
-                && (user.getRole() != Role.HELPER || complaint.getAssignedHelper() == null || !complaint.getAssignedHelper().getId().equals(user.getId()))) {
-            throw new ForbiddenException("You cannot view documents for this complaint");
-        }
+        verifyComplaintReadAccess(complaint, user);
         return documentRepository.findByComplaint(complaint).stream().map(mapperService::toDocumentResponse).toList();
     }
 
@@ -355,9 +385,10 @@ public class DocumentService {
         UploadedDocument document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Document not found"));
         User user = userService.currentUser();
-        if (user.getRole() != Role.ADMIN && user.getRole() != Role.HELPER) {
+        if (user.getRole() != Role.SUPER_ADMIN && user.getRole() != Role.ADMIN && user.getRole() != Role.HELPER) {
             throw new ForbiddenException("Only admin/helper can update document verification");
         }
+        verifyComplaintReadAccess(document.getComplaint(), user);
         document.setVerificationStatus(request.verificationStatus());
         document.setPredictedDocumentType(request.predictedDocumentType());
         document.setVerificationScore(request.verificationScore());
@@ -380,6 +411,9 @@ public class DocumentService {
     }
 
     public DocumentVerificationResult getVerificationResult(Long documentId) {
+        UploadedDocument document = documentRepository.findById(documentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found"));
+        verifyComplaintReadAccess(document.getComplaint(), userService.currentUser());
         return documentVerificationResultRepository.findByDocumentId(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Verification result not found for document ID: " + documentId));
     }
@@ -390,18 +424,7 @@ public class DocumentService {
         
         Complaint complaint = document.getComplaint();
         User user = userService.currentUser();
-        
-        if (user.getRole() == Role.ADMIN) {
-            // Admin can access all
-        } else if (user.getRole() == Role.HELPER) {
-            if (complaint.getAssignedHelper() == null || !complaint.getAssignedHelper().getId().equals(user.getId())) {
-                throw new ForbiddenException("You are not the assigned helper for this complaint");
-            }
-        } else {
-            if (!complaint.getUser().getId().equals(user.getId())) {
-                throw new ForbiddenException("You do not own this complaint");
-            }
-        }
+        verifyComplaintReadAccess(complaint, user);
         
         Path path = Path.of(document.getFilePath());
         if (!Files.exists(path)) {

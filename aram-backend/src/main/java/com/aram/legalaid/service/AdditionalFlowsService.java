@@ -56,7 +56,8 @@ public class AdditionalFlowsService {
     }
 
     // Document Requests
-    public List<CaseDocumentRequest> getDocumentRequests(Long complaintId) {
+    public List<CaseDocumentRequest> getDocumentRequests(Long complaintId, User currentUser) {
+        getComplaintAndVerifyAccess(complaintId, currentUser, false);
         return caseDocumentRequestRepository.findByComplaintId(complaintId);
     }
 
@@ -181,7 +182,8 @@ public class AdditionalFlowsService {
     }
 
     // Call / Appointments
-    public List<CaseAppointment> getAppointments(Long complaintId) {
+    public List<CaseAppointment> getAppointments(Long complaintId, User currentUser) {
+        getComplaintAndVerifyAccess(complaintId, currentUser, false);
         return caseAppointmentRepository.findByComplaintId(complaintId);
     }
 
@@ -300,7 +302,8 @@ public class AdditionalFlowsService {
         return saved;
     }
 
-    public Optional<CaseFeedback> getFeedback(Long complaintId) {
+    public Optional<CaseFeedback> getFeedback(Long complaintId, User currentUser) {
+        getComplaintAndVerifyAccess(complaintId, currentUser, false);
         return caseFeedbackRepository.findByComplaintId(complaintId);
     }
 

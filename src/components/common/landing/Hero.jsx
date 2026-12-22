@@ -89,13 +89,13 @@ const Hero = () => {
 
           </div>
 
-          {/* Right Column: CM Vijay Civic Showcase Visual */}
+          {/* Right Column: Civic Legal Aid & Justice Showcase Visual */}
           <div className="lg:col-span-6 flex items-center justify-center lg:justify-end relative mt-6 lg:mt-0">
-            <div className="relative w-full max-w-[580px]">
+            <div className="relative w-full max-w-[580px] rounded-3xl overflow-hidden border border-[#163D32]/10 bg-[#FAF8F2] shadow-[0_18px_45px_-22px_rgba(22,61,50,0.22)]">
               <img
-                src="/assets/cm_vijay_hero@2x.png"
-                alt="Hon'ble Chief Minister Thalapathy Vijay - ARAM Civic Legal Aid & Justice"
-                className="w-full h-auto object-contain rounded-3xl transition-transform duration-300 hover:scale-[1.01]"
+                src="/assets/aram_legal_hero.jpg"
+                alt="ARAM Civic Legal Aid — Balanced Scales of Justice & Citizen Rights"
+                className="w-full h-auto object-contain transition-transform duration-300 hover:scale-[1.01]"
                 loading="eager"
               />
             </div>

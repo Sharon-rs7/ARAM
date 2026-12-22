@@ -44,6 +44,9 @@ public class VolunteerPerformanceController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private UserRepository userRepository;
+
     // --- VOLUNTEER ENDPOINTS ---
 
     @GetMapping("/api/volunteer/performance")
@@ -106,13 +109,15 @@ public class VolunteerPerformanceController {
 
     @GetMapping("/api/admin/volunteers/{id}/performance")
     public ResponseEntity<LegalGuidePerformanceProfile> getVolunteerPerformance(@PathVariable Long id) {
-        requireAdmin();
+        User admin = requireAdmin();
+        enforceVolunteerDistrictScope(admin, id);
         return ResponseEntity.ok(levelService.getOrCreatePerformanceProfile(id));
     }
 
     @GetMapping("/api/admin/volunteers/{id}/credit-history")
     public ResponseEntity<List<LegalGuideCreditTransaction>> getVolunteerCreditHistory(@PathVariable Long id) {
-        requireAdmin();
+        User admin = requireAdmin();
+        enforceVolunteerDistrictScope(admin, id);
         return ResponseEntity.ok(creditTransactionRepository.findAllByLegalGuideIdOrderByIdDesc(id));
     }
 
@@ -121,6 +126,7 @@ public class VolunteerPerformanceController {
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
         User admin = requireAdmin();
+        enforceVolunteerDistrictScope(admin, id);
         int points = ((Number) body.get("points")).intValue();
         String reason = (String) body.get("reason");
         String transactionType = (String) body.getOrDefault("transactionType", "ADMIN_MANUAL_AWARD");
@@ -138,6 +144,7 @@ public class VolunteerPerformanceController {
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
         User admin = requireAdmin();
+        enforceVolunteerDistrictScope(admin, id);
         int points = ((Number) body.get("points")).intValue();
         String reason = (String) body.get("reason");
         String transactionType = (String) body.getOrDefault("transactionType", "ADMIN_MANUAL_DEDUCT");
@@ -156,6 +163,7 @@ public class VolunteerPerformanceController {
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
         User admin = requireAdmin();
+        enforceVolunteerDistrictScope(admin, id);
         String reason = (String) body.get("reason");
         int targetLevel = ((Number) body.get("targetLevelNumber")).intValue();
 
@@ -172,6 +180,7 @@ public class VolunteerPerformanceController {
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
         User admin = requireAdmin();
+        enforceVolunteerDistrictScope(admin, id);
         int targetLevel = ((Number) body.get("targetLevelNumber")).intValue();
         String reason = (String) body.get("reason");
 
@@ -216,8 +225,19 @@ public class VolunteerPerformanceController {
 
     @GetMapping("/api/citizen/complaints/{complaintId}/assigned-guide-trust-summary")
     public ResponseEntity<Map<String, Object>> getGuideTrustSummary(@PathVariable Long complaintId) {
+        User currentUser = userService.currentUser();
         Complaint complaint = complaintRepository.findById(complaintId)
             .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+
+        boolean isOwner = complaint.getUser() != null && complaint.getUser().getId().equals(currentUser.getId());
+        boolean isGuide = complaint.getAssignedHelper() != null && complaint.getAssignedHelper().getId().equals(currentUser.getId());
+        boolean isDistrictAdmin = currentUser.getRole() == Role.ADMIN
+                && currentUser.getDistrict() != null
+                && currentUser.getDistrict().equalsIgnoreCase(complaint.getDistrict());
+        boolean isSuperAdmin = currentUser.getRole() == Role.SUPER_ADMIN;
+        if (!isOwner && !isGuide && !isDistrictAdmin && !isSuperAdmin) {
+            throw new ForbiddenException("Access denied to assigned guide summary for this complaint");
+        }
         
         User guide = complaint.getAssignedHelper();
         if (guide == null) {
@@ -244,17 +264,18 @@ public class VolunteerPerformanceController {
 
     @GetMapping("/api/admin/ml-training/export/volunteer-matching")
     public ResponseEntity<List<VolunteerMatchingTrainingSample>> exportVolunteerMatchingData() {
-        requireAdmin();
+        requireSuperAdmin();
         return ResponseEntity.ok(matchingTrainingSampleRepository.findAll());
     }
 
     @GetMapping("/api/admin/ml-training/export/complaints")
     public ResponseEntity<List<Map<String, Object>>> exportComplaintsData() {
-        requireAdmin();
+        requireSuperAdmin();
         List<Complaint> complaints = complaintRepository.findAll();
         List<Map<String, Object>> list = complaints.stream().map(c -> {
             Map<String, Object> map = new HashMap<>();
-            map.put("complaint_text", c.getDescription());
+            map.put("complaint_id", c.getId());
+            map.put("complaint_text", redactMlPii(c.getDescription()));
             map.put("category", c.getCategory() != null ? c.getCategory().name() : "OTHER");
             map.put("priority_label", c.getPriority() != null ? c.getPriority().name() : "MEDIUM");
             map.put("language_code", c.getLanguage() != null ? c.getLanguage() : "en");
@@ -265,11 +286,12 @@ public class VolunteerPerformanceController {
 
     @GetMapping("/api/admin/ml-training/export/authority")
     public ResponseEntity<List<Map<String, Object>>> exportAuthorityData() {
-        requireAdmin();
+        requireSuperAdmin();
         List<Complaint> complaints = complaintRepository.findAll();
         List<Map<String, Object>> list = complaints.stream().map(c -> {
             Map<String, Object> map = new HashMap<>();
-            map.put("complaint_text", c.getDescription());
+            map.put("complaint_id", c.getId());
+            map.put("complaint_text", redactMlPii(c.getDescription()));
             map.put("recommended_authority", c.getAuthority() != null ? c.getAuthority() : "Police");
             return map;
         }).collect(Collectors.toList());
@@ -278,11 +300,12 @@ public class VolunteerPerformanceController {
 
     @GetMapping("/api/admin/ml-training/export/documents")
     public ResponseEntity<List<Map<String, Object>>> exportDocumentsData() {
-        requireAdmin();
+        requireSuperAdmin();
         List<Complaint> complaints = complaintRepository.findAll();
         List<Map<String, Object>> list = complaints.stream().map(c -> {
             Map<String, Object> map = new HashMap<>();
-            map.put("complaint_text", c.getDescription());
+            map.put("complaint_id", c.getId());
+            map.put("complaint_text", redactMlPii(c.getDescription()));
             map.put("required_documents", "ID_Proof,Complaint_Copy");
             return map;
         }).collect(Collectors.toList());
@@ -303,5 +326,31 @@ public class VolunteerPerformanceController {
         User user = userService.currentUser();
         if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN) throw new ForbiddenException("Admin role required");
         return user;
+    }
+
+    private User requireSuperAdmin() {
+        User user = userService.currentUser();
+        if (user.getRole() != Role.SUPER_ADMIN) throw new ForbiddenException("Super Admin role required");
+        return user;
+    }
+
+    private void enforceVolunteerDistrictScope(User admin, Long volunteerId) {
+        if (admin.getRole() == Role.SUPER_ADMIN) {
+            return;
+        }
+        User volunteer = userRepository.findById(volunteerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Volunteer not found"));
+        if (admin.getDistrict() == null || volunteer.getDistrict() == null
+                || !admin.getDistrict().trim().equalsIgnoreCase(volunteer.getDistrict().trim())) {
+            throw new ForbiddenException("Access denied: volunteer belongs to another district");
+        }
+    }
+
+    private String redactMlPii(String text) {
+        if (text == null) return "";
+        String masked = text.replaceAll("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}", "[EMAIL]");
+        masked = masked.replaceAll("\\b[6-9]\\d{9}\\b", "[PHONE]");
+        masked = masked.replaceAll("\\b\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}\\b", "[AADHAAR]");
+        return masked;
     }
 }

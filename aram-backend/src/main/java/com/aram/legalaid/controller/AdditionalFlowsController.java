@@ -26,7 +26,7 @@ public class AdditionalFlowsController {
     // Document Requests
     @GetMapping("/api/documents/requests/complaint/{complaintId}")
     public ResponseEntity<List<CaseDocumentRequest>> getDocumentRequests(@PathVariable Long complaintId) {
-        return ResponseEntity.ok(additionalFlowsService.getDocumentRequests(complaintId));
+        return ResponseEntity.ok(additionalFlowsService.getDocumentRequests(complaintId, userService.currentUser()));
     }
 
     public record CreateDocReqPayload(Long complaintId, String documentName, String reason) {}
@@ -64,7 +64,7 @@ public class AdditionalFlowsController {
     // Call Appointments
     @GetMapping("/api/appointments/complaint/{complaintId}")
     public ResponseEntity<List<CaseAppointment>> getAppointments(@PathVariable Long complaintId) {
-        return ResponseEntity.ok(additionalFlowsService.getAppointments(complaintId));
+        return ResponseEntity.ok(additionalFlowsService.getAppointments(complaintId, userService.currentUser()));
     }
 
     public record CreateAppointmentPayload(Long complaintId, String mode, String preferredTime, String note) {}
@@ -102,7 +102,7 @@ public class AdditionalFlowsController {
 
     @GetMapping({"/api/feedback/{complaintId}", "/api/complaints/{complaintId}/feedback"})
     public ResponseEntity<CaseFeedback> getFeedback(@PathVariable Long complaintId) {
-        return additionalFlowsService.getFeedback(complaintId)
+        return additionalFlowsService.getFeedback(complaintId, userService.currentUser())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.noContent().build());
     }

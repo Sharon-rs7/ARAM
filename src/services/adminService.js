@@ -186,12 +186,10 @@ export const adminService = {
 
   getAiTelemetry: async () => {
     try {
-      const res = await fetch("/telemetry/stats");
-      if (res.ok) {
-        return await res.json();
-      }
+      const res = await api.get("/admin/superadmin/telemetry/stats");
+      return res.data;
     } catch (e) {
-      console.warn("Direct AI telemetry fetch error:", e);
+      console.warn("AI telemetry fetch error:", e);
     }
     return null;
   }

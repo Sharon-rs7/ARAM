@@ -38,10 +38,10 @@ def generate_rag_response(
         case_summary=case_summary
     )
 
-    # If the LLM successfully generated structured sections or an informed reply, it is NOT fail-closed
-    has_llm_guidance = bool(guided_data.get("sections") or (guided_data.get("reply") and len(guided_data.get("reply", "")) > 50))
-    is_fail_closed = not has_llm_guidance and (
+    # Strictly fail-closed whenever retrieval found no sufficient relevant statutory context
+    is_fail_closed = (
         retrieval_result.status == RAGResultStatus.NO_RELEVANT_SOURCE or
+        not retrieval_result.has_sufficient_context or
         not retrieval_result.top_k_chunks
     )
 
@@ -81,21 +81,21 @@ def generate_rag_response(
                 section=sec_num,
                 provision=s.get("title", s.get("relevance", "Statutory Provision")),
                 explanation=s.get("relevance", f"Statutory provision under {act_name}"),
-                sourceChunkId=matched_chunk_id or (retrieval_result.top_k_chunks[0].chunk_id if retrieval_result.top_k_chunks else None),
-                verified=True
+                sourceChunkId=matched_chunk_id,
+                verified=bool(matched_chunk_id)
             ))
 
     # Format punishment
     if is_fail_closed or not laws:
         punishment = PunishmentDetail(
             available=False,
-            details="No specific statutory penalty was verified from the available legal sources for this exact grievance.",
+            details="Punishment/penalty information was not found in the retrieved verified legal sources for this specific grievance.",
             sourceChunkId=None,
             verified=False
         )
     else:
         consequences = guided_data.get("possible_consequences", [])
-        punish_details = "Statutory remedies, damages, or restitution available under applicable law."
+        punish_details = "Punishment/penalty information was not found in the retrieved verified legal sources for this exact grievance."
         punish_available = False
         
         if consequences:
@@ -146,6 +146,7 @@ def generate_rag_response(
         "Identity proof"
     ])
 
+    provider_used = guided_data.get("provider", "rag_router")
     formatted_answer = guided_data.get("reply") or _build_formatted_answer(
         understanding=understanding,
         laws=laws,

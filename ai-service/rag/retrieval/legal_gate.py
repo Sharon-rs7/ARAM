@@ -151,8 +151,8 @@ class LegalRelevanceGate:
         user_intent: str = 'GENERAL_GRIEVANCE',
         query_text: str = ''
     ) -> Tuple[bool, str]:
-        title = str(chunk.get('title', chunk.get('act_name', '')))
-        jurisdiction = str(chunk.get('jurisdiction', ''))
+        title = str(chunk.get('title') or chunk.get('act_name') or '')
+        jurisdiction = str(chunk.get('jurisdiction') or '')
         
         chunk_state = get_chunk_state(jurisdiction, title)
         act_domain = get_act_domain(title)
@@ -165,7 +165,7 @@ class LegalRelevanceGate:
                 exempt_keywords = NOISE_ACT_EXEMPTION_KEYWORDS.get(noise, [])
                 has_explicit_intent = any(kw in q_lower for kw in exempt_keywords)
                 if not has_explicit_intent and category not in ['MARITIME_DISPUTE', 'SPORTS_DISPUTE', 'AGRICULTURE_DISPUTE']:
-                    return False, f"Rejected: Noise act '{noise}' is irrelevant to civic query"
+                    return False, f"Rejected: Domain mismatch — noise act '{noise}' is irrelevant to civic query"
 
         # 2. Check Jurisdiction Compatibility
         if not is_chunk_jurisdiction_compatible(chunk_state, user_state):

@@ -3,10 +3,14 @@ package com.aram.legalaid.security;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -14,39 +18,39 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class RateLimitingFilter implements Filter {
 
     private final ConcurrentHashMap<String, RateLimitInfo> ipRequestCounts = new ConcurrentHashMap<>();
-    
-    // Limits: Max 10 requests per 1 minute per IP
-    private static final int MAX_REQUESTS = 500;
-    private static final long TIME_WINDOW_MS = 60000; 
+
+    @Autowired(required = false)
+    private StringRedisTemplate redisTemplate;
+
+    @Value("${spring.redis.enabled:false}")
+    private boolean redisEnabled;
+
+    // Limits: Max 20 requests per 1 minute per IP on sensitive public endpoints
+    private static final int MAX_REQUESTS = 20;
+    private static final long TIME_WINDOW_MS = 60000;
 
     @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) 
+    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        
+
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         HttpServletResponse httpResponse = (HttpServletResponse) response;
         String path = httpRequest.getRequestURI();
 
-        // Apply rate limit strictly to authentication endpoints
-        if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/register") || path.startsWith("/api/auth/otp-verification")) {
+        // Apply rate limit strictly to authentication, OTP, password reset, and public contact endpoints
+        if (path.startsWith("/api/auth/login")
+                || path.startsWith("/api/auth/register")
+                || path.startsWith("/api/auth/google")
+                || path.startsWith("/api/auth/forgot-password")
+                || path.startsWith("/api/auth/verify-reset-otp")
+                || path.startsWith("/api/auth/verify-otp")
+                || path.startsWith("/api/auth/reset-password")
+                || path.startsWith("/api/auth/otp-verification")
+                || path.startsWith("/api/support/contact")) {
             String ip = getClientIP(httpRequest);
-            long now = System.currentTimeMillis();
+            long currentCount = incrementCounter(ip);
 
-            // Periodic cleanup of expired entries if map grows
-            if (ipRequestCounts.size() > 5000) {
-                ipRequestCounts.entrySet().removeIf(entry -> now - entry.getValue().windowStartTime > TIME_WINDOW_MS);
-            }
-
-            RateLimitInfo info = ipRequestCounts.compute(ip, (k, v) -> {
-                if (v == null || now - v.windowStartTime > TIME_WINDOW_MS) {
-                    return new RateLimitInfo(now, new AtomicInteger(1));
-                } else {
-                    v.count.incrementAndGet();
-                    return v;
-                }
-            });
-
-            if (info.count.get() > MAX_REQUESTS) {
+            if (currentCount > MAX_REQUESTS) {
                 httpResponse.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
                 httpResponse.setContentType("application/json");
                 httpResponse.getWriter().write("{\"error\": \"Too many login/registration attempts. Please try again after a minute.\"}");
@@ -57,12 +61,44 @@ public class RateLimitingFilter implements Filter {
         chain.doFilter(request, response);
     }
 
+    private long incrementCounter(String ip) {
+        if (redisEnabled && redisTemplate != null) {
+            try {
+                String key = "rl:auth:" + ip;
+                Long count = redisTemplate.opsForValue().increment(key);
+                if (count != null && count == 1L) {
+                    redisTemplate.expire(key, Duration.ofMillis(TIME_WINDOW_MS));
+                }
+                if (count != null) {
+                    return count;
+                }
+            } catch (Exception ignored) {
+                // Graceful fallback to local counter if Redis is unreachable
+            }
+        }
+
+        long now = System.currentTimeMillis();
+        if (ipRequestCounts.size() > 5000) {
+            ipRequestCounts.entrySet().removeIf(entry -> now - entry.getValue().windowStartTime > TIME_WINDOW_MS);
+        }
+
+        RateLimitInfo info = ipRequestCounts.compute(ip, (k, v) -> {
+            if (v == null || now - v.windowStartTime > TIME_WINDOW_MS) {
+                return new RateLimitInfo(now, new AtomicInteger(1));
+            } else {
+                v.count.incrementAndGet();
+                return v;
+            }
+        });
+        return info.count.get();
+    }
+
     private String getClientIP(HttpServletRequest request) {
         String xfHeader = request.getHeader("X-Forwarded-For");
-        if (xfHeader == null) {
+        if (xfHeader == null || xfHeader.isBlank()) {
             return request.getRemoteAddr();
         }
-        return xfHeader.split(",")[0];
+        return xfHeader.split(",")[0].trim();
     }
 
     private static class RateLimitInfo {

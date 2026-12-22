@@ -28,8 +28,42 @@ export const userService = {
     return res.data;
   },
 
-  changePassword: async (payload) => {
-    const res = await api.post("/users/me/change-password", payload);
+  changePassword: async (oldPasswordOrPayload, newPassword) => {
+    const payload =
+      typeof oldPasswordOrPayload === "object" && oldPasswordOrPayload !== null
+        ? oldPasswordOrPayload
+        : { oldPassword: oldPasswordOrPayload, newPassword };
+    const res = await api.put("/users/me/password", payload);
+    return res.data;
+  },
+
+  getDevices: async () => {
+    const res = await api.get("/users/me/devices");
+    return res.data;
+  },
+
+  enable2fa: async () => {
+    const res = await api.post("/users/me/2fa/enable");
+    return res.data;
+  },
+
+  disable2fa: async () => {
+    const res = await api.post("/users/me/2fa/disable");
+    return res.data;
+  },
+
+  logoutAllDevices: async () => {
+    const res = await api.post("/users/me/logout-all");
+    return res.data;
+  },
+
+  downloadDataReport: async () => {
+    const res = await api.get("/users/me/data-report", { responseType: "blob" });
+    return res.data;
+  },
+
+  deleteAccountRequest: async (payload) => {
+    const res = await api.post("/users/me/delete-request", payload);
     return res.data;
   }
 };

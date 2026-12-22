@@ -172,10 +172,12 @@ class LegalRetriever:
                 rejected_debug.append((idx, raw_c.get("title", ""), best_reason))
 
         # 4. Fact-Aware Reranking
+        dense_available = embedding_service.is_model_loaded() and bool(np.any(embeddings))
         reranked_results = legal_reranker.rerank_candidates(
             candidates=gated_candidates,
             category=category,
-            user_state=resolved_state
+            user_state=resolved_state,
+            dense_available=dense_available
         )
 
         # 5. Score Threshold Filtering

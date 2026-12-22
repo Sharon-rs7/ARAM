@@ -3,7 +3,12 @@ import { complaintService } from '@/services/complaintService';
 
 vi.mock('../services/api', () => ({
   default: {
-    post: vi.fn(() => Promise.resolve({ data: { id: 'cmp-101', status: 'PENDING', title: 'Unpaid Wages' } })),
+    post: vi.fn((url) => {
+      if (url === '/complaints/check-similarity') {
+        return Promise.resolve({ data: { similarityScore: 0.0, similarComplaintFound: false } });
+      }
+      return Promise.resolve({ data: { id: 'cmp-101', status: 'PENDING', title: 'Unpaid Wages' } });
+    }),
     get: vi.fn(() => Promise.resolve({ data: [] }))
   },
   USE_MOCKS: true
