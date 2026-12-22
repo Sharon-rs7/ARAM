@@ -13,7 +13,14 @@ export const speechService = {
     if (preferredOutputLanguage) {
       formData.append("preferredOutputLanguage", preferredOutputLanguage);
     }
-    const res = await api.post("/speech/transcribe", formData, {
+    const hasAuthToken = Boolean(
+      localStorage.getItem("accessToken") ||
+      sessionStorage.getItem("accessToken") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("token")
+    );
+    const endpoint = hasAuthToken ? "/speech/transcribe" : "/public/speech/transcribe";
+    const res = await api.post(endpoint, formData, {
       headers: {
         "Content-Type": "multipart/form-data",
       },

@@ -25,6 +25,27 @@ def normalize_text(text: str, resolved_lang: str = None) -> dict:
     # 2. Remove repeated letters (preserve digits so amounts/years like 10000 or 2000 are never collapsed)
     normalized = re.sub(r"([a-zA-Z])\1{2,}", r"\1", normalized)
 
+    # 2b. Spoken ASR homophones & colloquial grievance phrases (safe across languages)
+    spoken_fixes = {
+        r"\bcelery\b": "salary",
+        r"\bsalry\b": "salary",
+        r"\bsalery\b": "salary",
+        r"\bsambalam\b": "salary",
+        r"\bpanam\b": "money",
+        r"\bkaasu\b": "money",
+        r"\bkudukala\b": "not paying",
+        r"\btharala\b": "not paying",
+        r"\bveedu\b": "house",
+        r"\bvaadagai\b": "rent",
+        r"\bkaali\b": "vacate",
+        r"\bsolranga\b": "telling",
+        r"\bpananum\b": "procedure",
+        r"\botp scam\b": "cyber fraud",
+        r"\bupi scam\b": "cyber fraud",
+    }
+    for pattern, repl in spoken_fixes.items():
+        normalized = re.sub(pattern, repl, normalized)
+
     # 3. Handle common transliteration and translation variants for Tamil/Tanglish/mixed
     if detected_lang in ["ta", "ta-en"]:
         replacements = {

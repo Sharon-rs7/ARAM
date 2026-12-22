@@ -9,6 +9,7 @@ import {
 import { chatbotService } from "@/services/chatbotService";
 import { complaintService } from "@/services/complaintService";
 import { speechService } from "@/services/speechService";
+import { voiceService } from "@/services/voiceService";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage, availableLanguages } from "@/context/LanguageContext";
 import { useNotifications } from "@/context/NotificationContext";
@@ -114,6 +115,8 @@ const Chatbot = () => {
   const mediaRecorderRef = useRef(null);
   const audioStreamRef = useRef(null);
   const recognitionRef = useRef(null);
+  const browserCapturedRef = useRef("");
+  const [voiceMeta, setVoiceMeta] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   
   // Real citizen cases for context-aware quick actions
@@ -372,7 +375,17 @@ const Chatbot = () => {
       return;
     }
 
-    let browserCaptured = "";
+    // Stop any active TTS playback so the mic does not record the assistant's own voice
+    try { voiceService.stop(); } catch (e) {}
+
+    browserCapturedRef.current = "";
+    setVoiceMeta(null);
+
+    const speechLang = language?.startsWith("ta")
+      ? "ta-IN"
+      : language?.startsWith("hi")
+      ? "hi-IN"
+      : "en-IN";
 
     // 1. Browser Native SpeechRecognition for zero-latency recognition
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -381,7 +394,7 @@ const Chatbot = () => {
         const recognition = new SpeechRec();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.lang = "ta-IN"; // Catches Tamil, Tanglish, and Indian English
+        recognition.lang = speechLang;
 
         recognition.onresult = (event) => {
           let full = "";
@@ -392,13 +405,18 @@ const Chatbot = () => {
           }
           const clean = full.replace(/[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]+/g, '').trim();
           if (clean) {
-            browserCaptured = clean;
+            browserCapturedRef.current = clean;
             setInputQuery(clean);
           }
         };
 
         recognition.onerror = (e) => {
           console.warn("Chatbot Web Speech notice:", e.error);
+          if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+            toast.error("Microphone permission denied. Please allow microphone access in your browser.");
+          } else if (e.error === "no-speech") {
+            toast.info("No speech detected yet — please speak clearly near your microphone.");
+          }
         };
 
         recognitionRef.current = recognition;
@@ -411,7 +429,7 @@ const Chatbot = () => {
     // 2. MediaRecorder for server-side AI model audio transcription
     if (!navigator?.mediaDevices?.getUserMedia) {
       if (!window.isSecureContext) {
-        toast.error("Microphone requires HTTPS on mobile! Please open the secure HTTPS link.", {
+        toast.error("Microphone requires HTTPS or localhost! Please open the secure HTTPS link.", {
           duration: 8000
         });
         return;
@@ -420,6 +438,7 @@ const Chatbot = () => {
         toast.error("Microphone access is not supported or was blocked on this device.");
         return;
       }
+      setIsRecording(true);
       return;
     }
 
@@ -450,9 +469,14 @@ const Chatbot = () => {
           audioStreamRef.current = null;
         }
 
+        const capturedFallback = browserCapturedRef.current;
+
         if (chunks.length === 0) {
-          if (browserCaptured) {
-            handleSend(browserCaptured);
+          if (capturedFallback) {
+            setInputQuery(capturedFallback);
+            setVoiceMeta({ detectedLanguage: speechLang === "ta-IN" ? "Tamil" : speechLang === "hi-IN" ? "Hindi" : "English" });
+            toast.info("Please verify your spoken text below before pressing Send.");
+            if (inputRef.current) inputRef.current.focus();
           } else {
             toast.info("No speech detected. Please speak clearly.");
           }
@@ -460,18 +484,19 @@ const Chatbot = () => {
         }
 
         const audioBlob = new Blob(chunks, { type: mimeType || "audio/webm" });
-        const toastId = toast.loading("Processing voice with ARAM AI...");
+        const toastId = toast.loading("Transcribing voice with ARAM AI...");
         try {
-          const res = await speechService.transcribeAudio(audioBlob, "auto");
+          const res = await speechService.transcribeAudio(audioBlob, speechLang);
           toast.dismiss(toastId);
           const rawText = (res?.transcript || res?.text || "").trim();
           const transcribedText = rawText.replace(/[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]+/g, '').trim();
-          const finalText = transcribedText && transcribedText !== "No audible speech detected." ? transcribedText : browserCaptured;
+          const finalText = transcribedText && transcribedText !== "No audible speech detected." ? transcribedText : browserCapturedRef.current;
           
           if (finalText) {
             setInputQuery(finalText);
             const detected = res?.detectedLanguage || (/[\u0B80-\u0BFF]/.test(finalText) ? "Tamil" : /[\u0900-\u097F]/.test(finalText) ? "Hindi" : "English");
-            toast.success(`Speech transcribed (${detected})! You can edit the text or press Send.`);
+            setVoiceMeta({ detectedLanguage: detected, confidence: res?.confidence });
+            toast.success(`Speech transcribed (${detected})! Review or edit below, then press Send.`);
             if (inputRef.current) {
               inputRef.current.focus();
             }
@@ -481,9 +506,10 @@ const Chatbot = () => {
         } catch (err) {
           toast.dismiss(toastId);
           console.error("Voice transcription fallback notice:", err);
-          if (browserCaptured) {
-            setInputQuery(browserCaptured);
-            toast.success("Speech captured via browser! You can edit the text before sending.");
+          if (browserCapturedRef.current) {
+            setInputQuery(browserCapturedRef.current);
+            setVoiceMeta({ detectedLanguage: speechLang === "ta-IN" ? "Tamil" : speechLang === "hi-IN" ? "Hindi" : "English" });
+            toast.success("Speech captured via browser! Review or edit below, then press Send.");
             if (inputRef.current) inputRef.current.focus();
           } else {
             toast.error("Voice transcription failed. Please try again or type manually.");
@@ -494,11 +520,17 @@ const Chatbot = () => {
       // 250ms timeslice ensures steady audio chunking
       recorder.start(250);
       setIsRecording(true);
-      toast.info("Listening... Speak in Tamil, English, Hindi, Tanglish, or Hinglish.");
+      toast.info("Listening... Speak your grievance clearly, then tap Mic again to verify.");
     } catch (err) {
       console.error("Microphone access error:", err);
-      if (browserCaptured) {
+      if (browserCapturedRef.current) {
         setIsRecording(true);
+      } else if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
+        toast.error("Microphone permission was denied. Please allow microphone access in your browser.");
+        setIsRecording(false);
+      } else if (err?.name === "NotFoundError" || err?.name === "DevicesNotFoundError") {
+        toast.error("No microphone detected on this device. Please connect one or type your grievance.");
+        setIsRecording(false);
       } else {
         toast.error("Microphone access unavailable. Please check microphone permissions.");
         setIsRecording(false);
@@ -808,6 +840,22 @@ const Chatbot = () => {
             </div>
           </div>
 
+          {/* Voice Transcript Verification Banner */}
+          {voiceMeta && inputQuery.trim() && (
+            <div className="mb-2 px-3 py-2 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-between gap-2 text-[11px] text-[#0F2744]">
+              <span className="font-medium">
+                <strong>Voice Captured ({voiceMeta.detectedLanguage})</strong> — Please verify or edit your spoken grievance below before sending.
+              </span>
+              <button
+                type="button"
+                onClick={() => { setVoiceMeta(null); setInputQuery(""); }}
+                className="text-slate-600 hover:text-rose-700 font-semibold cursor-pointer shrink-0"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
           {/* Input Controls */}
           <div className="flex items-center gap-2">
             <button
@@ -834,7 +882,7 @@ const Chatbot = () => {
             />
 
             <button
-              onClick={() => handleSend()}
+              onClick={() => { setVoiceMeta(null); handleSend(); }}
               disabled={!inputQuery.trim() || loading}
               className="px-5 py-2.5 rounded-2xl bg-[#163D32] hover:bg-[#1F5948] disabled:opacity-50 text-white font-bold text-xs shadow-xs transition cursor-pointer flex items-center justify-center shrink-0 min-h-[40px]"
             >
