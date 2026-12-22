@@ -132,31 +132,31 @@ export default function AuditLogs() {
               </div>
             ) : (
               <>
-                <table className="w-full text-left border-collapse">
+                <table className="w-full min-w-[760px] text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-100 text-slate-500 text-sm font-semibold">
-                      <th className="pb-4">Log ID</th>
-                      <th className="pb-4">Actor</th>
-                      <th className="pb-4">Action</th>
-                      <th className="pb-4">Target Details</th>
-                      <th className="pb-4">Timestamp</th>
-                      <th className="pb-4">Status</th>
+                    <tr className="border-b border-slate-100 text-slate-500 text-xs font-semibold uppercase tracking-wider">
+                      <th className="py-3 px-3">Log ID</th>
+                      <th className="py-3 px-3">Actor</th>
+                      <th className="py-3 px-3">Action</th>
+                      <th className="py-3 px-3">Target Details</th>
+                      <th className="py-3 px-3">Timestamp</th>
+                      <th className="py-3 px-3">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
                     {logs.length > 0 ? (
                       logs.map((log) => (
                         <tr key={log.id} className="hover:bg-slate-50 transition">
-                          <td className="py-4 font-mono font-semibold">LOG{log.id}</td>
-                          <td className="py-4 font-medium text-slate-800">{log.performedBy}</td>
-                          <td className="py-4">{log.action}</td>
-                          <td className="py-4 text-slate-500">{log.details}</td>
-                          <td className="py-4 whitespace-nowrap">
+                          <td className="py-3.5 px-3 font-mono font-semibold whitespace-nowrap">LOG{log.id}</td>
+                          <td className="py-3.5 px-3 font-medium text-slate-800 whitespace-nowrap">{log.performedBy}</td>
+                          <td className="py-3.5 px-3 whitespace-nowrap">{log.action}</td>
+                          <td className="py-3.5 px-3 text-slate-500 max-w-[300px] break-words">{log.details}</td>
+                          <td className="py-3.5 px-3 whitespace-nowrap">
                             <span className="flex items-center gap-1.5 text-xs text-slate-500">
                               <Calendar size={13} /> {log.timestamp ? log.timestamp.replace('T', ' ').substring(0, 19) : ""}
                             </span>
                           </td>
-                          <td className="py-4">
+                          <td className="py-3.5 px-3 whitespace-nowrap">
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                               log.status === "FAILED" ? "bg-red-50 text-red-700 border-red-150" : "bg-green-50 text-green-700 border-green-150"
                             }`}>

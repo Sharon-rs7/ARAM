@@ -111,11 +111,15 @@ export default function RegionalComplaintDetails() {
       ? aiResult.detectedIssues
       : [complaint.categoryLabel || complaint.category || "General Civil Grievance", "Statutory Redressal"];
 
-  const requiredDocs = (aiResult.requiredDocuments && aiResult.requiredDocuments.length > 0)
-    ? aiResult.requiredDocuments
-    : (caseSummary.evidenceNeeded && caseSummary.evidenceNeeded.length > 0)
-    ? caseSummary.evidenceNeeded
-    : ["Aadhaar / Photo ID", "Incident Written Statement / Proof", "Property / Dispute Documents"];
+  const requiredDocs = Array.from(
+    new Set(
+      (aiResult.requiredDocuments && aiResult.requiredDocuments.length > 0)
+        ? aiResult.requiredDocuments
+        : (caseSummary.evidenceNeeded && caseSummary.evidenceNeeded.length > 0)
+        ? caseSummary.evidenceNeeded
+        : ["Aadhaar / Photo ID", "Incident Written Statement / Proof", "Property / Dispute Documents"]
+    )
+  );
 
   const actionPlan =
     caseSummary.actionPlan ||
