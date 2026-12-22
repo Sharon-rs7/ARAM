@@ -55,6 +55,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    pool: 'threads',
     setupFiles: './src/__tests__/setup.js',
     coverage: {
       provider: 'v8',
