@@ -42,7 +42,7 @@ EMERGENCY_RULES: List[Tuple[re.Pattern, str, str]] = [
         _boundary_pattern([
             # English immediate physical danger
             "someone is killing", "trying to kill", "going to kill me", "threatened to kill",
-            "threaten to kill", "murder", "attacking me", "with a knife", "with a gun",
+            "threaten to kill", "threatening to kill", "murder", "attacking me", "with a knife", "with a gun",
             "locked me in", "bleeding", "help me now", "urgent police", "life in danger",
             "in danger right now", "kidnap", "kidnapping",
             # Tamil
@@ -90,7 +90,7 @@ EMERGENCY_RULES: List[Tuple[re.Pattern, str, str]] = [
     ),
     (
         _boundary_pattern([
-            "money stolen online", "bank account hacked", "upi fraud", "otp scam",
+            "money stolen online", "bank account hacked", "account was hacked", "upi account was hacked", "upi fraud", "otp scam",
             "scammed right now", "money debited", "unauthorized transaction",
             "digital arrest", "sextortion", "cyber fraud emergency",
             "பணம் திருடப்பட்டது", "கணக்கு ஹேக்",
