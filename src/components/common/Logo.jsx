@@ -62,7 +62,7 @@ const Logo = ({
 
         <span
           className={`font-extrabold uppercase tracking-widest leading-none mt-1 ${s.sub} ${
-            light ? "text-[#DCEBDD]/80" : "text-[#5A6E65]"
+            light ? "text-[#DCEBDD]/80" : "text-[#5A6E65] dark:text-[#B8C9C1]"
           }`}
         >
           LEGAL AID & JUSTICE

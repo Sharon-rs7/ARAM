@@ -194,21 +194,21 @@ const Dashboard = () => {
         </div>
 
         {/* Civic Legal Aid Eligibility Strip */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-[#FAF8F2] to-emerald-50 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-[#FAF8F2] to-emerald-50 dark:from-[#1A382D] dark:via-[#182C25] dark:to-[#1A382D] border border-emerald-200/80 dark:border-[#2C5A48] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#163D32] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-[#163D32] dark:bg-[#1F5948] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Scale size={20} className="text-amber-300" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xs sm:text-sm font-black text-[#163D32]">
+                <h3 className="text-xs sm:text-sm font-black text-[#163D32] dark:text-[#F5F7F6]">
                   {t("civicFeatures.sec12Title", "NALSA Section 12 Legal Aid Eligibility")}
                 </h3>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-[#214D3C] text-emerald-800 dark:text-[#A7F3D0] px-2 py-0.5 rounded-full border border-emerald-200 dark:border-[#2C5A48]">
                   Govt. Funded
                 </span>
               </div>
-              <p className="text-[11px] text-[#65736D] mt-0.5">
+              <p className="text-[11px] text-[#65736D] dark:text-[#C2D3CC] mt-0.5">
                 Check if you qualify for 100% free legal defense counsel & DLSA court advocate.
               </p>
             </div>
@@ -217,7 +217,7 @@ const Dashboard = () => {
           <button
             type="button"
             onClick={() => setShowSec12Modal(true)}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[#163D32] hover:bg-[#1F5948] text-white text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 shrink-0"
+            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[#163D32] hover:bg-[#1F5948] dark:bg-[#1F8A64] dark:hover:bg-[#27A176] text-white text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 shrink-0"
           >
             <span>{t("civicFeatures.btnCheckSec12", "Check Free Legal Aid Eligibility")}</span>
             <ArrowRight size={14} />
