@@ -1,11 +1,12 @@
 import os
+import re
 import joblib
 import numpy as np
 from typing import List, Tuple, Dict, Any, Optional, Set
 
 from rag.config import rag_config
 from rag.schemas.rag_response import LegalChunkProvenance, RAGRetrievalResult, RAGResultStatus
-from rag.retrieval.bm25_indexer import bm25_indexer
+from rag.retrieval.bm25_indexer import bm25_indexer, extract_substantive_tokens
 from rag.retrieval.jurisdiction_filter import detect_jurisdiction_from_text, get_chunk_state
 from rag.retrieval.legal_gate import legal_gate
 from rag.retrieval.reranker import legal_reranker
@@ -105,45 +106,99 @@ class LegalRetriever:
         embeddings = self.index["embeddings"]
 
         # 2. Multi-Representation Hybrid Search with Reciprocal Rank Fusion (RRF)
-        query_variants = [
-            analysis["originalQuery"],
-            analysis["normalizedQuery"],
-            analysis["legalConceptQuery"],
-            analysis["keywordQuery"],
-            analysis["jurisdictionAwareQuery"]
-        ]
-        # Deduplicate non-empty queries
-        unique_queries = list(dict.fromkeys([q for q in query_variants if q and len(q.strip()) > 1]))
+        core_queries = list(dict.fromkeys([
+            q for q in [
+                analysis["originalQuery"],
+                analysis["normalizedQuery"],
+                analysis["legalConceptQuery"],
+            ] if q and len(q.strip()) > 1
+        ]))
+        query_variants = list(dict.fromkeys(
+            core_queries + [
+                q for q in [
+                    analysis["keywordQuery"],
+                    analysis["jurisdictionAwareQuery"]
+                ] if q and len(q.strip()) > 1
+            ]
+        ))
 
         rrf_scores: Dict[int, float] = {}
         dense_scores_map: Dict[int, float] = {}
         bm25_scores_map: Dict[int, float] = {}
+        core_bm25_scores_map: Dict[int, float] = {}
         rrf_k = 60.0
+        dense_available = embedding_service.is_model_loaded() and bool(np.any(embeddings))
 
-        for q_text in unique_queries:
+        for q_text in query_variants:
+            is_core_query = q_text in core_queries
             # A. Dense Embedding Search
-            q_emb = embedding_service.encode([q_text])
-            if q_emb.shape[0] > 0:
-                sims = np.dot(embeddings, q_emb[0])
-                top_dense_indices = np.argsort(sims)[::-1][:40]
-                for rank, idx in enumerate(top_dense_indices):
-                    sim_val = float(sims[idx])
-                    dense_scores_map[idx] = max(dense_scores_map.get(idx, 0.0), sim_val)
-                    rrf_scores[idx] = rrf_scores.get(idx, 0.0) + (1.0 / (rrf_k + rank + 1))
+            if dense_available:
+                q_emb = embedding_service.encode([q_text])
+                if q_emb.shape[0] > 0:
+                    sims = np.dot(embeddings, q_emb[0])
+                    top_dense_indices = np.argsort(sims)[::-1][:40]
+                    for rank, idx in enumerate(top_dense_indices):
+                        sim_val = float(sims[idx])
+                        dense_scores_map[idx] = max(dense_scores_map.get(idx, 0.0), sim_val)
+                        rrf_scores[idx] = rrf_scores.get(idx, 0.0) + (1.0 / (rrf_k + rank + 1))
 
             # B. BM25 Search
             bm25_res = bm25_indexer.search(q_text, top_k=40)
             for rank, (idx, bm_val) in enumerate(bm25_res):
                 bm25_scores_map[idx] = max(bm25_scores_map.get(idx, 0.0), bm_val)
+                if is_core_query:
+                    core_bm25_scores_map[idx] = max(core_bm25_scores_map.get(idx, 0.0), bm_val)
                 rrf_scores[idx] = rrf_scores.get(idx, 0.0) + (1.0 / (rrf_k + rank + 1))
+
+        # 2.5 Named-Act Grounding Guard: reject queries referencing specific unknown/fictional Acts
+        named_act_tokens = self._extract_named_act_tokens(query)
+        if named_act_tokens:
+            # Verify at least one chunk in the corpus matches all/most distinctive tokens of the named Act
+            named_act_supported = False
+            for idx in rrf_scores.keys():
+                matched_n, cov_n = bm25_indexer.get_term_coverage(named_act_tokens, idx)
+                if matched_n >= max(1, len(named_act_tokens) - 1) and cov_n >= 0.5:
+                    named_act_supported = True
+                    break
+            if not named_act_supported:
+                return RAGRetrievalResult(
+                    query=query,
+                    detected_language=det_lang,
+                    retrieval_query=analysis["jurisdictionAwareQuery"],
+                    top_k_chunks=[],
+                    scores=[],
+                    highest_score=0.0,
+                    grounded_context="",
+                    has_sufficient_context=False,
+                    status=RAGResultStatus.NO_RELEVANT_SOURCE,
+                    diagnostics={
+                        "originalQuery": analysis["originalQuery"],
+                        "reason": "Named Act not found in local legal corpus",
+                        "namedActTokens": named_act_tokens,
+                        "status": RAGResultStatus.NO_RELEVANT_SOURCE.value
+                    }
+                )
 
         # 3. Multi-Domain Legal Gating & Candidate Evaluation
         all_candidate_indices = sorted(rrf_scores.keys(), key=lambda i: rrf_scores[i], reverse=True)[:80]
         gated_candidates = []
         rejected_debug = []
 
+        # Build substantive tokens for lexical coverage gating when dense embeddings are unavailable
+        orig_substantive = extract_substantive_tokens(query)
+        concept_substantive = extract_substantive_tokens(analysis["legalConceptQuery"]) if analysis.get("concepts") else []
+        coverage_tokens = concept_substantive if concept_substantive else orig_substantive
+
         for idx in all_candidate_indices:
             raw_c = chunks[idx]
+            d_s = dense_scores_map.get(idx, 0.0)
+            b_s = core_bm25_scores_map.get(idx, 0.0) if not dense_available else bm25_scores_map.get(idx, 0.0)
+
+            # In lexical-only mode, reject chunks with zero match against actual query/concept tokens
+            if not dense_available and b_s <= 0.0:
+                rejected_debug.append((idx, raw_c.get("title", ""), "Rejected: zero core lexical match"))
+                continue
+
             passed_gate = False
             best_reason = "Rejected across all domains"
 
@@ -163,16 +218,12 @@ class LegalRetriever:
                 else:
                     best_reason = reason
 
-            d_s = dense_scores_map.get(idx, 0.0)
-            b_s = bm25_scores_map.get(idx, 0.0)
-
             if passed_gate:
                 gated_candidates.append((idx, raw_c, d_s, b_s))
             else:
                 rejected_debug.append((idx, raw_c.get("title", ""), best_reason))
 
         # 4. Fact-Aware Reranking
-        dense_available = embedding_service.is_model_loaded() and bool(np.any(embeddings))
         reranked_results = legal_reranker.rerank_candidates(
             candidates=gated_candidates,
             category=category,
@@ -180,8 +231,18 @@ class LegalRetriever:
             dense_available=dense_available
         )
 
+        # 4.5 Lexical Coverage Guard (prevents single generic word match from citing irrelevant chunks)
+        if not dense_available and reranked_results and coverage_tokens and not analysis.get("concepts"):
+            top_chunk = reranked_results[0][0]
+            top_idx = next((idx for idx, c, _, _ in gated_candidates if c is top_chunk), -1)
+            matched_cnt, cov_ratio = bm25_indexer.get_term_coverage(coverage_tokens, top_idx)
+            if len(coverage_tokens) >= 3 and cov_ratio < 0.34:
+                reranked_results = []
+            elif matched_cnt == 0:
+                reranked_results = []
+
         # 5. Score Threshold Filtering
-        valid_reranked = [r for r in reranked_results if r[1] >= max(0.40, thresh - 0.15)]
+        valid_reranked = [r for r in reranked_results if r[1] >= max(0.35, thresh - 0.10)]
 
         matched_chunks: List[LegalChunkProvenance] = []
         matched_scores: List[float] = []
@@ -250,6 +311,30 @@ class LegalRetriever:
             status=status,
             diagnostics=diagnostics_data
         )
+
+    @staticmethod
+    def _extract_named_act_tokens(query: str) -> List[str]:
+        """
+        Extracts distinctive name/year tokens when a query cites a specific named Act
+        (e.g., 'Mars Spaceship Act 2099') so unknown or fictional Acts fail closed.
+        """
+        if not query:
+            return []
+        ignored = {
+            "the", "this", "that", "under", "what", "which", "with", "from", "into",
+            "indian", "india", "tamil", "nadu", "state", "central", "fictional",
+            "hypothetical", "imaginary", "fake", "new", "old", "amended", "act",
+            "acts", "section", "penalty", "rule", "rules"
+        }
+        matches = re.findall(r"\b((?:[A-Z][A-Za-z0-9\-]+\s+){1,4})Act(?:\s+(\d{4}))?\b", query)
+        tokens: List[str] = []
+        for name_part, year in matches:
+            for w in re.findall(r"[A-Za-z0-9\-]{2,}", name_part.lower()):
+                if w not in ignored and w not in tokens:
+                    tokens.append(w)
+            if year and year not in tokens:
+                tokens.append(year)
+        return tokens
 
     def diagnose_retrieval(
         self,

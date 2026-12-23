@@ -253,6 +253,8 @@ function App() {
             <Route path="/volunteer" element={<Navigate to="/guide/dashboard" replace />} />
             <Route path="/guide" element={<Navigate to="/guide/dashboard" replace />} />
             <Route path="/superadmin" element={<Navigate to="/superadmin/dashboard" replace />} />
+            <Route path="/super-admin" element={<Navigate to="/superadmin/dashboard" replace />} />
+            <Route path="/super-admin/dashboard" element={<Navigate to="/superadmin/dashboard" replace />} />
 
             {/* 404 Catch All */}
             <Route path="*" element={<NotFound />} />

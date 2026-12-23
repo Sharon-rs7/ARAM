@@ -762,6 +762,31 @@ def ask_chatbot_engine(
             "sessionId": session_key,
         }
 
+    # 0.5 Authorized Case-Scoped Context (RBAC already enforced by caller in app/main.py)
+    if case_context and case_context.strip():
+        resolved_ctx_lang = detect_language_smart(raw_message, current_session_lang=existing_state.get("language"), requested_lang=language)
+        if resolved_ctx_lang.startswith("ta"):
+            ctx_reply = f"📋 **வழக்கு விவரம் (சரிபார்க்கப்பட்டது):**\n\n{case_context.strip()}"
+        elif resolved_ctx_lang.startswith("hi"):
+            ctx_reply = f"📋 **शिकायत विवरण (सत्यापित):**\n\n{case_context.strip()}"
+        else:
+            ctx_reply = f"📋 **Case Record Summary (Authorized Access):**\n\n{case_context.strip()}"
+        return {
+            "responseType": "CASE_CONTEXT_RESPONSE",
+            "language": resolved_ctx_lang,
+            "category": "CASE_STATUS",
+            "understanding": ctx_reply,
+            "reply": ctx_reply,
+            "answer": ctx_reply,
+            "complaintId": complaint_id,
+            "is_conversational": True,
+            "is_greeting": False,
+            "grounded": True,
+            "humanReviewRequired": False,
+            "disclaimer": DISCLAIMER,
+            "sessionId": session_key,
+        }
+
     # Classify intent first
     intent_type, intent_meta = classify_intent(raw_message)
 

@@ -355,9 +355,18 @@
 
 .dark .text-\[\#4B5B55\],
 [data-theme="dark"] .text-\[\#4B5B55\],
+.dark .text-\[\#4A5D54\],
+[data-theme="dark"] .text-\[\#4A5D54\],
 .dark .text-\[\#65736D\],
 [data-theme="dark"] .text-\[\#65736D\] {
-  color: #A2B5AD !important;
+  color: #C2D3CC !important;
+}
+
+.dark .text-\[\#12805A\],
+[data-theme="dark"] .text-\[\#12805A\],
+.dark .text-\[\#167957\],
+[data-theme="dark"] .text-\[\#167957\] {
+  color: #5DD3A4 !important;
 }
 
 .dark .border-\[\#E6E1D8\],

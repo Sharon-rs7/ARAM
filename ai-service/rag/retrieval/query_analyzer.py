@@ -4,28 +4,31 @@ from rag.retrieval.jurisdiction_filter import detect_jurisdiction_from_text, STA
 
 LEGAL_CONCEPT_DICTIONARY = {
     # Property & Registration
-    'property': ['property', 'land', 'plot', 'house', 'flat', 'building', 'sothu', 'idam', 'veedu', 'sampatti', 'bhumi', 'jamin'],
-    'document': ['document', 'deed', 'sale deed', 'patta', 'chitta', 'ec', 'encumbrance', 'patram', 'aavanam', 'bainama', 'dastavej'],
+    'property': ['property', 'land', 'plot', 'house', 'flat', 'building', 'sothu', 'idam', 'veedu', 'sampatti', 'bhumi', 'jamin', 'நிலம்', 'சொத்து', 'வீடு', 'जमीन', 'संपत्ति'],
+    'document': ['document', 'deed', 'sale deed', 'patta', 'chitta', 'ec', 'encumbrance', 'patram', 'aavanam', 'bainama', 'dastavej', 'பட்டா', 'சிட்டா', 'ஆவணம்'],
     'registration': ['registration', 'sub registrar', 'registrar', 'padhivu', 'register', 'panjikaran', 'patta transfer'],
     'unauthorized_transfer': ['unauthorized transfer', 'misuse', 'fake document', 'fraudulent transfer', 'ownership transfer', 'thavarana maatram', 'fraud', 'forgery', 'impersonation', 'dhokhadhadi'],
     
     # Cyber & Technology
-    'cyber_crime': ['online', 'internet', 'portal', 'transaction', 'otp', 'cyber', 'phishing', 'hacking', 'unauthorized online', 'inaiyam'],
+    'cyber_crime': ['online', 'internet', 'portal', 'transaction', 'otp', 'cyber', 'phishing', 'hacking', 'unauthorized online', 'inaiyam', 'மோசடி', 'साइबर'],
     
     # Tenancy & Rent
-    'tenancy': ['rent', 'tenant', 'landlord', 'eviction', 'deposit', 'security deposit', 'vaadagai', 'kiraya', 'makan malik'],
+    'tenancy': ['rent', 'tenant', 'landlord', 'eviction', 'deposit', 'security deposit', 'vaadagai', 'kiraya', 'makan malik', 'வாடகை', 'முன்பணம்', 'किराया', 'मकान'],
     
     # Labour & Employment
     'shops_commercial': ['commercial establishment', 'shops and commercial', 'shops and establishments', 'working hours', 'shop license', 'shop registration'],
-    'labour_wages': ['salary', 'wages', 'unpaid', 'gratuity', 'termination', 'overtime', 'sambalam', 'velai', 'vetan', 'panikodai', 'workman', 'employee', 'employer'],
+    'labour_wages': ['salary', 'wages', 'unpaid', 'gratuity', 'termination', 'overtime', 'sambalam', 'velai', 'vetan', 'panikodai', 'workman', 'employee', 'employer', 'சம்பளம்', 'ஊதியம்', 'வேலை', 'वेतन', 'सैलरी'],
     'workplace_harassment': ['posh', 'harassment', 'icc', 'sexual harassment', 'workplace', 'paniyidam'],
     
+    # Legal Aid & Free Lawyer
+    'legal_aid': ['free legal aid', 'legal aid', 'free lawyer', 'panel advocate', 'dlsa', 'nalsa', 'section 12', 'இலவச சட்ட', 'வழக்கறிஞர்', 'विधिक सहायता'],
+    
     # Consumer & Services
-    'consumer': ['consumer', 'defective', 'warranty', 'refund', 'replacement', 'service deficiency', 'porul kuraipaadu', 'grahak'],
+    'consumer': ['consumer', 'defective', 'warranty', 'refund', 'replacement', 'service deficiency', 'porul kuraipaadu', 'grahak', 'நுகர்வோர்', 'குறைபாடு', 'उपभोक्ता'],
     'food_safety': ['food safety', 'adulteration', 'food product', 'unhygienic', 'unwholesome', 'kalapadam', 'khadya'],
     
     # Civic, Administrative & Public Service
-    'public_service': ['public service', 'delay in certificate', 'citizen charter', 'time limit exceeded', 'sevai thirampu', 'lokayukta', 'corruption', 'bribe', 'lancham'],
+    'public_service': ['public service', 'delay in certificate', 'citizen charter', 'time limit exceeded', 'sevai thirampu', 'lokayukta', 'corruption', 'bribe', 'lancham', 'லஞ்சம்', 'रिश्वत'],
     'public_records': ['public records', 'archive', 'historical records', 'public record', 'record officer', 'state archives'],
     'electricity': ['electricity', 'eb bill', 'power supply', 'meter defect', 'minsaaram', 'vidyut'],
     'environmental': ['pollution', 'effluent', 'toxic waste', 'emission', 'canal pollution', 'maasu', 'pradushan'],
@@ -37,9 +40,9 @@ LEGAL_CONCEPT_DICTIONARY = {
     'town_planning': ['town and country planning', 'town improvement', 'planning regulation', 'zoning', 'development authority'],
 
     # Social & Personal
-    'senior_citizen': ['senior citizen', 'parents maintenance', 'old age', 'gift deed cancellation', 'muthiyor', 'vriddha'],
-    'domestic_violence': ['domestic violence', 'shared household', 'dowry', 'kudumba vanmurai', 'gharelu hinsa'],
-    'motor_accident': ['motor accident', 'mact', 'hit and run', 'vehicle collision', 'vibhathu', 'durghatna'],
+    'senior_citizen': ['senior citizen', 'parents maintenance', 'old age', 'gift deed cancellation', 'muthiyor', 'vriddha', 'முதியோர்', 'बुजुर्ग'],
+    'domestic_violence': ['domestic violence', 'shared household', 'dowry', 'kudumba vanmurai', 'gharelu hinsa', 'கணவர்', 'குடும்ப வன்முறை', 'पति', 'घरेलू हिंसा'],
+    'motor_accident': ['motor accident', 'mact', 'hit and run', 'vehicle collision', 'vibhathu', 'durghatna', 'விபத்து', 'दुर्घटना'],
     
     # Education
     'education': ['admission', 'university', 'professional educational', 'tuition fee', 'capitation fee', 'transfer certificate', 'bonafide', 'kalvi']
@@ -54,6 +57,7 @@ DOMAIN_MAPPING = {
     'tenancy': 'TENANCY_DISPUTE',
     'shops_commercial': 'LABOUR_DISPUTE',
     'labour_wages': 'LABOUR_DISPUTE',
+    'legal_aid': 'GENERAL_LEGAL_AID',
     'workplace_harassment': 'WORKPLACE_HARASSMENT',
     'consumer': 'CONSUMER_COMPLAINT',
     'food_safety': 'CONSUMER_COMPLAINT',
@@ -95,7 +99,8 @@ class QueryAnalyzer:
 
     @staticmethod
     def clean_text(text: str) -> str:
-        text = re.sub(r'[^\w\s\-\(\)\.,]', ' ', text)
+        # Preserve Tamil (\u0B80-\u0BFF) and Devanagari (\u0900-\u097F) vowel marks/combining chars
+        text = re.sub(r'[^\w\u0B80-\u0BFF\u0900-\u097F\s\-\(\)\.,]', ' ', text)
         text = re.sub(r'\s+', ' ', text)
         return text.strip()
 
@@ -105,10 +110,15 @@ class QueryAnalyzer:
         matched_concepts = []
         for concept_name, triggers in LEGAL_CONCEPT_DICTIONARY.items():
             for trig in triggers:
-                pattern = r'\b' + re.escape(trig) + r'\b'
-                if re.search(pattern, clean):
-                    matched_concepts.append(concept_name)
-                    break
+                if any(ord(ch) > 127 for ch in trig):
+                    if trig in clean:
+                        matched_concepts.append(concept_name)
+                        break
+                else:
+                    pattern = r'\b' + re.escape(trig) + r'\b'
+                    if re.search(pattern, clean):
+                        matched_concepts.append(concept_name)
+                        break
         return matched_concepts
 
     @classmethod
