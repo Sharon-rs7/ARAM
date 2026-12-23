@@ -1,101 +1,14 @@
 ﻿import React from "react";
 import { Link } from "react-router-dom";
+import { ARAMEmblem } from "@/components/common/brand/ARAMLogo";
 
 /**
- * ARAM Legal Aid Official Emblem & Logo Mark.
- * Clean, balanced, civic, and dignified. Not overly ornate; simple and user-friendly.
+ * ARAM Legal Aid Emblem & Logo Mark.
+ * Re-exports the creative geometric shield + A-pillar + scales emblem.
  */
-export const AramMark = ({ size = 36, light = false, className = "" }) => {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={`shrink-0 transition-transform duration-200 hover:scale-105 ${className}`}
-    >
-      {/* Outer rounded squircle container */}
-      <rect
-        x="2"
-        y="2"
-        width="44"
-        height="44"
-        rx="12"
-        fill={light ? "#163D32" : "#163D32"}
-        stroke={light ? "#2D6A56" : "#1F5948"}
-        strokeWidth="1.5"
-      />
-
-      {/* Subtle background glow/depth */}
-      <rect
-        x="4"
-        y="4"
-        width="40"
-        height="40"
-        rx="10"
-        fill="url(#aramGrad)"
-        fillOpacity="0.4"
-      />
-
-      {/* Central Pillar of Justice & Dharma */}
-      <line x1="24" y1="12" x2="24" y2="34" stroke="#DCEBDD" strokeWidth="2.4" strokeLinecap="round" />
-
-      {/* Top Finial / Apex of Truth */}
-      <circle cx="24" cy="11.5" r="2" fill="#E5B869" />
-
-      {/* Cross Beam of Equity */}
-      <line x1="13" y1="17" x2="35" y2="17" stroke="#DCEBDD" strokeWidth="2.4" strokeLinecap="round" />
-      
-      {/* Central Fulcrum Pivot */}
-      <circle cx="24" cy="17" r="2.2" fill="#E5B869" stroke="#163D32" strokeWidth="1" />
-
-      {/* Left Pan Suspension Cords */}
-      <line x1="14" y1="17.5" x2="9.5" y2="25" stroke="#DCEBDD" strokeWidth="1.2" strokeLinecap="round" opacity="0.85" />
-      <line x1="14" y1="17.5" x2="18.5" y2="25" stroke="#DCEBDD" strokeWidth="1.2" strokeLinecap="round" opacity="0.85" />
-
-      {/* Left Balance Pan */}
-      <path
-        d="M9 25 C9 29, 19 29, 19 25 Z"
-        fill="#E5B869"
-        fillOpacity="0.3"
-        stroke="#DCEBDD"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-
-      {/* Right Pan Suspension Cords */}
-      <line x1="34" y1="17.5" x2="29.5" y2="25" stroke="#DCEBDD" strokeWidth="1.2" strokeLinecap="round" opacity="0.85" />
-      <line x1="34" y1="17.5" x2="38.5" y2="25" stroke="#DCEBDD" strokeWidth="1.2" strokeLinecap="round" opacity="0.85" />
-
-      {/* Right Balance Pan */}
-      <path
-        d="M29 25 C29 29, 39 29, 39 25 Z"
-        fill="#E5B869"
-        fillOpacity="0.3"
-        stroke="#DCEBDD"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-
-      {/* Solid Foundation / Open Book Base */}
-      <path
-        d="M17 35 Q24 33 31 35"
-        stroke="#E5B869"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <line x1="18" y1="37" x2="30" y2="37" stroke="#DCEBDD" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
-
-      <defs>
-        <linearGradient id="aramGrad" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#1F5948" />
-          <stop offset="1" stopColor="#0B201A" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-};
+export const AramMark = ({ size = 36, light = false, className = "" }) => (
+  <ARAMEmblem size={size} light={light} className={className} />
+);
 
 const Logo = ({
   size = "md",
