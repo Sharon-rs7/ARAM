@@ -66,6 +66,7 @@ const RegionalGuides = lazy(() => import("./pages/Admin/RegionalGuides"));
 const RegionalAnalytics = lazy(() => import("./pages/Admin/RegionalAnalytics"));
 const RegionalGuideRequests = lazy(() => import("./pages/Admin/RegionalGuideRequests"));
 const RegionalControlCenter = lazy(() => import("./pages/superadmin/RegionalControlCenter"));
+const SupportInbox = lazy(() => import("./pages/Admin/SupportInbox"));
 const VolunteerActivityOverview = lazy(() => import("./pages/Admin/VolunteerActivityOverview"));
 const VolunteerActivityDetails = lazy(() => import("./pages/Admin/VolunteerActivityDetails"));
 const VolunteerAnalytics = lazy(() => import("./pages/Admin/VolunteerAnalytics"));
@@ -230,6 +231,7 @@ function App() {
               <Route path="/admin/profile" element={<AdminProfile />} />
               <Route path="/admin/settings" element={<AdminSettings />} />
               <Route path="/admin/regions/:district" element={<RegionalControlCenter />} />
+              <Route path="/admin/support-inbox" element={<SupportInbox />} />
             </Route>
 
             {/* Super Admin Protected Routes */}
