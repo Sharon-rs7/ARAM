@@ -481,6 +481,9 @@ For in-depth operational and technical specifications, explore:
 - 📖 [AI Architecture & Legal Grounding Guide](docs/AI_ARCHITECTURE.md)
 - 🔄 [System & Operational Workflow Specifications](docs/SYSTEM_WORKFLOW.md)
 - 📡 [REST & WebSocket API Reference](docs/API.md)
+- 🧪 [Consolidated Test & Verification Report](docs/reports/TEST_REPORT.md)
+- ✅ [Deployment Readiness & Security Checklist](docs/reports/DEPLOYMENT_CHECKLIST.md)
+- 🏆 [Hackathon Evaluation & Judge Q&A](docs/reports/HACKATHON_EVALUATION.md)
 
 ---
 

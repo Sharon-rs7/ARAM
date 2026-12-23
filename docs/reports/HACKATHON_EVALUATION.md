@@ -1,8 +1,10 @@
 # ARAM Hackathon Evaluation Report
 
 **Date:** 2026-12-23  
-**Branch:** `release/v1` (HEAD before report commit: `9940cf8` + local fixes)  
+**Branch:** `release/v1` ([PR #4](https://github.com/Sharon-rs7/ARAM/pull/4) — **do not merge or deploy**)  
 **Evaluator Mode:** Strict, skeptical, evidence-driven hackathon judging panel
+
+> **Note:** This rubric reflects the initial baseline audit snapshot (prior to the subsequent `BUG-005`/`BUG-007`/`BUG-009`–`BUG-015` fixes). For the **latest** automated test results, PR #4 CI status, live SMTP/RBAC/browser evidence, and `UNVERIFIED` integrations (SMS, WhatsApp, MySQL restore, live Google sign-in), see [TEST_REPORT.md](TEST_REPORT.md) and [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md).
 
 ---
 
