@@ -332,3 +332,35 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+/* Ensure landing & legacy hardcoded cream/ivory utility classes honor dark mode */
+.dark .bg-\[\#F7F1E6\],
+[data-theme="dark"] .bg-\[\#F7F1E6\],
+.dark .bg-\[\#FAF8F2\],
+[data-theme="dark"] .bg-\[\#FAF8F2\] {
+  background-color: #11211C !important;
+}
+
+.dark .bg-\[\#FFFDF8\],
+[data-theme="dark"] .bg-\[\#FFFDF8\] {
+  background-color: #182C25 !important;
+}
+
+.dark .text-\[\#163D32\],
+[data-theme="dark"] .text-\[\#163D32\],
+.dark .text-\[\#18332B\],
+[data-theme="dark"] .text-\[\#18332B\] {
+  color: #F5F7F6 !important;
+}
+
+.dark .text-\[\#4B5B55\],
+[data-theme="dark"] .text-\[\#4B5B55\],
+.dark .text-\[\#65736D\],
+[data-theme="dark"] .text-\[\#65736D\] {
+  color: #A2B5AD !important;
+}
+
+.dark .border-\[\#E6E1D8\],
+[data-theme="dark"] .border-\[\#E6E1D8\] {
+  border-color: #264338 !important;
+}
