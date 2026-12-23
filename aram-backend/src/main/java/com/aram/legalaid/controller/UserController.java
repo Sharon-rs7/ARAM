@@ -72,6 +72,7 @@ public class UserController {
             throw new BadRequestException("Current password does not match");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setForcePasswordChange(false);
         user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
         return ResponseEntity.ok(Map.of("success", true, "message", "Password changed successfully"));

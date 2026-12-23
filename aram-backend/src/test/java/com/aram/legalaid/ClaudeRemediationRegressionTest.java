@@ -129,4 +129,48 @@ public class ClaudeRemediationRegressionTest {
 
         org.mockito.Mockito.verify(userRepo, org.mockito.Mockito.never()).save(any());
     }
+
+    @Test
+    void jwtFilterEnforcesForcePasswordChange() throws Exception {
+        com.aram.legalaid.security.JwtUtil jwtUtil = org.mockito.Mockito.mock(com.aram.legalaid.security.JwtUtil.class);
+        com.aram.legalaid.security.CustomUserDetailsService uds = org.mockito.Mockito.mock(com.aram.legalaid.security.CustomUserDetailsService.class);
+        com.aram.legalaid.repository.UserRepository userRepo = org.mockito.Mockito.mock(com.aram.legalaid.repository.UserRepository.class);
+
+        com.aram.legalaid.model.User u = new com.aram.legalaid.model.User();
+        u.setEmail("guide.temp@aram.local");
+        u.setTokenVersion(0);
+        u.setForcePasswordChange(true);
+
+        var springUser = org.springframework.security.core.userdetails.User.withUsername("guide.temp@aram.local")
+                .password("x").authorities("ROLE_HELPER").build();
+        when(jwtUtil.extractTokenType("tok")).thenReturn("access");
+        when(jwtUtil.extractUsername("tok")).thenReturn("guide.temp@aram.local");
+        when(jwtUtil.isTokenValid("tok", "guide.temp@aram.local")).thenReturn(true);
+        when(jwtUtil.extractTokenVersion("tok")).thenReturn(0);
+        when(uds.loadUserByUsername("guide.temp@aram.local")).thenReturn(springUser);
+        when(userRepo.findByEmail("guide.temp@aram.local")).thenReturn(Optional.of(u));
+
+        com.aram.legalaid.security.JwtFilter filter = new com.aram.legalaid.security.JwtFilter(jwtUtil, uds, userRepo);
+
+        var reqBlocked = new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/complaints");
+        reqBlocked.addHeader("Authorization", "Bearer tok");
+        var resBlocked = new org.springframework.mock.web.MockHttpServletResponse();
+        jakarta.servlet.FilterChain chain = org.mockito.Mockito.mock(jakarta.servlet.FilterChain.class);
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+
+        filter.doFilter(reqBlocked, resBlocked, chain);
+        assertEquals(403, resBlocked.getStatus());
+        assertTrue(resBlocked.getContentAsString().contains("FORCE_PASSWORD_CHANGE_REQUIRED"));
+        org.mockito.Mockito.verify(chain, org.mockito.Mockito.never()).doFilter(any(), any());
+
+        var reqAllowed = new org.springframework.mock.web.MockHttpServletRequest("PUT", "/api/users/me/password");
+        reqAllowed.addHeader("Authorization", "Bearer tok");
+        var resAllowed = new org.springframework.mock.web.MockHttpServletResponse();
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+
+        filter.doFilter(reqAllowed, resAllowed, chain);
+        assertEquals(200, resAllowed.getStatus());
+        org.mockito.Mockito.verify(chain, org.mockito.Mockito.times(1)).doFilter(reqAllowed, resAllowed);
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
 }

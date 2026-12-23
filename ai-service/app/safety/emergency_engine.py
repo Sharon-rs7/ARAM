@@ -20,7 +20,9 @@ EMERGENCY_RULES: List[Tuple[re.Pattern, str, str]] = [
         _boundary_pattern([
             # English self-harm / suicide
             "suicide", "suicidal", "kill myself", "end my life", "ending my life", "want to die",
-            "wanna die", "don't want to live", "do not want to live", "no reason to live",
+            "wanna die", "don't want to live", "do not want to live", "dont want to live",
+            "i don't want to live", "i dont want to live", "i dont want to live anymore",
+            "i don't want to live anymore", "no reason to live",
             "better off dead", "self harm", "self-harm", "hurt myself", "cutting myself",
             "hang myself", "overdose", "jump off", "take my own life",
             # Tamil
@@ -44,7 +46,8 @@ EMERGENCY_RULES: List[Tuple[re.Pattern, str, str]] = [
             "locked me in", "bleeding", "help me now", "urgent police", "life in danger",
             "in danger right now", "kidnap", "kidnapping",
             # Tamil
-            "கொல்லப் பார்க்கிறான்", "கொலை மிரட்டல்", "அடித்து கொல்ல", "காவல்துறை அவசரம்",
+            "கொல்லப் பார்க்கிறான்", "என்னை கொல்ல போகிறார்", "என்னைக் கொல்ல போகிறார்", "கொல்ல போகிறார்",
+            "கொலை மிரட்டல்", "அடித்து கொல்ல", "காவல்துறை அவசரம்",
             "உயிருக்கு ஆபத்து", "உடனே உதவி", "ஆபத்து",
             # Tanglish
             "adichu konnuduvaan", "kolla paakuraan", "kolai mirattal", "uyirukku aabathu", "kavalthurai",

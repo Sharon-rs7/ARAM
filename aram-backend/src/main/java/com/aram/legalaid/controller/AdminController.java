@@ -583,9 +583,11 @@ public class AdminController {
         helper.setHelperVerified(true);
         helper.setDistrict(district);
         
-        String tempPassword = "Helper@123";
+        byte[] randomBytes = new byte[12];
+        new java.security.SecureRandom().nextBytes(randomBytes);
+        String tempPassword = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
         helper.setPasswordHash(passwordEncoder.encode(tempPassword));
-        helper.setForcePasswordChange(false);
+        helper.setForcePasswordChange(true);
         helper.setProfileCompleted(true);
         
         helper.setGender(request.gender() != null ? request.gender() : "OTHER");
@@ -640,7 +642,7 @@ public class AdminController {
         perf.setCreditScore(0);
         performanceProfileRepository.save(perf);
 
-        auditLogService.log("LEGAL_GUIDE_CREATED", adminName, "Admin created volunteer account and Legal Guide profile: " + request.email() + " with temp password " + tempPassword);
+        auditLogService.log("LEGAL_GUIDE_CREATED", adminName, "Admin created volunteer account and Legal Guide profile: " + request.email() + " (one-time password, forced change enabled)");
         
         return ResponseEntity.ok(mapperService.toUserResponse(saved));
     }
