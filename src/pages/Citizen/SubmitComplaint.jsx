@@ -870,7 +870,7 @@ const SubmitComplaint = () => {
                     {t("submitComplaint.headerTitle", "Citizen Grievance & Legal Filing")}
                   </h1>
                   <p className="text-xs text-[#65736D] font-medium mt-0.5">
-                    {t("submitComplaint.headerSubtitle", "Tamil Nadu Legal Services Authority • Official Grievance & Redressal Registry")}
+                    {t("submitComplaint.headerSubtitle", "Experimental Civic Legal Assistance & Informational Guidance")}
                   </p>
                 </div>
               </div>
@@ -1728,7 +1728,7 @@ const SubmitComplaint = () => {
                   ))
                 ) : (
                   <div className="p-4 rounded-2xl bg-[#F7F1E6] border border-[#E6E1D8] text-xs text-[#65736D] font-medium leading-relaxed">
-                    Verified Legal Guides fluent in {aiDetectedLanguage} are active in {location} District. The District Admin will finalize official assignment upon submission.
+                    Volunteer Legal Guides fluent in {aiDetectedLanguage} are active in {location} District. Submitting here logs your request inside ARAM (experimental platform — not an official government filing).
                   </div>
                 )}
               </div>
@@ -1742,8 +1742,8 @@ const SubmitComplaint = () => {
               <p className="text-sm font-black text-[#163D32]">
                 {aiRecommendedAuthority}
               </p>
-              <p className="text-[11px] text-[#65736D]">
-                Official legal aid authority designated under Tamil Nadu State Legal Services Authority norms.
+              <p className="text-xs text-[#55635D]">
+                Suggested statutory body for informational guidance (you must file directly with the authority or DLSA for official action).
               </p>
             </div>
 

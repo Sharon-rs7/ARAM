@@ -38,7 +38,7 @@ const About = () => {
             </p>
             <p className="flex items-start gap-2">
               <span className="text-[#DCEBDD] font-bold">✓</span>
-              <span>{t("about.c3", "Official Support Gateway: Centralized communication from ouraramsupport@gmail.com.")}</span>
+              <span>{t("about.c3", "Experimental Civic Platform: Informational guidance & support via ouraramsupport@gmail.com (not an official government registry).")}</span>
             </p>
           </div>
         </div>

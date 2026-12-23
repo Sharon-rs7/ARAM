@@ -15,11 +15,11 @@ const AIHumanBridge = () => {
   ];
 
   const humanCapabilities = [
-    "Dedicated accredited District Legal Guides and paralegals",
-    "Regional administration and departmental liaison support",
-    "Statutory escalation to District Legal Services Authorities (DLSA)",
-    "Comprehensive case file review and personalized legal opinion",
-    "Formal dispute resolution tracking and case closure workflow"
+    "Volunteer District Legal Guides and paralegal contributors",
+    "Regional coordination and document preparation support",
+    "Guidance on approaching District Legal Services Authorities (DLSA)",
+    "Case file review and preliminary informational notes",
+    "Structured grievance tracking within the ARAM platform"
   ];
 
   return (

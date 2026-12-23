@@ -39,3 +39,9 @@
 - Verified Redis socket `127.0.0.1:6379` closed locally (`spring.redis.enabled=false`); `RateLimitingFilter` and `WebSocketTicketService` remain single-node in-memory until Redis-backed stores are added for multi-instance deployment.
 - Renewed integration contracts across `EmailService` (HTML escaping, retry, valid footer URLs), `SmsService` (Twilio/MSG91 REST dispatch, OTP masking), `WhatsAppService` (HTTP timeouts, `0`-prefix normalization), `AuthService` (Google OAuth prod `GOOGLE_CLIENT_ID` guard), and `ComplaintService` (deduplicated notifications). Automated suite re-verified at **52/52** Maven tests (`CommunicationIntegrationTest` + existing).
 - **SOP Update (`2026-12-22`):** Verified `HelperController` returns live database counts instead of hardcoded integers, `MapperService` masks identity for `HIDDEN`/`PARTIAL` cases, and `FileUploadValidator` magic-byte checks pass **15/15**. ClamAV malware scanning remains a hosting ops blocker (`BLK-06`).
+
+
+---
+
+## Update: 23 December 2026 — Committed H2 Database Inspection
+- **Inspected `aram-backend/data/aram_db.mv.db` (Read-Only via H2 Shell):** Verified 155 rows in `USERS` (`admin@aram.ai`, `advocate@aram.ai`, `officer@aram.ai`, `citizen@aram.ai`, `volunteer@aram.ai`, `volunteer1..150@aram.ai`) and 8 rows in `COMPLAINTS`. No real citizen PII found. File preserved pending user approval to untrack/delete.

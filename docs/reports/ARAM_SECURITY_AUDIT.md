@@ -52,3 +52,13 @@ During this mission, **all P0 application-layer security vulnerabilities in code
 - **SEC-13 (FIXED) — Google OAuth Production Audience Guard:** Enforced fail-closed rejection in `prod` profiles inside [AuthService.java](file:///e:/ARAM-main/aram-backend/src/main/java/com/aram/legalaid/service/AuthService.java) when `GOOGLE_CLIENT_ID` is empty, and integrated official Google Identity Services in [GoogleAuthModal.jsx](file:///e:/ARAM-main/src/components/common/auth/GoogleAuthModal.jsx).
 - **SEC-14 (FIXED) — Women Privacy Identity Leak & Auto-Classification:** `MapperService.toComplaintResponse()` now masks `userName` for non-owners/non-`SUPER_ADMIN` when `HIDDEN`/`PARTIAL`; `ComplaintService.submit()` auto-enforces `womenSensitive=true` & `HIDDEN` default on women-safety/workplace-harassment complaints.
 - **SEC-15 (FIXED) — Pre-Inference Prompt Injection & Cyber Fraud `1930` Gate:** `chatbot_engine.py` intercepts prompt injections (`SAFETY_REFUSAL`) and active emergencies (`112`/`181`/`1930`/`1098`/`15100`) before LLM inference (`81/81` Pytest).
+
+
+---
+
+## Update: 23 December 2026 — Claude Review Security Remediation
+- `LegalAidApplication.demoUserSeeder` and `AuthServiceApplication.demoUserSeeder` restricted to `dev`/`demo` profiles with `app.seed.enabled=true`.
+- `AdminController` regional admin creation now requires an explicit password (>= 8 chars) instead of defaulting to `"Admin@123"`.
+- `application.properties` dev secret fallbacks moved to `application-dev.properties`; `ProductionSecurityGuard` now aborts startup if `app.seed.enabled=true` in `prod`/`production`.
+- `aram-backend/data/aram_db.mv.db` inspected in read-only mode: contains 155 synthetic `@aram.ai` users and 8 demo complaints (no real citizen PII). Awaiting user approval before deletion/untracking.
+- `ProtectedRoute.jsx` no longer grants `SUPER_ADMIN` blanket bypass to `CITIZEN`/`GUIDE`-only routes.

@@ -11,6 +11,7 @@ import com.aram.legalaid.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
@@ -387,7 +388,7 @@ public class ComplaintService {
         }
         
         // Enforce state transitions
-        validateTransition(complaint.getStatus(), request.status());
+        validateTransition(complaint.getStatus(), request.status(), user.getRole());
         ComplaintStatus oldStatus = complaint.getStatus();
         complaint.setStatus(request.status());
         if (request.note() != null) {
@@ -449,15 +450,75 @@ public class ComplaintService {
         return mapperService.toComplaintResponse(saved, aiResultRepository.findByComplaint(saved).orElse(null));
     }
 
-    private void validateTransition(ComplaintStatus current, ComplaintStatus next) {
+    void validateTransition(ComplaintStatus current, ComplaintStatus next, Role actorRole) {
         if (current == next) return;
-        
-        if (current == ComplaintStatus.CLOSED && next != ComplaintStatus.REOPEN_REQUESTED) {
-            throw new com.aram.legalaid.exception.BadRequestException("A closed case cannot be directly updated. Please request to reopen first.");
-        }
-        
+
         if (current == ComplaintStatus.DELETED || current == ComplaintStatus.REJECTED) {
             throw new com.aram.legalaid.exception.BadRequestException("Terminated cases (deleted/rejected) cannot be updated.");
+        }
+
+        if (current == ComplaintStatus.CLOSED || current == ComplaintStatus.CLOSED_BY_USER) {
+            if (next != ComplaintStatus.REOPEN_REQUESTED) {
+                throw new com.aram.legalaid.exception.BadRequestException("A closed case cannot be directly updated. Please request to reopen first.");
+            }
+            return;
+        }
+
+        if (next == ComplaintStatus.REJECTED || next == ComplaintStatus.CLOSED || next == ComplaintStatus.DELETED) {
+            if (actorRole != Role.ADMIN && actorRole != Role.SUPER_ADMIN) {
+                throw new ForbiddenException("Only Administrators can reject, close, or delete a case.");
+            }
+        }
+
+        Set<ComplaintStatus> allowed = switch (current) {
+            case DRAFT -> EnumSet.of(ComplaintStatus.SUBMITTED, ComplaintStatus.DELETED);
+            case SUBMITTED, AI_ANALYZED, AI_ANALYSIS, EMERGENCY, HUMAN_REVIEW_REQUIRED -> EnumSet.of(
+                    ComplaintStatus.AI_ANALYZED, ComplaintStatus.AI_ANALYSIS,
+                    ComplaintStatus.DOCUMENTS_PENDING, ComplaintStatus.EVIDENCE_REQUIRED,
+                    ComplaintStatus.AUTHORITY_RECOMMENDED, ComplaintStatus.CITIZEN_ACTION_PENDING,
+                    ComplaintStatus.UNDER_REVIEW, ComplaintStatus.ASSIGNMENT_PENDING,
+                    ComplaintStatus.HELPER_ASSIGNED, ComplaintStatus.GUIDE_ASSIGNED,
+                    ComplaintStatus.HUMAN_REVIEW_REQUIRED, ComplaintStatus.ESCALATED,
+                    ComplaintStatus.REJECTED
+            );
+            case DOCUMENTS_PENDING, EVIDENCE_REQUIRED, AUTHORITY_RECOMMENDED, CITIZEN_ACTION_PENDING,
+                 UNDER_REVIEW, ASSIGNMENT_PENDING -> EnumSet.of(
+                    ComplaintStatus.DOCUMENTS_PENDING, ComplaintStatus.EVIDENCE_REQUIRED,
+                    ComplaintStatus.AUTHORITY_RECOMMENDED, ComplaintStatus.CITIZEN_ACTION_PENDING,
+                    ComplaintStatus.UNDER_REVIEW, ComplaintStatus.ASSIGNMENT_PENDING,
+                    ComplaintStatus.HELPER_ASSIGNED, ComplaintStatus.GUIDE_ASSIGNED,
+                    ComplaintStatus.GUIDE_REVIEWING, ComplaintStatus.IN_PROGRESS,
+                    ComplaintStatus.EVIDENCE_REVIEW, ComplaintStatus.WAITING_FOR_CITIZEN,
+                    ComplaintStatus.ESCALATED, ComplaintStatus.REJECTED
+            );
+            case HELPER_ASSIGNED, GUIDE_ASSIGNED, GUIDE_REVIEWING, WAITING_FOR_CITIZEN,
+                 EVIDENCE_REVIEW, ACTION_RECOMMENDED, REFERRED_TO_AUTHORITY, IN_PROGRESS, ESCALATED -> EnumSet.of(
+                    ComplaintStatus.GUIDE_REVIEWING, ComplaintStatus.WAITING_FOR_CITIZEN,
+                    ComplaintStatus.EVIDENCE_REVIEW, ComplaintStatus.ACTION_RECOMMENDED,
+                    ComplaintStatus.REFERRED_TO_AUTHORITY, ComplaintStatus.IN_PROGRESS,
+                    ComplaintStatus.ESCALATED, ComplaintStatus.RESOLVED_BY_GUIDE,
+                    ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED
+            );
+            case RESOLVED_BY_GUIDE -> EnumSet.of(
+                    ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED,
+                    ComplaintStatus.CLOSED_BY_USER, ComplaintStatus.REOPEN_REQUESTED,
+                    ComplaintStatus.IN_PROGRESS
+            );
+            case RESOLVED -> EnumSet.of(
+                    ComplaintStatus.CLOSED, ComplaintStatus.CLOSED_BY_USER,
+                    ComplaintStatus.REOPEN_REQUESTED
+            );
+            case REOPEN_REQUESTED -> EnumSet.of(
+                    ComplaintStatus.UNDER_REVIEW, ComplaintStatus.IN_PROGRESS,
+                    ComplaintStatus.HELPER_ASSIGNED, ComplaintStatus.REJECTED
+            );
+            default -> EnumSet.noneOf(ComplaintStatus.class);
+        };
+
+        if (!allowed.contains(next)) {
+            throw new com.aram.legalaid.exception.BadRequestException(
+                    "Invalid status transition from " + current + " to " + next + ". Case must progress through review/assignment stages before resolution."
+            );
         }
     }
 

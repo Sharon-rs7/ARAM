@@ -51,9 +51,16 @@ public class ProductionSecurityGuard implements ApplicationRunner {
     @Value("${springdoc.swagger-ui.enabled:false}")
     private boolean swaggerEnabled;
 
+    @Value("${app.seed.enabled:false}")
+    private boolean seedEnabled;
+
     @Override
     public void run(ApplicationArguments args) {
         List<String> violations = new ArrayList<>();
+
+        if (seedEnabled) {
+            violations.add("app.seed.enabled must be false in production (demo seeding is forbidden)");
+        }
 
         String dsLower = datasourceUrl == null ? "" : datasourceUrl.toLowerCase();
         if (dsLower.isBlank() || dsLower.contains("jdbc:h2:") || !dsLower.contains("jdbc:mysql:")) {

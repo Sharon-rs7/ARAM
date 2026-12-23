@@ -50,7 +50,7 @@ public class DataInitializer {
     private String superAdminPassword;
 
     @Bean
-    CommandLineRunner seed(
+    public CommandLineRunner seed(
             UserRepository userRepository, 
             AuthorityRepository authorityRepository, 
             LegalCategoryRepository legalCategoryRepository,
@@ -71,11 +71,9 @@ public class DataInitializer {
             boolean isJUnitTest = java.util.Arrays.stream(Thread.currentThread().getStackTrace())
                     .anyMatch(element -> element.getClassName().startsWith("org.junit.") || element.getClassName().startsWith("org.springframework.test."));
 
-            boolean isProd = !isJUnitTest && (
-                    "prod".equalsIgnoreCase(activeProfile) || 
-                    "production".equalsIgnoreCase(activeProfile) || 
-                    (activeProfile != null && (activeProfile.contains("prod") || activeProfile.contains("production")))
-            );
+            boolean isProd = "prod".equalsIgnoreCase(activeProfile) ||
+                    "production".equalsIgnoreCase(activeProfile) ||
+                    (activeProfile != null && (activeProfile.contains("prod") || activeProfile.contains("production")));
 
             if (isProd) {
                 if (jwtSecret == null || jwtSecret.trim().length() < 32 ||
@@ -86,7 +84,7 @@ public class DataInitializer {
                 }
             }
 
-            boolean shouldSeedDemoData = seedEnabled || (!isProd && ("dev".equalsIgnoreCase(activeProfile) || "demo".equalsIgnoreCase(activeProfile) || isJUnitTest));
+            boolean shouldSeedDemoData = seedEnabled && !isProd;
 
             if (shouldSeedDemoData) {
                 try {
@@ -575,11 +573,9 @@ public class DataInitializer {
                 }
             }
 
-            // Seed Super Admin Users (Owners & Full Access)
+            // Seed Demo Super Admin User (synthetic demo-only account)
             String[][] ownerSuperAdmins = {
-                    {"Super Admin", "superadmin@gmail.com", "9999999998"},
-                    {"Noyal Ashwin J", "noyalashwin0704@gmail.com", "9999990001"},
-                    {"Sharon R", "robertsharon526@gmail.com", "9999990002"}
+                    {"Super Admin", "superadmin@aram.local", "9999999998"}
             };
             for (String[] saEntry : ownerSuperAdmins) {
                 if (!userRepository.existsByEmail(saEntry[1]) && !userRepository.existsByMobile(saEntry[2])) {

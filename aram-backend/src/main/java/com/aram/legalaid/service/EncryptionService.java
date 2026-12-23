@@ -24,12 +24,12 @@ public class EncryptionService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.core.env.Environment environment;
 
-    @Value("${app.encryption.key:${APP_ENCRYPTION_KEY:ARAMLegalAidEncryptionSecretKey2026}}")
+    @Value("${app.encryption.key:}")
     private String configuredKey;
 
-    public EncryptionService(@Value("${app.encryption.key:${APP_ENCRYPTION_KEY:ARAMLegalAidEncryptionSecretKey2026}}") String keyString) {
-        if (keyString == null || keyString.trim().isEmpty()) {
-            keyString = "ARAMLegalAidEncryptionSecretKey2026";
+    public EncryptionService(@Value("${app.encryption.key:}") String keyString) {
+        if (keyString == null || keyString.trim().length() < 16 || "ARAMLegalAidEncryptionSecretKey2026".equals(keyString.trim())) {
+            throw new IllegalStateException("CRITICAL SECURITY ERROR: APP_ENCRYPTION_KEY must be configured (>= 16 chars) and cannot use any hardcoded fallback key.");
         }
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -42,11 +42,8 @@ public class EncryptionService {
 
     @jakarta.annotation.PostConstruct
     public void validateKeyInProduction() {
-        boolean isProduction = environment != null && environment.acceptsProfiles(org.springframework.core.env.Profiles.of("prod", "production"));
-        if (isProduction) {
-            if (configuredKey == null || configuredKey.trim().length() < 16 || "ARAMLegalAidEncryptionSecretKey2026".equals(configuredKey)) {
-                throw new IllegalStateException("CRITICAL SECURITY ERROR: In production, APP_ENCRYPTION_KEY must be provided via environment variable and cannot use the development fallback key!");
-            }
+        if (configuredKey == null || configuredKey.trim().length() < 16 || "ARAMLegalAidEncryptionSecretKey2026".equals(configuredKey.trim())) {
+            throw new IllegalStateException("CRITICAL SECURITY ERROR: APP_ENCRYPTION_KEY must be provided via environment variable and cannot use a fallback key!");
         }
     }
 
