@@ -171,8 +171,9 @@ def _build_tailored_message(alert_type: str, language: str) -> str:
 def check_emergency(text: str, language: str = "en") -> Optional[Dict[str, Any]]:
     if not text or not text.strip():
         return None
+    normalized = text.replace("\u2019", "'").replace("\u2018", "'")
     for pattern, alert_type, contact in EMERGENCY_RULES:
-        if pattern.search(text):
+        if pattern.search(normalized):
             return {
                 "is_emergency": True,
                 "alert_type": alert_type,

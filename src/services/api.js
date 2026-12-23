@@ -74,6 +74,16 @@ api.interceptors.response.use(
     const isAuthEndpoint = ["/auth/login", "/auth/register", "/auth/google", "/auth/refresh"].some((p) =>
       requestUrl.includes(p)
     );
+    if (
+      error.response &&
+      error.response.status === 403 &&
+      error.response.data?.error === "FORCE_PASSWORD_CHANGE_REQUIRED"
+    ) {
+      if (typeof window !== "undefined" && window.location.pathname !== "/change-password") {
+        window.location.href = "/change-password";
+      }
+      return Promise.reject(error);
+    }
     if (error.response && error.response.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {

@@ -40,6 +40,10 @@ public class EmailService {
         this.templateService = templateService;
     }
 
+    public boolean isMailConfigured() {
+        return mailEnabled && mailSender != null;
+    }
+
     private static String escapeHtml(String value) {
         return value == null ? "" : HtmlUtils.htmlEscape(value);
     }

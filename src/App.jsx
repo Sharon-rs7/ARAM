@@ -17,6 +17,7 @@ const Register = lazy(() => import("./pages/Auth/Register"));
 const ForgotPassword = lazy(() => import("./pages/Auth/ForgotPassword"));
 const OTPVerification = lazy(() => import("./pages/Auth/OTPVerification"));
 const ActivateAccount = lazy(() => import("./pages/Auth/ActivateAccount"));
+const ChangePasswordRequired = lazy(() => import("./pages/Auth/ChangePasswordRequired"));
 
 /* Citizen */
 const Dashboard = lazy(() => import("./pages/Citizen/Dashboard"));
@@ -166,6 +167,12 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/otp-verification" element={<OTPVerification />} />
               <Route path="/activate-account" element={<ActivateAccount />} />
+              <Route path="/accept-invitation" element={<ActivateAccount />} />
+            </Route>
+
+            {/* Forced Password Change Route (Authenticated, any role) */}
+            <Route element={<ProtectedRoute allowedRoles={[]} />}>
+              <Route path="/change-password" element={<ChangePasswordRequired />} />
             </Route>
 
             {/* Citizen Protected Routes */}

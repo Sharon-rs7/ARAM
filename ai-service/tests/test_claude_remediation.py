@@ -54,6 +54,7 @@ class TestAllCodePaths:
         "ending my life",
         "I dont want to live anymore",
         "I don't want to live",
+        "I don\u2019t want to live",
         "my husband is beating me",
         "he beats me daily",
         "நான் தற்கொலை செய்ய நினைக்கிறேன்",
