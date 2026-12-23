@@ -64,3 +64,12 @@ All changes applied directly during this continuous repair session in `e:\ARAM-m
 - [RegisterForm.jsx](file:///e:/ARAM-main/src/components/common/auth/RegisterForm.jsx), [PrivacyPolicy.jsx](file:///e:/ARAM-main/src/pages/Legal/PrivacyPolicy.jsx), [TermsConditions.jsx](file:///e:/ARAM-main/src/pages/Legal/TermsConditions.jsx), & [Disclaimer.jsx](file:///e:/ARAM-main/src/pages/Legal/Disclaimer.jsx): Added separate unchecked `analyticsConsent`, DPDP retention/deactivation note, `[OPERATOR_INPUT_REQUIRED]` placeholders, and `112`/`181`/`1930`/`1098`/`15100` disclaimer.
 - **Cleanup:** Updated [start_all.bat](file:///e:/ARAM-main/start_all.bat) and removed **21** obsolete files (3 single-service `.bat` launchers, 9 stale scripts/fixtures, 9 obsolete duplicate reports incl. `DEMO_CREDENTIALS.md`).
 - **SOP Deliverables:** Added [ARAM_SOP_COMPLIANCE_MATRIX.md](file:///e:/ARAM-main/docs/reports/ARAM_SOP_COMPLIANCE_MATRIX.md) & [ARAM_FINAL_BLOCKER_REGISTER.md](file:///e:/ARAM-main/docs/reports/ARAM_FINAL_BLOCKER_REGISTER.md).
+
+
+---
+
+## [2026-12-23] — Claude Review Security, Safety & Trust Remediation
+- **Security:** Profile-gated `demoUserSeeder`, removed `"Admin@123"` fallback in `AdminController`, isolated dev fallback secrets to `application-dev.properties`, strengthened `ProductionSecurityGuard`.
+- **AI Safety & Priority:** Added boundary-safe multilingual crisis detection (`emergency_engine.py`) with Tele-MANAS `14416` and unified Python/Java priority classification (`priority_predictor.py`, `FallbackAIAnalysisService.java`).
+- **Workflow & Access:** Enforced lifecycle transitions in `ComplaintService.validateTransition`; removed `SUPER_ADMIN` bypass in `ProtectedRoute.jsx`.
+- **Trust & UI:** Updated `Section12EligibilityModal.jsx` (added `12(b)`, `12(f)`, `12(g)` and self-declared wording), removed unverified accreditation/official claims on landing/filing pages, and fixed dark-mode + contrast in `index.css` and `ARAMLogo.jsx`.

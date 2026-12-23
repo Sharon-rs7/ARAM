@@ -28,7 +28,7 @@ public class AIClientService {
     private static final int CIRCUIT_FAILURE_THRESHOLD = 3;
     private static final long CIRCUIT_OPEN_DURATION_MS = 30_000L;
 
-    @Value("${ai.internal.token:aram-secret-token-2026}")
+    @Value("${ai.internal.token:}")
     private String internalToken;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -36,11 +36,12 @@ public class AIClientService {
 
     @jakarta.annotation.PostConstruct
     public void validateToken() {
-        if (environment != null && environment.acceptsProfiles(org.springframework.core.env.Profiles.of("prod", "production"))) {
+        boolean isTestProfile = environment != null && environment.acceptsProfiles(org.springframework.core.env.Profiles.of("test"));
+        if (!isTestProfile) {
             if (internalToken == null || internalToken.trim().length() < 16 ||
-                    "aram-secret-token-2026".equals(internalToken) ||
-                    "test-internal-token-32-chars-long-secure!".equals(internalToken)) {
-                throw new IllegalStateException("CRITICAL SECURITY ERROR: In production, INTERNAL_API_TOKEN must be configured with a secure token!");
+                    "aram-secret-token-2026".equals(internalToken.trim()) ||
+                    "test-internal-token-32-chars-long-secure!".equals(internalToken.trim())) {
+                throw new IllegalStateException("CRITICAL SECURITY ERROR: INTERNAL_API_TOKEN must be configured with a secure token (>= 16 chars) regardless of profile!");
             }
         }
     }

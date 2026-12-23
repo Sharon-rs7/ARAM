@@ -97,11 +97,11 @@ const WaysToGetHelp = () => {
       icon: Users,
       title: t("waysToGetHelp.connectTitle", "Connect"),
       subtitle: t("waysToGetHelp.connectSubtitle", "Human Legal Guides"),
-      desc: t("waysToGetHelp.connectDesc", "Get connected with an accredited District Legal Guide when human support is needed."),
+      desc: t("waysToGetHelp.connectDesc", "Get connected with a volunteer District Legal Guide when human support is needed."),
       actionLabel: t("waysToGetHelp.connectAction", "Find a Guide"),
       action: () => navigate("/citizen/submit-complaint"),
       color: "bg-[#E7E1F2] text-[#4F3F73]",
-      badge: t("waysToGetHelp.connectBadge", "DLSA Accredited")
+      badge: t("waysToGetHelp.connectBadge", "Volunteer Guided")
     }
   ];
 

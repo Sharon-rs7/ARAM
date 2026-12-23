@@ -81,7 +81,7 @@ const TrustStrip = () => {
       label: t("trustStrip.legalGuides", "Legal Guides"),
       value: metrics.legalGuides,
       sublabel: t("trustStrip.acrossTn", "Across Tamil Nadu"),
-      tooltip: "Accredited legal helpers, paralegals, and volunteer advocates registered in ARAM",
+      tooltip: "Volunteer legal helpers, paralegals, and contributors registered in ARAM",
       icon: Users,
       bgColor: "bg-[#E8C978]/40",
       textColor: "text-[#7A5A0A]"

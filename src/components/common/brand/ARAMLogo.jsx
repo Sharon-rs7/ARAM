@@ -96,9 +96,9 @@ export const ARAMLogo = ({
   className = ""
 }) => {
   const sizeMap = {
-    sm: { mark: 30, title: "text-base font-extrabold", badge: "text-[10px] px-1.5", sub: "text-[8px]" },
-    md: { mark: 38, title: "text-xl font-extrabold", badge: "text-xs px-2", sub: "text-[9px]" },
-    lg: { mark: 48, title: "text-2xl font-black", badge: "text-xs px-2.5", sub: "text-[10px]" }
+    sm: { mark: 30, title: "text-base font-bold", badge: "text-xs px-1.5", sub: "text-[10px]" },
+    md: { mark: 38, title: "text-xl font-bold", badge: "text-xs px-2", sub: "text-[11px]" },
+    lg: { mark: 48, title: "text-2xl font-extrabold", badge: "text-xs px-2.5", sub: "text-xs" }
   };
 
   const s = sizeMap[size] || sizeMap.md;
@@ -110,7 +110,7 @@ export const ARAMLogo = ({
         <div className="flex items-center gap-2">
           <span
             className={`tracking-tight leading-none transition-colors font-serif ${s.title} ${
-              light ? "text-[#FFFDF8]" : "text-[#0F243A]"
+              light ? "text-[#FFFDF8]" : "text-[#163D32] dark:text-[#FFFDF8]"
             }`}
           >
             ARAM
@@ -118,10 +118,10 @@ export const ARAMLogo = ({
 
           {showTamil && (
             <span
-              className={`rounded-md font-bold py-0.5 leading-none transition ${s.badge} ${
+              className={`rounded-md font-semibold py-0.5 leading-none transition ${s.badge} ${
                 light
                   ? "bg-white/15 text-amber-200 border border-white/25"
-                  : "bg-[#E8C978]/30 text-[#0F243A] border border-[#D4AF37]/50"
+                  : "bg-[#E8C978]/35 text-[#163D32] border border-[#D4AF37]/60 dark:bg-white/15 dark:text-amber-200 dark:border-white/25"
               }`}
             >
               அறம்
@@ -130,8 +130,8 @@ export const ARAMLogo = ({
         </div>
 
         <span
-          className={`font-bold tracking-widest uppercase mt-1 leading-none ${s.sub} ${
-            light ? "text-amber-200/80" : "text-[#65736D]"
+          className={`font-semibold tracking-wider uppercase mt-1 leading-none ${s.sub} ${
+            light ? "text-amber-200/90" : "text-[#4B5B55] dark:text-amber-200/85"
           }`}
         >
           {subtitle}

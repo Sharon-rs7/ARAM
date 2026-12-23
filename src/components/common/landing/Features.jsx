@@ -46,8 +46,8 @@ const Features = () => {
     {
       icon: Users,
       title: "Human Legal Support",
-      desc: "Direct confidential 2-way case communication with accredited Legal Guides, paralegals, and legal aid coordinators.",
-      badge: "DLSA Accredited",
+      desc: "Direct confidential 2-way case communication with volunteer Legal Guides, paralegals, and coordinators.",
+      badge: "Volunteer Guided",
       color: "bg-[#F5E6DA] text-[#8C3B1E]"
     }
   ];

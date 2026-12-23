@@ -32,18 +32,30 @@ public class FallbackAIAnalysisService {
     }
 
     private static final Map<ComplaintCategory, List<String>> CATEGORY_KEYWORDS = Map.of(
-            ComplaintCategory.LABOUR_DISPUTE, List.of("salary", "wage", "employer", "employee", "job", "termination", "company", "sambalam", "velai", "kudukala", "tankha", "kaam", "mazdoori"),
+            ComplaintCategory.LABOUR_DISPUTE, List.of("salary", "wage", "wages", "employer", "employee", "job", "termination", "company", "sambalam", "velai", "kudukala", "tankha", "kaam", "mazdoori"),
             ComplaintCategory.CONSUMER_COMPLAINT, List.of("refund", "product", "damaged", "seller", "order", "invoice", "delivery", "warranty", "mobile", "phone", "bill", "kharid", "vastu"),
-            ComplaintCategory.CYBER_CRIME, List.of("upi", "fraud", "scam", "otp", "bank", "account", "transaction", "hacked", "online fraud", "cyber", "password"),
+            ComplaintCategory.CYBER_CRIME, List.of("upi", "fraud", "scam", "otp", "bank", "account", "transaction", "hacked", "online fraud", "cyber", "password", "digital arrest", "sextortion"),
             ComplaintCategory.PROPERTY_CIVIL_DISPUTE, List.of("land", "property", "house", "neighbour", "neighbor", "encroach", "patta", "deed", "boundary", "nilam", "zameen", "bhoomi"),
-            ComplaintCategory.WOMEN_SAFETY_DOMESTIC_VIOLENCE, List.of("husband", "wife", "domestic", "violence", "beating", "harassment", "abuse", "dowry", "threaten", "adikraru", "mahila", "woman", "women"),
+            ComplaintCategory.WOMEN_SAFETY_DOMESTIC_VIOLENCE, List.of("husband", "wife", "domestic", "domestic violence", "violence", "beat", "beats", "beating", "hitting", "hits me", "slap", "slapping", "harassment", "abuse", "abusing", "dowry", "threaten", "adikraru", "adikkiraan", "adikkiraar", "mahila", "woman", "women"),
             ComplaintCategory.CRIMINAL_COMPLAINT, List.of("theft", "stole", "stolen", "attack", "assault", "murder", "kidnap", "police", "bike stolen", "robbery"),
             ComplaintCategory.GENERAL_LEGAL_AID, List.of("legal help", "legal aid", "advice", "guidance", "case", "notice")
     );
 
-    private static final List<String> CRITICAL_KEYWORDS = List.of("kill", "murder", "rape", "kidnap", "danger", "life threat", "suicide", "blood", "weapon", "emergency");
-    private static final List<String> HIGH_KEYWORDS = List.of("threat", "threatening", "violence", "assault", "abuse", "harassment", "fraud", "hacked", "bank fraud", "beating");
-    private static final List<String> URGENCY_KEYWORDS = List.of("urgent", "immediate", "help", "now", "danger", "emergency", "today", "quick");
+    private static final List<String> CRITICAL_KEYWORDS = List.of(
+            "kill", "kill myself", "murder", "rape", "raped", "sexual assault", "kidnap", "kidnapping",
+            "life threat", "suicide", "suicidal", "self-harm", "self harm", "want to die", "end my life",
+            "blood", "bleeding", "weapon", "weapons", "emergency", "attacking",
+            "tharkolai", "saaganum", "saganum", "adichu konnuduvaan",
+            "கொலை", "தற்கொலை", "சாகணும்", "ஆபத்து", "आत्महत्या", "खुदकुशी"
+    );
+    private static final List<String> HIGH_KEYWORDS = List.of(
+            "threat", "threaten", "threatening", "violence", "domestic violence", "assault",
+            "abuse", "abusing", "abused", "harassment", "harassing", "fraud", "hacked",
+            "bank fraud", "beat", "beats", "beating", "hitting", "hits me", "slapping",
+            "dowry", "torture", "adikkiraan", "adikkiraar", "adikraru", "maarpeet",
+            "அடிக்கிறான்", "அடிக்கிறார்", "வன்முறை", "கொடுமை", "मारपीट", "घरेलू हिंसा"
+    );
+    private static final List<String> URGENCY_KEYWORDS = List.of("urgent", "immediate", "immediately", "help me now", "daily", "danger", "emergency", "today");
 
     @Transactional
     public AIResult analyzeAndSave(Complaint complaint) {
@@ -109,7 +121,7 @@ public class FallbackAIAnalysisService {
             int score = 0;
             List<String> localMatched = new ArrayList<>();
             for (String keyword : entry.getValue()) {
-                if (text.contains(keyword.toLowerCase())) {
+                if (containsBounded(text, keyword)) {
                     score++;
                     localMatched.add(keyword);
                 }
@@ -125,35 +137,47 @@ public class FallbackAIAnalysisService {
     }
 
     private int calculatePriorityScore(String text, ComplaintCategory category, boolean sensitive) {
+        if (countAny(text, CRITICAL_KEYWORDS) > 0) {
+            return 95;
+        }
         int score = switch (category) {
             case WOMEN_SAFETY_DOMESTIC_VIOLENCE -> 70;
             case CRIMINAL_COMPLAINT -> 60;
-            case CYBER_CRIME -> 55;
+            case CYBER_CRIME -> 60;
             case PROPERTY_CIVIL_DISPUTE -> 40;
-            case LABOUR_DISPUTE -> 35;
-            case CONSUMER_COMPLAINT -> 30;
+            case LABOUR_DISPUTE -> 40;
+            case CONSUMER_COMPLAINT -> 40;
             case GENERAL_LEGAL_AID -> 20;
         };
-        score += countAny(text, CRITICAL_KEYWORDS) * 15;
-        score += countAny(text, HIGH_KEYWORDS) * 8;
-        score += countAny(text, URGENCY_KEYWORDS) * 5;
-        if (sensitive) score += 12;
-        return Math.max(0, Math.min(100, score));
+        int highHits = countAny(text, HIGH_KEYWORDS);
+        if (highHits > 0) {
+            score = Math.max(score, 75) + Math.min(10, highHits * 5);
+        }
+        score += Math.min(10, countAny(text, URGENCY_KEYWORDS) * 5);
+        if (sensitive) score += 15;
+        return Math.max(15, Math.min(100, score));
     }
 
     private PriorityLevel priorityLevel(int score) {
-        if (score >= 90) return PriorityLevel.CRITICAL;
-        if (score >= 70) return PriorityLevel.HIGH;
-        if (score >= 40) return PriorityLevel.MEDIUM;
+        if (score >= 85) return PriorityLevel.CRITICAL;
+        if (score >= 65) return PriorityLevel.HIGH;
+        if (score >= 35) return PriorityLevel.MEDIUM;
         return PriorityLevel.LOW;
     }
 
     private int countAny(String text, List<String> keywords) {
         int count = 0;
         for (String keyword : keywords) {
-            if (text.contains(keyword.toLowerCase())) count++;
+            if (containsBounded(text, keyword)) count++;
         }
         return count;
+    }
+
+    private boolean containsBounded(String text, String keyword) {
+        if (text == null || text.isEmpty() || keyword == null || keyword.isEmpty()) return false;
+        // Unicode-aware word/phrase boundary prevents substring false positives (e.g. diesel, studies, skill, grape)
+        Pattern p = Pattern.compile("(?<!\\p{L})(?<!\\p{N})" + Pattern.quote(keyword.toLowerCase(Locale.ROOT)) + "(?!\\p{L})(?!\\p{N})", Pattern.UNICODE_CHARACTER_CLASS);
+        return p.matcher(text).find();
     }
 
     private String normalize(String text) {

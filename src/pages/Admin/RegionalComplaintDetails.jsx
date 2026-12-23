@@ -397,7 +397,7 @@ export default function RegionalComplaintDetails() {
                   {aiResult.recommendedAuthority || complaint.authority || "Tahsildar / RDO / Taluk Office, Coimbatore"}
                 </p>
                 <p className="text-[11px] text-[#65736D] font-medium">
-                  Official grievance routing verified based on Tamil Nadu administrative & revenue jurisdiction.
+                  Suggested authority routing based on Tamil Nadu district &amp; subject mapping (informational).
                 </p>
               </div>
 

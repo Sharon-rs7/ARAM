@@ -86,9 +86,9 @@ export const translations = {
       uploadBadge: "Deep OCR Ready",
       connectTitle: "Connect",
       connectSubtitle: "Human Legal Guides",
-      connectDesc: "Get connected with an accredited District Legal Guide when human support is needed.",
+      connectDesc: "Get connected with a volunteer District Legal Guide when human support is needed.",
       connectAction: "Find a Guide",
-      connectBadge: "DLSA Accredited"
+      connectBadge: "Volunteer Guided"
     },
     aiHuman: {
       tag: "AI + Human Synergy",
@@ -338,7 +338,7 @@ export const translations = {
     },
     submitComplaint: {
       headerTitle: "Citizen Grievance & Legal Filing",
-      headerSubtitle: "Tamil Nadu Legal Services Authority • Official Grievance & Redressal Registry",
+      headerSubtitle: "Experimental Civic Legal Assistance & Informational Guidance",
       aiGuidedTab: "AI-Guided Filing (5 Stages)",
       directFormTab: "Direct Form (Single Page)",
       stageOf: "Stage {step} of 5",
@@ -657,9 +657,9 @@ export const translations = {
       uploadBadge: "OCR சரிபார்ப்பு தயார்",
       connectTitle: "நேரடி வழிகாட்டி",
       connectSubtitle: "சட்ட தன்னார்வலர்கள்",
-      connectDesc: "நேரடி மனித உதவி தேவைப்படும் போது சான்றளிக்கப்பட்ட மாவட்ட சட்ட வழிகாட்டிகளுடன் இணையுங்கள்.",
+      connectDesc: "நேரடி மனித உதவி தேவைப்படும் போது தன்னார்வ மாவட்ட சட்ட வழிகாட்டிகளுடன் இணையுங்கள்.",
       connectAction: "வழிகாட்டியை அணுக",
-      connectBadge: "DLSA அங்கீகாரம்"
+      connectBadge: "தன்னார்வ வழிகாட்டுதல்"
     },
     aiHuman: {
       tag: "AI மற்றும் மனித ஒருங்கிணைப்பு",
@@ -905,7 +905,7 @@ export const translations = {
     },
     submitComplaint: {
       headerTitle: "குடிமக்கள் குறை & சட்டப் பதிவு",
-      headerSubtitle: "தமிழ்நாடு சட்டப் பணிகள் ஆணைக்குழு • அதிகாரப்பூர்வ குறைதீர்ப்புப் பதிவகம்",
+      headerSubtitle: "தமிழ்நாடு சட்ட உதவி தகவல் மற்றும் தன்னார்வ வழிகாட்டுதல் தளம் (சோதனைத் தளம்)",
       aiGuidedTab: "AI வழிகாட்டுதல் பதிவு (5 நிலைகள்)",
       directFormTab: "நேரடி படிவம் (ஒற்றைப் பக்கம்)",
       stageOf: "நிலை {step} / 5",
@@ -1224,9 +1224,9 @@ export const translations = {
       uploadBadge: "गहन OCR तैयार",
       connectTitle: "गाइड से जुड़ें",
       connectSubtitle: "मानव कानूनी गाइड",
-      connectDesc: "जिला कानूनी सेवा प्राधिकरण (DLSA) के मान्यता प्राप्त गाइड से जुड़ें।",
+      connectDesc: "मानवीय सहायता आवश्यक होने पर स्वयंसेवी जिला कानूनी गाइड से जुड़ें।",
       connectAction: "गाइड खोजें",
-      connectBadge: "DLSA मान्यता प्राप्त"
+      connectBadge: "स्वयंसेवी मार्गदर्शन"
     },
     aiHuman: {
       tag: "AI और मानवीय सहयोग",
@@ -1472,7 +1472,7 @@ export const translations = {
     },
     submitComplaint: {
       headerTitle: "नागरिक शिकायत और कानूनी याचिका",
-      headerSubtitle: "तमिलनाडु कानूनी सेवा प्राधिकरण • आधिकारिक शिकायत एवं निवारण रजिस्ट्री",
+      headerSubtitle: "प्रयोगात्मक नागरिक कानूनी सहायता एवं सूचना मार्गदर्शन मंच",
       aiGuidedTab: "AI-निर्देशित याचिका (5 चरण)",
       directFormTab: "सीधा फॉर्म (एकल पृष्ठ)",
       stageOf: "चरण {step} / 5",

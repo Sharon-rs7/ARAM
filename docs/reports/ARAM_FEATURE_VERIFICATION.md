@@ -37,3 +37,12 @@ Status legend:
 - **Landing Branding:** Replaced political portrait with `/assets/aram_legal_hero.jpg` and updated independent initiative strings (`vite build` & `23/23` Vitest passing).
 - **Women Privacy Complaints (`2026-12-22`):** **Working and verified** — Auto-sets `womenSensitive=true`, `preferredHelperGender=FEMALE`, and `identityVisibility=HIDDEN`; UI exposes explicit privacy dropdown (`SubmitComplaint.jsx`); `MapperService` masks `userName` to `"Protected Identity"`/`"Citizen (<District>)"` for guides/non-owners (`CommunicationIntegrationTest.mapperServiceMasksIdentityForHiddenWomenPrivacyComplaints`, **55/55 Maven**).
 - **Pre-Inference AI Safety (`2026-12-22`):** **Working and verified** — Prompt-injection refusal (`SAFETY_REFUSAL`) and emergency escalation (`112`/`181`/`1930`/`1098`/`15100`) run before LLM calls (**81/81 Pytest**).
+
+
+---
+
+## Update: 23 December 2026 — Remediation Verification Evidence
+- **Java Backend (`mvnw.cmd test`)**: 60 tests run, 0 failures, 0 errors, 0 skipped (includes 4 new tests in `ClaudeRemediationRegressionTest`).
+- **Python AI & Safety (`pytest tests/test_claude_remediation.py -v`)**: 19 passed in 0.21s.
+- **Frontend Regression (`npx vitest run src/__tests__/ClaudeRemediation.test.jsx`)**: 2 passed in 161ms.
+- **Frontend Production Build (`npm run build`)**: Succeeded in 18.89s.

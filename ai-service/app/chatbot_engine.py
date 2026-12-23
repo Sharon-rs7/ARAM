@@ -757,6 +757,7 @@ def ask_chatbot_engine(
             "is_greeting": False,
             "grounded": True,
             "humanReviewRequired": True,
+            "emergency": True,
             "disclaimer": DISCLAIMER,
             "sessionId": session_key,
         }
@@ -1365,6 +1366,7 @@ def ask_chatbot_engine(
             "reply": multi_reply,
             "answer": multi_reply,
             "subCases": case_items,
+            "recommendedAuthority": ", ".join(dict.fromkeys(item.get("authority", "") for item in case_items if item.get("authority"))) or "District Legal Services Authority",
             "options": [],
             "is_conversational": True,
             "is_greeting": False,

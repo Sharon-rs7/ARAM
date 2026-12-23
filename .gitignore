@@ -30,3 +30,8 @@ _cleanup_archive/
 .idea/
 scratch/
 docs/legacy_reports/
+
+# Local H2 database files (never commit)
+*.mv.db
+*.trace.db
+aram-backend/data/

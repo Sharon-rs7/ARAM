@@ -21,6 +21,8 @@ public class LegalAidApplication {
     }
 
     @Bean
+    @org.springframework.context.annotation.Profile({"dev", "demo"})
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
     public CommandLineRunner demoUserSeeder(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         return args -> {
             if (userRepository.count() == 0) {

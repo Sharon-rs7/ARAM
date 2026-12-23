@@ -1175,9 +1175,13 @@ public class AdminController {
             ));
         }
 
-        String pass = (request.password() != null && !request.password().trim().isEmpty())
-                ? request.password().trim()
-                : "Admin@123";
+        if (request.password() == null || request.password().trim().length() < 8) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Password is required and must be at least 8 characters long when creating a Regional Admin."
+            ));
+        }
+        String pass = request.password().trim();
 
         User admin = new User();
         admin.setName(request.name().trim());

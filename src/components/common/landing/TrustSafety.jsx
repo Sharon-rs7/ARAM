@@ -18,8 +18,8 @@ const TrustSafety = () => {
     },
     {
       icon: Users,
-      title: "Accredited Human Review Pathways",
-      desc: "Citizens can escalate their matters to local Legal Guides and District Legal Services Authorities (DLSA)."
+      title: "Volunteer Human Review Pathways",
+      desc: "Citizens can request review from volunteer Legal Guides and get guidance on contacting District Legal Services Authorities (DLSA)."
     },
     {
       icon: Lock,

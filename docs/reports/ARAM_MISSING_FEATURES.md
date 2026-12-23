@@ -13,3 +13,10 @@
 9. **Live Hosting Secrets & Redis Multi-Node Backing (`2026-12-22`):** While `RateLimitingFilter` and `WebSocketTicketService` work reliably on single instances, distributed Redis backing should be added before horizontal multi-replica scaling, alongside operator provisioning of `.env` credentials (`DB_*`, `MONGO_URI`, `REDIS_*`, `GOOGLE_CLIENT_ID`, SMTP, MSG91/Twilio, Meta WhatsApp). See [ARAM_FINAL_HOSTING_READINESS_REPORT.md](file:///e:/ARAM-main/docs/reports/ARAM_FINAL_HOSTING_READINESS_REPORT.md).
 
 - **SOP Update (`2026-12-22`):** See [ARAM_SOP_COMPLIANCE_MATRIX.md](file:///e:/ARAM-main/docs/reports/ARAM_SOP_COMPLIANCE_MATRIX.md) & [ARAM_FINAL_BLOCKER_REGISTER.md](file:///e:/ARAM-main/docs/reports/ARAM_FINAL_BLOCKER_REGISTER.md). Remaining open items: ClamAV malware sidecar (`BLK-06`), verified DPDP Grievance Officer/business details (`BLK-05`), live Docker/DB/provider credentials (`BLK-01`/`BLK-02`), and approved snapshot/`auth-service/` cleanup (`BLK-03`/`BLK-04`).
+
+
+---
+
+## Update: 23 December 2026 — Remaining Items Post-Remediation
+- **User Approval Pending:** Removal of committed `aram-backend/data/aram_db.mv.db` from Git tracking and optional deletion of unused `public/assets/cm_vijay_hero.png`.
+- **Live Browser E2E:** Role-based UI click-through across all 4 roles against live local servers (`5173`, `8082`, `8000`) remains recommended before production release.

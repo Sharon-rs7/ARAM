@@ -125,9 +125,11 @@ def classify_intent(text: str) -> Tuple[str, Dict[str, Any]]:
         for k in LEGAL_DOMAIN_KEYWORDS
     )
 
-    # 1. Check Emergency First
-    if any(k in clean_lower for k in EMERGENCY_KEYWORDS):
-        return INTENTS["EMERGENCY"], {"confidence": 0.99, "reason": "emergency_keyword_detected"}
+    # 1. Check Emergency First (delegated to unified boundary-safe emergency_engine)
+    from app.safety.emergency_engine import check_emergency
+    emergency = check_emergency(clean)
+    if emergency:
+        return INTENTS["EMERGENCY"], {"confidence": 0.99, "reason": "emergency_keyword_detected", "alert_type": emergency["alert_type"]}
 
     # 2. Check In-Chat Submit Complaint Trigger (only if short imperative)
     if word_count <= 8:
