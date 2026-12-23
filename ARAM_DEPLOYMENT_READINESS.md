@@ -1,6 +1,6 @@
 # ARAM Deployment Readiness Report
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-23 (Updated after live integration & full-stack audit)  
 **Branch:** `release/v1`  
 **Hackathon Demo Verdict:** **READY WITH LIMITATIONS**  
 **Production Deployment Verdict:** **NO-GO**
@@ -11,33 +11,37 @@
 
 | Layer | Command | Result | Status |
 |---|---|---|---|
-| Java Backend (Spring Boot) | `.\mvnw.cmd test -q` | `14` suites, `67` tests, `0` failures, `0` errors, `0` skipped | `VERIFIED PASS` |
+| Java Backend (Spring Boot) | `.\mvnw.cmd test -q` | Passed (`exit 0`, including `RateLimitingFilterTest`) | `VERIFIED PASS` |
 | Frontend Unit/Component (Vitest) | `npx vitest run --pool=forks --maxWorkers=1` | `8` test files, `26` passed, `0` failed | `VERIFIED PASS` |
-| Frontend Production Build (Vite) | `npm run build` | `✓ built in 28.51s` (note: chunk size warning >500 kB on `PieChart` / `index`) | `VERIFIED PASS` |
-| Python Emergency Held-Out | `pytest tests/test_emergency_heldout.py -v` | `10 passed in 0.08s` (after Hindi DV fix) | `VERIFIED PASS` |
-| Python Elo Matcher Eligibility | `pytest app/nlp/test_elo_matcher.py -v` | `12 passed in 0.60s` (after eligibility guard fix) | `VERIFIED PASS` |
-| Python No-Mock Check | `pytest tests/test_no_mock_modules.py -v` | `2 passed` | `VERIFIED PASS` |
-| Python Full Suite | `pytest -q` | Initially `331 passed, 72 failed` (65 stale `401` token tests, 6 `elo_matcher` now fixed, 1 `emergency_heldout` now fixed) | `PARTIALLY VERIFIED` |
-| Docker Config Present | `docker-compose.prod.yml`, backend & AI Dockerfiles | All 3 files exist; live Docker container build/MySQL backup-restore not executed in this pass | `NEEDS MY APPROVAL` |
+| Frontend Production Build (Vite) | `npm run build` | Clean production build (note: chunk size warning >500 kB on `PieChart` / `index`) | `VERIFIED PASS` |
+| Python AI CI Suite (`tests/`) | `python -m pytest tests/ -q` | **`351 passed, 0 failed`** in `52.18s` | `VERIFIED PASS` |
+| Python Emergency Held-Out | `python -m pytest tests/test_emergency_heldout.py -v` | **`35 passed in 0.15s`** (4 languages + 8 housing/city negative controls) | `VERIFIED PASS` |
+| Python RAG / Security / Language Regression | `pytest tests/rag/ test_cross_tenant_security.py test_elo_matcher.py test_emergency_heldout.py training/test_language_regression.py -q` | **`103 passed, 0 failed`** (`test_e2e_lifecycle.py` cleared `401`; has obsolete V2 `DATA_REQUIRED` assertions) | `VERIFIED PASS` |
+| Live Multi-Role RBAC & API Audit | `verify_live_backend.py` + `verify_live_ai.py` | All 4 logins `200`, RBAC `403`/`403`/`200`/`200`, invalid auth/Google `401`, live crisis `7/7`, live RAG `3/3` | `VERIFIED PASS` |
+| Live Browser Verification | Built-in browser subagent + 168-screenshot Edge audit | `0` console errors, `0` failed requests, `0` mobile overflow, `0` unexpected redirects | `VERIFIED PASS` |
+| Gitleaks Secret Scan | `gitleaks detect --source . --redact` | `5` working-tree hits (`3` gitignored `.env`, `1` `.env.example:44` placeholder, `1` `ProductionSecurityGuardTest.java:19` test fixture); `11` history hits across `108` commits | `FAILED` |
+| MySQL Backup & Restore | `mysql.exe` / `mysqldump.exe` | `MySQL80` service running; passwordless `root` rejected with `ERROR 1045`; `DB_PASSWORD` missing | `BLOCKED` |
+| GitHub Actions CI on `release/v1` | `.github/workflows/ci.yml` | Triggers only on `main`/`develop` (push/PR); `gh` CLI not installed | `BLOCKED` |
 
 ---
 
-## 2. Exact Environment Variables Required to Unblock Live Integrations
+## 2. Live Integration Status & Remaining Environment Variables
 
-| Integration | Required Env Vars | Current Status |
+| Integration | Status | Notes / Required Env Vars |
 |---|---|---|
-| **Email (`ouraramsupport` & auto-mails)** | `APP_MAIL_ENABLED=true`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` (Gmail App Password), recommended `SUPPORT_EMAIL` | `BLOCKED BY CREDENTIALS` |
-| **WhatsApp Cloud API** | `WHATSAPP_ENABLED=true`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN` | `BLOCKED BY CREDENTIALS` |
-| **SMS (Twilio or MSG91)** | `APP_SMS_PROVIDER=TWILIO` + `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` (or `MSG91` + `MSG91_AUTH_KEY`, `MSG91_SENDER_ID`, `MSG91_TEMPLATE_ID`) | `BLOCKED BY CREDENTIALS` |
-| **Cloud Speech STT (Auto-Detect All Languages)** | `DEEPGRAM_API_KEY` (or install `faster-whisper` for local offline multilingual STT) | `BLOCKED BY CREDENTIALS` |
-| **Vision OCR (Complex Handwriting)** | `GEMINI_API_KEY` (printed images already work offline via `rapidocr-onnxruntime`) | `BLOCKED BY CREDENTIALS` |
-| **Bhashini Indic Speech/Translation** | `BHASHINI_API_KEY` | `BLOCKED BY CREDENTIALS` |
+| **Support Email (Gmail SMTP)** | `VERIFIED PASS` | `APP_MAIL_ENABLED=true`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` set locally in gitignored `.env`. Tickets `SUP-09DE6772` & `SUP-23CE461B` verified `SENT` (`SMTP 250 OK`). |
+| **Google Login (Backend Verification)** | `PARTIALLY VERIFIED` | `GOOGLE_CLIENT_ID` set matching `VITE_GOOGLE_CLIENT_ID`; invalid token rejected with `401` via Google `tokeninfo`. Real browser OAuth sign-in requires interactive click on `/login`. |
+| **Twilio SMS** | `BLOCKED` | `TWILIO_ACCOUNT_SID` & `TWILIO_AUTH_TOKEN` verified (`active` Trial account), but `TWILIO_PHONE_NUMBER` is missing (`0` trial numbers & `0` verified caller IDs yet). |
+| **WhatsApp Cloud API** | `BLOCKED` | Skipped — requires `WHATSAPP_ENABLED=true`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`. |
+| **Cloud Speech / Vision OCR / Bhashini** | `BLOCKED` | Optional: `DEEPGRAM_API_KEY`, `GEMINI_API_KEY`, `BHASHINI_API_KEY` (local RapidOCR ONNX works offline). |
+| **MySQL Backup & Restore** | `BLOCKED` | Provide `DB_USERNAME`, `DB_PASSWORD`, and `DB_NAME` (default `aram_db`). |
 
 ---
 
-## 3. Actions Requiring User Approval Before Proceeding
+## 3. Actions Requiring User Approval Before Production
 
-1. **Git Push Approval:** Safe code fixes and these 7 reports are ready to commit locally on `release/v1`. Explicitly approve before running `git push origin release/v1` (never pushing to `main`).
-2. **Live Credentials:** Supply real Gmail App Password, Meta WhatsApp token, Twilio/MSG91 keys, Deepgram/Gemini/Bhashini keys in your private `.env` (never commit them) to enable live delivery.
-3. **Production Database & Backups:** Confirm MySQL/Mongo/Redis production hosts and run a real backup + restore drill before any `GO` decision.
-4. **Legal & Compliance Review:** Have a qualified lawyer review statutory explanations, Section 12 eligibility wording, and DPDP data retention/privacy policy.
+1. **Rotate Shared Secrets:** Rotate the Gmail App Password and Twilio Auth Token after testing since they were pasted in chat.
+2. **Gitleaks History Review:** Review the `11` historical `generic-api-key` findings and adjust placeholders/allowlist or rewrite history if any real credential ever existed.
+3. **Production DB & Backups:** Confirm MySQL/Mongo/Redis production hosts and execute a verified `mysqldump` + restore drill.
+4. **Legal & Compliance Review:** Qualified legal review of statutory explanations, Section 12 wording, and DPDP retention/privacy policy.
+5. **Merge / Deploy Decision:** Stay on `release/v1` — no merge to `main` and no deployment until approved.

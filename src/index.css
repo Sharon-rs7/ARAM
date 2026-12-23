@@ -343,9 +343,18 @@
 [data-theme="dark"] .bg-\[\#F7F1E6\],
 .dark .bg-\[\#FAF8F2\],
 [data-theme="dark"] .bg-\[\#FAF8F2\],
+.dark .bg-\[\#FAF8F2\]\/70,
+[data-theme="dark"] .bg-\[\#FAF8F2\]\/70,
+.dark .bg-\[\#FAF8F5\],
+[data-theme="dark"] .bg-\[\#FAF8F5\],
 .dark .bg-\[\#FEFDFA\],
 [data-theme="dark"] .bg-\[\#FEFDFA\] {
   background-color: #11211C !important;
+}
+
+.dark .bg-\[\#DCEBDD\]\/60,
+[data-theme="dark"] .bg-\[\#DCEBDD\]\/60 {
+  background-color: #1A382D !important;
 }
 
 .dark .bg-\[\#E8F3ED\],
