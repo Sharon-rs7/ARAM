@@ -104,4 +104,41 @@ public class Phase3SupportAndAclTest {
         mockMvc.perform(get("/api/complaints/" + c.getId() + "/messages").header("Authorization", "Bearer " + wrongAdminTok))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void supportTicketRecordsPendingThenFailedOnFailingMailServer() throws Exception {
+        // With mail disabled/failing in test profile, emailStatus starts PENDING and transitions to FAILED (never SENT)
+        var res = mockMvc.perform(post("/api/support/contact")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Mail Fail Test\",\"email\":\"fail.test@aram.local\",\"subject\":\"Mail Check\",\"message\":\"Testing failure tracking\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.ticketId").isNumber())
+                .andReturn();
+
+        Long ticketId = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(res.getResponse().getContentAsString())
+                .get("ticketId").asLong();
+
+        var saved = supportTicketRepository.findById(ticketId).orElseThrow();
+        assertEquals("FAILED", saved.getEmailStatus());
+
+        // Admin can update status and reply
+        User admin = ensureUser("p3.admin@aram.local", "9444444442", Role.ADMIN, "GLOBAL");
+        String adminTok = jwtUtil.generateAccessToken(admin.getId(), admin.getEmail(), admin.getRole(), admin.getTokenVersion());
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/support/admin/tickets/" + ticketId + "/status")
+                .header("Authorization", "Bearer " + adminTok)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"IN_PROGRESS\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+
+        mockMvc.perform(post("/api/support/admin/tickets/" + ticketId + "/reply")
+                .header("Authorization", "Bearer " + adminTok)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reply\":\"We received your ticket and are reviewing it.\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REPLIED"));
+    }
 }
