@@ -605,7 +605,7 @@ export default function MyAnalytics() {
                       className={`px-2.5 py-1 rounded-lg transition border cursor-pointer ${
                         activeTab === t.id
                           ? "bg-slate-900 border-slate-900 text-white font-extrabold"
-                          : "bg-slate-50 hover:bg-slate-100 border-slate-150"
+                          : "bg-slate-50 hover:bg-slate-100 border-slate-150 text-[#18332B] dark:text-[#E2ECE7]"
                       }`}
                     >
                       {t.label}

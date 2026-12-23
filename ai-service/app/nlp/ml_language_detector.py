@@ -87,15 +87,17 @@ class MLLanguageDetector:
         words = set(cleaned.lower().split())
 
         tanglish_keywords = {
-            "sambalam", "enaku", "ennoda", "tharala", "tarala", "kudukala", "maasam", "masam",
-            "velai", "velay", "rendu", "moonu", "illai", "illa", "latcham", "prachanai", "prachana",
-            "enaku", "romba", "nalla", "iruku", "panam", "nilam", "vivasayam", "yenna", "enna",
-            "nadanthuchu", "thanga", "macha", "panni"
+            "sambalam", "enaku", "enakku", "ennoda", "tharala", "tarala", "kudukala", "maasam", "masam",
+            "velai", "velay", "rendu", "moonu", "illai", "illa", "illama", "latcham", "prachanai", "prachana",
+            "romba", "nalla", "iruku", "irukku", "panam", "nilam", "vivasayam", "yenna", "enna",
+            "nadanthuchu", "thanga", "macha", "panni", "panna", "pannunga", "pannum", "vaadagai",
+            "vadagai", "soldrar", "solrar", "tharrar", "venum", "kudunga"
         }
         hinglish_keywords = {
             "mujhe", "mujhae", "nahi", "nahii", "nahee", "mili", "milee", "mahine", "maheene",
             "paisa", "kam", "ghar", "zamin", "jameen", "baki", "dikhkat", "shikayat", "thana",
-            "malk", "maalk", "paise", "nhi", "nhii", "macha", "yaar"
+            "malk", "maalk", "paise", "nhi", "nhii", "macha", "yaar", "raha", "rahi", "rahe",
+            "bohot", "bahut", "paani", "jama", "karni", "karna", "karein", "aur"
         }
         english_keywords = {
             "is", "the", "from", "to", "in", "on", "at", "for", "with", "by", "of", "and", "a", "an", 

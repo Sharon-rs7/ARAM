@@ -174,7 +174,7 @@ const RegisterForm = () => {
       <div className="space-y-1.5 mb-5 sm:mb-6 text-left">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCEBDD] dark:bg-emerald-950/60 border border-[#C5DDC6] dark:border-emerald-800/40 text-[10px] sm:text-[11px] font-bold text-[#163D32] dark:text-emerald-300 uppercase tracking-wider">
           <Sparkles size={12} className="text-[#1F5948] dark:text-emerald-400" />
-          <span>{t("auth.register.badge", "Official Civic Registration")}</span>
+          <span>{t("auth.register.badge", "Free Citizen Account (Student Project)")}</span>
         </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-[#18332B] dark:text-white tracking-tight">
           {t("auth.register.title", "Create Citizen Profile")}

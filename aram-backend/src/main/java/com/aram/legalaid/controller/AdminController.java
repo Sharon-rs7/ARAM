@@ -555,40 +555,60 @@ public class AdminController {
     }
 
     @PostMapping({"/helpers", "/volunteers"})
-    public ResponseEntity<UserResponse> createHelper(@Valid @RequestBody CreateVolunteerRequest request, Principal principal) {
+    public ResponseEntity<Map<String, Object>> createHelper(@Valid @RequestBody CreateVolunteerRequest request, Principal principal) {
+        return inviteHelper(request, principal);
+    }
+
+    @PostMapping("/helpers/invite")
+    public ResponseEntity<Map<String, Object>> inviteHelper(@Valid @RequestBody CreateVolunteerRequest request, Principal principal) {
+        if (!emailService.isMailConfigured()) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "success", false,
+                "error", "MAIL_NOT_CONFIGURED",
+                "message", "Email service is not configured. Configure SMTP settings before inviting a Legal Guide."
+            ));
+        }
         if (userRepository.existsByEmail(request.email())) {
             throw new com.aram.legalaid.exception.BadRequestException("Email already exists");
         }
         if (userRepository.existsByMobile(request.mobile())) {
-            throw new com.aram.legalaid.exception.BadRequestException("Mobile number already in use");
+            throw new com.aram.legalaid.exception.BadRequestException("Mobile number already exists");
         }
 
         String adminName = principal != null ? principal.getName() : "admin@gmail.com";
         User currentUser = userRepository.findByEmail(adminName).orElse(null);
-
-        // If regional admin, strictly lock to their region; otherwise use requested district
         String district = request.district();
         if (currentUser != null && currentUser.getRole() == Role.ADMIN && currentUser.getDistrict() != null && !currentUser.getDistrict().equalsIgnoreCase("GLOBAL")) {
             district = currentUser.getDistrict();
         } else if (district == null || district.trim().isEmpty()) {
             district = "Salem";
         }
-        
+
+        String token = UUID.randomUUID().toString();
+        GuideInvitation invitation = new GuideInvitation();
+        invitation.setEmail(request.email().trim().toLowerCase());
+        invitation.setToken(token);
+        invitation.setName(request.name().trim());
+        invitation.setDistrict(district);
+        invitation.setLanguages(request.languagesKnown());
+        invitation.setSpecializations(request.specializationCategories());
+        invitation.setWomenSensitive(request.canHandleSensitiveCases());
+        invitation.setExpiryTime(LocalDateTime.now().plusDays(7));
+        guideInvitationRepository.save(invitation);
+
         User helper = new User();
         helper.setName(request.name().trim());
         helper.setEmail(request.email().trim().toLowerCase());
         helper.setMobile(request.mobile().trim());
         helper.setRole(Role.HELPER);
-        helper.setStatus(UserStatus.ACTIVE);
-        helper.setHelperVerified(true);
-        helper.setDistrict(district);
-        
-        String tempPassword = "Helper@123";
-        helper.setPasswordHash(passwordEncoder.encode(tempPassword));
-        helper.setForcePasswordChange(false);
-        helper.setProfileCompleted(true);
-        
+        helper.setStatus(UserStatus.INACTIVE); // Pending activation
+        helper.setHelperVerified(false);
+
+        // Random secure password to prevent direct logins before acceptance
+        helper.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+        helper.setForcePasswordChange(true);
         helper.setGender(request.gender() != null ? request.gender() : "OTHER");
+        helper.setDistrict(district);
         helper.setLanguagesKnown(request.languagesKnown() != null ? request.languagesKnown() : "Tamil,English");
         helper.setSpecializationCategories(request.specializationCategories() != null ? request.specializationCategories() : "GENERAL_LEGAL_AID");
         helper.setMaxActiveCases(request.maxActiveCases() > 0 ? request.maxActiveCases() : 5);
@@ -597,99 +617,9 @@ public class AdminController {
         helper.setServiceArea(request.serviceArea() != null ? request.serviceArea() : "Legal Triage");
         helper.setSubSpecializations(request.subSpecializations() != null ? request.subSpecializations() : "General Practice");
         helper.setExperienceLevel(request.experienceLevel() != null ? request.experienceLevel() : "Intermediate");
-        helper.setAvailabilityStatus("AVAILABLE");
-        helper.setCurrentActiveCases(0);
-        
-        User saved = userRepository.save(helper);
-
-        // Create LegalGuideProfile
-        com.aram.legalaid.model.LegalGuideProfile guideProfile = new com.aram.legalaid.model.LegalGuideProfile();
-        guideProfile.setUserId(saved.getId());
-        guideProfile.setFullName(saved.getName());
-        guideProfile.setEmail(saved.getEmail());
-        guideProfile.setPhone(saved.getMobile());
-        guideProfile.setGender(saved.getGender());
-        guideProfile.setDistrict(saved.getDistrict());
-        guideProfile.setServiceAreas(saved.getServiceArea());
-        guideProfile.setLanguagesKnown(saved.getLanguagesKnown());
-        guideProfile.setSupportsTanglish(saved.isSupportsTanglish());
-        guideProfile.setSupportsHinglish(saved.isSupportsHinglish());
-        guideProfile.setCanReadTamil(saved.isCanReadTamil());
-        guideProfile.setCanReadHindi(saved.isCanReadHindi());
-        guideProfile.setExpertiseCategories(saved.getSpecializationCategories());
-        
-        int expYears = 2;
-        try {
-            if (saved.getExperienceLevel() != null) {
-                String expStr = saved.getExperienceLevel().replaceAll("[^0-9]", "");
-                if (!expStr.isEmpty()) expYears = Integer.parseInt(expStr);
-            }
-        } catch (Exception e) {}
-        guideProfile.setExperienceYears(expYears);
-        guideProfile.setMaxCaseCapacity(saved.getMaxActiveCases());
-        guideProfile.setCurrentWorkload(0);
-        guideProfile.setAvailable(true);
-        guideProfile.setWomenSupportTrained(saved.isWomenSupportTrained());
-        guideProfile.setVerificationStatus("VERIFIED");
-        guideProfileRepository.save(guideProfile);
-
-        // Create performance profile (Level 1 Beginner, credits = 0)
-        com.aram.legalaid.model.LegalGuidePerformanceProfile perf = levelService.getOrCreatePerformanceProfile(saved.getId());
-        perf.setCurrentLevelNumber(1);
-        perf.setCurrentLevelName("Beginner Legal Guide");
-        perf.setCreditScore(0);
-        performanceProfileRepository.save(perf);
-
-        auditLogService.log("LEGAL_GUIDE_CREATED", adminName, "Admin created volunteer account and Legal Guide profile: " + request.email() + " with temp password " + tempPassword);
-        
-        return ResponseEntity.ok(mapperService.toUserResponse(saved));
-    }
-
-    @PostMapping("/helpers/invite")
-    public ResponseEntity<Map<String, Object>> inviteHelper(@Valid @RequestBody CreateVolunteerRequest request, Principal principal) {
-        if (userRepository.existsByEmail(request.email())) {
-            throw new com.aram.legalaid.exception.BadRequestException("Email already exists");
-        }
-        if (userRepository.existsByMobile(request.mobile())) {
-            throw new com.aram.legalaid.exception.BadRequestException("Mobile number already exists");
-        }
-
-        String token = UUID.randomUUID().toString();
-        GuideInvitation invitation = new GuideInvitation();
-        invitation.setEmail(request.email().trim().toLowerCase());
-        invitation.setToken(token);
-        invitation.setName(request.name().trim());
-        invitation.setDistrict(request.district());
-        invitation.setLanguages(request.languagesKnown());
-        invitation.setSpecializations(request.specializationCategories());
-        invitation.setWomenSensitive(request.canHandleSensitiveCases());
-        invitation.setExpiryTime(LocalDateTime.now().plusDays(7));
-        guideInvitationRepository.save(invitation);
-
-        User helper = new User();
-        helper.setName(request.name());
-        helper.setEmail(request.email().trim().toLowerCase());
-        helper.setMobile(request.mobile());
-        helper.setRole(Role.HELPER);
-        helper.setStatus(UserStatus.INACTIVE); // Pending activation
-        helper.setHelperVerified(false);
-        
-        // Random secure password to prevent direct logins before acceptance
-        helper.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
-        helper.setForcePasswordChange(true);
-        helper.setGender(request.gender());
-        helper.setDistrict(request.district());
-        helper.setLanguagesKnown(request.languagesKnown());
-        helper.setSpecializationCategories(request.specializationCategories());
-        helper.setMaxActiveCases(request.maxActiveCases() > 0 ? request.maxActiveCases() : 5);
-        helper.setWomenSupportTrained(request.womenSupportTrained());
-        helper.setCanHandleSensitiveCases(request.canHandleSensitiveCases());
-        helper.setServiceArea(request.serviceArea());
-        helper.setSubSpecializations(request.subSpecializations());
-        helper.setExperienceLevel(request.experienceLevel());
         helper.setAvailabilityStatus("UNAVAILABLE");
         helper.setCurrentActiveCases(0);
-        
+
         User saved = userRepository.save(helper);
 
         // Create LegalGuideProfile
@@ -703,7 +633,7 @@ public class AdminController {
         guideProfile.setServiceAreas(saved.getServiceArea());
         guideProfile.setLanguagesKnown(saved.getLanguagesKnown());
         guideProfile.setExpertiseCategories(saved.getSpecializationCategories());
-        
+
         int expYears = 2;
         try {
             if (saved.getExperienceLevel() != null) {
@@ -726,28 +656,17 @@ public class AdminController {
         perf.setCreditScore(0);
         performanceProfileRepository.save(perf);
 
-        String inviteLink = frontendUrl + "/accept-invitation?token=" + token;
-        
-        // Send invitation link via email
-        try {
-            emailService.sendGuideInvitationEmail(request.email().trim().toLowerCase(), request.name().trim(), request.district(), inviteLink);
-        } catch (Exception e) {
-            System.err.println("Failed to send guide invitation email: " + e.getMessage());
-        }
-        
-        // Log to console for development audit
-        System.out.println("====================================================================");
-        System.out.println("GUIDE INVITATION LINK GENERATED AND SENT: " + inviteLink);
-        System.out.println("====================================================================");
+        String inviteLink = frontendUrl + "/activate-account?token=" + token;
+        emailService.sendGuideInvitationEmail(request.email().trim().toLowerCase(), request.name().trim(), district, inviteLink);
 
-        String adminName = principal != null ? principal.getName() : "admin@gmail.com";
-        auditLogService.log("LEGAL_GUIDE_INVITED", adminName, "Admin invited Legal Guide: " + request.email() + " with token: " + token);
+        auditLogService.log("LEGAL_GUIDE_INVITED", adminName, "Admin invited Legal Guide: " + request.email() + " (district: " + district + ")");
 
         return ResponseEntity.ok(Map.of(
             "success", true,
-            "message", "Legal Guide invitation created successfully",
+            "message", "Legal Guide invitation email sent successfully",
             "token", token,
-            "inviteLink", inviteLink
+            "inviteLink", inviteLink,
+            "user", mapperService.toUserResponse(saved)
         ));
     }
 

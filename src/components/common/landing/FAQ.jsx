@@ -4,7 +4,7 @@ import { ChevronDown, HelpCircle, ShieldCheck } from "lucide-react";
 const faqs = [
   {
     q: "What is ARAM?",
-    a: "ARAM (அறம்) is an AI-powered civic legal aid and grievance redressal platform developed for Tamil Nadu citizens. It helps people understand their statutory rights, identify competent government authorities, organize supporting evidence, and connect with accredited human legal guides in Tamil, English, and Hindi."
+    a: "ARAM (அறம்) is an AI-powered student civic legal aid and grievance intake prototype for Tamil Nadu citizens. It helps people understand general statutory information, identify relevant authorities, organize supporting evidence, and coordinate with volunteer legal guides in Tamil, English, and Hindi."
   },
   {
     q: "Is ARAM a replacement for a lawyer or the police?",
@@ -24,7 +24,7 @@ const faqs = [
   },
   {
     q: "How does ARAM use and protect my complaint information?",
-    a: "Your privacy is protected by zero-trust architecture. Sensitive identifiers like Aadhaar numbers, biometric data, and bank details are masked automatically. Complaint details are only accessible to you and the accredited legal guide assigned to your case."
+    a: "Your privacy is protected by zero-trust architecture. Sensitive identifiers like Aadhaar numbers, biometric data, and bank details are masked automatically. Complaint details are only accessible to you and the volunteer legal guide assigned to your case."
   },
   {
     q: "Can I upload documents and evidence?",
@@ -36,7 +36,7 @@ const faqs = [
   },
   {
     q: "Can I talk to a human legal guide?",
-    a: "Yes. When filing a complaint or during AI triage, you can request support from an accredited volunteer legal guide or paralegal. Once assigned, you can chat directly with your guide through our secure in-app messaging portal."
+    a: "Yes. When filing a complaint or during AI triage, you can request support from a volunteer legal guide or paralegal contributor. Once assigned, you can chat directly with your guide through our secure in-app messaging portal."
   },
   {
     q: "What happens if ARAM cannot verify a legal provision?",

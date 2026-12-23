@@ -10,11 +10,14 @@ if sys.platform.startswith("win"):
     sys.stderr.reconfigure(encoding='utf-8')
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("INTERNAL_API_TOKEN", "test-internal-token-32-chars-long-secure!")
+from app.config import settings
 from app.main import app
 from app.mongo_logger import mongo_manager
 from app.mongo_context import create_initial_context, get_ai_context
 
 client = TestClient(app)
+INTERNAL_HEADERS = {"X-Internal-Token": settings.INTERNAL_API_TOKEN}
 
 def test_e2e_operational_lifecycle():
     print("==================================================")
@@ -40,7 +43,7 @@ def test_e2e_operational_lifecycle():
     }
     
     print("\n[STEP 1] Citizen A submits complaint to ARAM (calling FastAPI /complaint/analyze)...")
-    res = client.post("/complaint/analyze", json=payload, headers={"X-Internal-Token": "aram-secret-token-2026"})
+    res = client.post("/complaint/analyze", json=payload, headers=INTERNAL_HEADERS)
     assert res.status_code == 200
     data = res.json()
     print("[PASS] FastAPI analysis succeeded.")
@@ -86,7 +89,7 @@ def test_e2e_operational_lifecycle():
     # In ARAM backend, access checks prevent user A from calling context of user B.
     # In FastAPI, we simulate this policy validation:
     headers_unauth = {
-        "X-Internal-Token": "aram-secret-token-2026",
+        "X-Internal-Token": settings.INTERNAL_API_TOKEN,
         "X-User-Id": str(user_id_b),  # Different User ID
         "X-User-Role": "CITIZEN"
     }
@@ -169,7 +172,7 @@ def test_e2e_operational_lifecycle():
         "district": "Chennai",
         "volunteers": volunteers_list
     }
-    res_rec = client.post("/recommend/volunteer", json=payload_rec, headers={"X-Internal-Token": "aram-secret-token-2026"})
+    res_rec = client.post("/recommend/volunteer", json=payload_rec, headers=INTERNAL_HEADERS)
     assert res_rec.status_code == 200
     recs = res_rec.json()
     print(f"  Recommendations returned: {len(recs)} candidates.")

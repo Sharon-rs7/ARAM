@@ -6,13 +6,15 @@ from fastapi.testclient import TestClient
 # Adjust path to import from app
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 
+os.environ.setdefault("INTERNAL_API_TOKEN", "test-internal-token-32-chars-long-secure!")
+from app.config import settings
 from app.main import app
 from app.mongo_context import upsert_ai_context
 
 class TestCrossTenantSecurity(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
-        self.internal_token = "aram-secret-token-2026"
+        self.internal_token = settings.INTERNAL_API_TOKEN
         
         # Insert a mock context for testing
         self.complaint_id = 101

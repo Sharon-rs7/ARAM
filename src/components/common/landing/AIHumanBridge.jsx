@@ -103,7 +103,7 @@ const AIHumanBridge = () => {
                         {t("aiHuman.humanTitle", "Human Support")}
                       </h3>
                       <p className="text-[11px] text-[#DCEBDD]/80">
-                        {t("aiHuman.humanSubtitle", "Accredited DLSA & Legal Guides")}
+                        {t("aiHuman.humanSubtitle", "Volunteer Guides & DLSA Pathways")}
                       </p>
                     </div>
                   </div>
