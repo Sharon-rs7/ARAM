@@ -829,6 +829,9 @@ const SubmitComplaint = () => {
         }
       }
       
+      if (!res || (!res.id && !res.complaintCustomId)) {
+        throw new Error("Server did not return a confirmed complaint reference ID.");
+      }
       await offlineDraftService.clearDraft();
       setCreatedComplaint(res);
       setSimpleStep("success");
@@ -836,9 +839,30 @@ const SubmitComplaint = () => {
         fetchNotifications();
       }
       toast.dismiss(toastId);
-      toast.success("Complaint successfully registered!");
+      const refId = res.complaintCustomId || `#${res.id}`;
+      toast.success(`Complaint submitted! Reference ID: ${refId}`);
     } catch (err) {
       if (toastId) toast.dismiss(toastId);
+      const isNetworkFailure = (typeof navigator !== "undefined" && !navigator.onLine) || err.code === "ERR_NETWORK" || !err.response;
+      if (isNetworkFailure) {
+        const queued = await offlineDraftService.queueSubmission({
+          title: (title || aiHeadline || "Legal Aid Grievance").trim(),
+          category: aiCategory || "GENERAL_LEGAL_AID",
+          location: (location || "Ariyalur").trim(),
+          district: (location || "Ariyalur").trim(),
+          description: (description || "").trim(),
+          priority: aiPriority || "MEDIUM",
+          language: (aiDetectedLanguage || "ENGLISH").toString().trim().toUpperCase(),
+          sensitive: Boolean(aiSensitive),
+          disclaimerAccepted: true,
+        });
+        if (queued) {
+          toast.info("Saved on this device, not yet submitted. We will retry automatically when you reconnect.");
+        } else {
+          toast.error("Network unavailable and could not save locally. Please try again.");
+        }
+        return;
+      }
       const validationErrors = err.response?.data?.validationErrors;
       const serverMessage = err.response?.data?.message;
       if (validationErrors && typeof validationErrors === "object" && Object.keys(validationErrors).length > 0) {
