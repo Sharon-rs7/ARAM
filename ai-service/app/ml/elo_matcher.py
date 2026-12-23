@@ -25,6 +25,8 @@ def rank_volunteers_with_elo(
         is_district_match = bool(not target_dist or not guide_dist or guide_dist == target_dist)
         if is_district_match:
             matching_reasons.append("Region match")
+        elif target_dist and guide_dist:
+            continue
         
         # Supported Languages
         req_lang = (language or "en").strip().lower()
@@ -51,6 +53,8 @@ def rank_volunteers_with_elo(
             
         if lang_ok:
             matching_reasons.append("Language match")
+        else:
+            continue
         
         # Specialization Match
         raw_specs = v.get("specializationCategories", [])
@@ -75,10 +79,14 @@ def rank_volunteers_with_elo(
         max_capacity = int(v.get("maxActiveCases", 5))
         avail_status = v.get("availabilityStatus", "AVAILABLE")
         
-        if avail_status == "AVAILABLE":
+        if avail_status == "AVAILABLE" and current_workload < max_capacity:
             matching_reasons.append("Available capacity")
-            
+        else:
+            continue
+        
         # Sensitive/Women-related checks
+        if sensitive and not v.get("canHandleSensitiveCases", False):
+            continue
         guide_gender = (v.get("gender") or "ANY").upper()
         if prefer_woman and guide_gender == "FEMALE":
             matching_reasons.append("Preferred female guide for sensitive case")

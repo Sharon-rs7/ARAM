@@ -51,7 +51,7 @@ const TrustStrip = () => {
       label: t("trustStrip.totalComplaints", "Total Complaints"),
       value: metrics.totalComplaints,
       sublabel: t("trustStrip.acrossDistricts", `Across ${metrics.districtsCovered} Districts`).replace("{count}", metrics.districtsCovered),
-      tooltip: "Total grievances registered in the central civic registry",
+      tooltip: "Total support requests recorded in the ARAM platform",
       icon: Scale,
       bgColor: "bg-[#DCEBDD]",
       textColor: "text-[#12805A]"
@@ -60,8 +60,8 @@ const TrustStrip = () => {
       id: "active",
       label: t("trustStrip.activeInReview", "Active in Review"),
       value: metrics.activeInReview,
-      sublabel: t("trustStrip.underDlsa", "Under DLSA Process"),
-      tooltip: "Cases currently undergoing review, evidence verification, or authority escalation",
+      sublabel: t("trustStrip.underDlsa", "In Volunteer Review"),
+      tooltip: "Cases currently undergoing review, evidence checks, or referral guidance",
       icon: Landmark,
       bgColor: "bg-[#E7E1F2]",
       textColor: "text-[#4F3F73]"
@@ -102,8 +102,8 @@ const TrustStrip = () => {
               </span>
               <span className="font-bold text-[#163D32]">
                 {metrics.isLive 
-                  ? t("trustStrip.liveRegistry", "Statewide Live Civic Registry Data") 
-                  : t("trustStrip.platformIndicators", "Statewide Civic Platform Indicators")}
+                  ? t("trustStrip.liveRegistry", "Live ARAM Platform Counts (Student Project)") 
+                  : t("trustStrip.platformIndicators", "ARAM Platform Indicators")}
               </span>
             </div>
 

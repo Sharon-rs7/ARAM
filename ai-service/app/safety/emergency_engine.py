@@ -75,8 +75,10 @@ EMERGENCY_RULES: List[Tuple[re.Pattern, str, str]] = [
             "manaiviya adikiraar", "purushan adikiraan", "varadatchanai kodumai",
             "adikkiraan", "adikkiraar", "adikraru",
             # Hindi / Hinglish
-            "घरेलू हिंसा", "पति मारता", "मारपीट", "दहेज प्रताड़ना",
-            "gharelu hinsa", "pati maarta", "maarpeet",
+            "घरेलू हिंसा", "पति मारता", "मुझे रोज मारता", "रोज मारता", "मुझे मारता",
+            "मुझे मारती", "रोज मारती", "मार रहा है", "मारपीट", "दहेज प्रताड़ना",
+            "gharelu hinsa", "pati maarta", "pati mujhe roz maarta", "roz maarta",
+            "mujhe maarta", "maarpeet",
         ]),
         "WOMEN_HELPLINE",
         "181 (Women Helpline) / 1091 / 112",

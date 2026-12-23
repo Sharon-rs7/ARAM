@@ -320,6 +320,62 @@ const SubmitComplaint = () => {
     setRecordingField(null);
   };
 
+  const detectLanguageFromText = (text = "") => {
+    const s = String(text || "");
+    if (/[\u0B80-\u0BFF]/.test(s)) return "Tamil";
+    if (/[\u0C00-\u0C7F]/.test(s)) return "Telugu";
+    if (/[\u0C80-\u0CFF]/.test(s)) return "Kannada";
+    if (/[\u0D00-\u0D7F]/.test(s)) return "Malayalam";
+    if (/[\u0980-\u09FF]/.test(s)) return "Bengali";
+    if (/[\u0A80-\u0AFF]/.test(s)) return "Gujarati";
+    if (/[\u0A00-\u0A7F]/.test(s)) return "Punjabi";
+    if (/[\u0B00-\u0B7F]/.test(s)) return "Odia";
+    if (/[\u0600-\u06FF]/.test(s)) return "Urdu";
+    if (/[\u0900-\u097F]/.test(s)) return "Hindi";
+    if (/\b(machan|macha|da|nanba|vanakkam|romba|illa|irukku|kudunga|pannunga|sollunga|veedu|panam)\b/i.test(s)) return "Tanglish";
+    if (/\b(mujhe|mera|meri|hai|nahi|karo|bhai|madad|paise|ghar|bachao|marna)\b/i.test(s)) return "Hinglish";
+    return "English";
+  };
+
+  const normalizeLanguageName = (raw = "") => {
+    const low = String(raw || "").trim().toLowerCase();
+    if (!low) return "English";
+    if (low.includes("tam") || low === "ta") return "Tamil";
+    if (low.includes("tel") || low === "te") return "Telugu";
+    if (low.includes("kan") || low === "kn") return "Kannada";
+    if (low.includes("mal") || low === "ml") return "Malayalam";
+    if (low.includes("hin") || low === "hi") return "Hindi";
+    if (low.includes("mar") || low === "mr") return "Marathi";
+    if (low.includes("ben") || low === "bn") return "Bengali";
+    if (low.includes("guj") || low === "gu") return "Gujarati";
+    if (low.includes("pun") || low === "pa") return "Punjabi";
+    if (low.includes("odi") || low === "or") return "Odia";
+    if (low.includes("urd") || low === "ur") return "Urdu";
+    if (low.includes("tang")) return "Tanglish";
+    if (low.includes("hing")) return "Hinglish";
+    if (low.includes("eng") || low === "en") return "English";
+    return raw.trim().charAt(0).toUpperCase() + raw.trim().slice(1);
+  };
+
+  const getSpeechLocale = (langName = "") => {
+    const map = {
+      Tamil: "ta-IN",
+      Tanglish: "ta-IN",
+      Hindi: "hi-IN",
+      Hinglish: "hi-IN",
+      Telugu: "te-IN",
+      Kannada: "kn-IN",
+      Malayalam: "ml-IN",
+      Marathi: "mr-IN",
+      Bengali: "bn-IN",
+      Gujarati: "gu-IN",
+      Punjabi: "pa-IN",
+      Odia: "or-IN",
+      Urdu: "ur-IN",
+    };
+    return map[langName] || "en-IN";
+  };
+
   const handleVoiceRecord = async (fieldName = "description") => {
     if (recording) {
       stopVoiceRecording();
@@ -336,7 +392,8 @@ const SubmitComplaint = () => {
         const recognition = new SpeechRec();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.lang = speechLanguage === "ta-IN" ? "ta-IN" : speechLanguage === "hi-IN" ? "hi-IN" : speechLanguage === "en-IN" ? "en-IN" : "ta-IN";
+        // Let the browser use its native/user locale rather than forcing Tamil
+        recognition.lang = navigator.language || "en-IN";
 
         recognition.onresult = (event) => {
           let fullSpoken = "";
@@ -345,7 +402,7 @@ const SubmitComplaint = () => {
               fullSpoken += event.results[i][0].transcript + " ";
             }
           }
-          const cleaned = fullSpoken.replace(/[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]+/g, '').trim();
+          const cleaned = fullSpoken.replace(/[\u0400-\u04FF\u4E00-\u9FFF]+/g, '').trim();
           if (cleaned) {
             browserCapturedText = cleaned;
             const base = (initialText || "").trim();
@@ -354,10 +411,7 @@ const SubmitComplaint = () => {
             else if (fieldName === "citizenOpinion") setCitizenOpinion(combined);
             else if (fieldName === "additionalDetails") setAdditionalDetails(combined);
 
-            if (/[\u0B80-\u0BFF]/.test(cleaned)) setAiDetectedLanguage("Tamil");
-            else if (/[\u0900-\u097F]/.test(cleaned)) setAiDetectedLanguage("Hindi");
-            else if (/\b(machan|macha|da|nanba|vanakkam|bro|sir|problem|romba|illa|irukku|kudunga|police|court|panam)\b/i.test(cleaned)) setAiDetectedLanguage("Tanglish");
-            else setAiDetectedLanguage("English");
+            setAiDetectedLanguage(detectLanguageFromText(cleaned));
           }
         };
 
@@ -426,27 +480,21 @@ const SubmitComplaint = () => {
         setIsTranscribingVoice(true);
         const toastId = toast.loading("Processing your voice note...");
         try {
-          const res = await speechService.transcribeAudio(file, speechLanguage);
+          const res = await speechService.transcribeAudio(file, "auto");
           toast.dismiss(toastId);
           const text = (res.text || res.transcript || "").trim();
-          const cleanText = text.replace(/[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]+/g, '').trim();
+          const cleanText = text.replace(/[\u0400-\u04FF\u4E00-\u9FFF]+/g, '').trim();
           if (cleanText && cleanText !== "No audible speech detected.") {
             const base = (initialText || "").trim();
             const combined = base ? `${base} ${cleanText}` : cleanText;
             if (fieldName === "description") setDescription(combined);
             else if (fieldName === "citizenOpinion") setCitizenOpinion(combined);
             else if (fieldName === "additionalDetails") setAdditionalDetails(combined);
-            
-            const rawDet = (res.detectedLanguage || "").trim();
-            const validLangs = ["Tamil", "English", "Hindi", "Tanglish", "Hinglish"];
-            let det = validLangs.find(l => l.toLowerCase() === rawDet.toLowerCase());
-            if (!det) {
-              if (rawDet.toLowerCase().includes("tam") || rawDet.toLowerCase() === "ta") det = "Tamil";
-              else if (rawDet.toLowerCase().includes("hin") || rawDet.toLowerCase() === "hi") det = "Hindi";
-              else if (rawDet.toLowerCase().includes("tang")) det = "Tanglish";
-              else if (rawDet.toLowerCase().includes("hing")) det = "Hinglish";
-              else det = "English";
-            }
+
+            const rawDet = (res.detectedLanguage || res.language || "").trim();
+            const det = rawDet && rawDet.toLowerCase() !== "unknown"
+              ? normalizeLanguageName(rawDet)
+              : detectLanguageFromText(cleanText);
             setAiDetectedLanguage(det);
             toast.success(`Voice captured (${det})! You can edit the text before analysis.`);
           } else if (browserCapturedText) {
@@ -472,8 +520,7 @@ const SubmitComplaint = () => {
       recorder.start(250);
       setRecording(true);
       setRecordingField(fieldName);
-      const langLabel = speechLanguage === "auto" ? "any language (Tamil, English, Hindi, Tanglish)" : speechLanguage === "ta-IN" ? "Tamil" : speechLanguage === "hi-IN" ? "Hindi" : "English";
-      toast.info(`Listening in ${langLabel}... Speak naturally, then click to stop.`);
+      toast.info("Listening automatically in any language... Speak naturally, then click to stop.");
     } catch (micErr) {
       console.error("Microphone access error:", micErr);
       toast.error("Microphone access denied. Please allow microphone permissions in your browser.");
@@ -653,15 +700,9 @@ const SubmitComplaint = () => {
     let toastId;
     try {
       toastId = toast.loading("ARAM AI is analyzing legal context, jurisdiction and requirements...");
-      // Resolve language hint based on user selection, voice detection or script
-      let langHint = "en";
-      if (speechLanguage === "ta-IN" || aiDetectedLanguage === "Tamil" || /[\u0B80-\u0BFF]/.test(description)) {
-        langHint = "ta";
-      } else if (speechLanguage === "hi-IN" || aiDetectedLanguage === "Hindi" || /[\u0900-\u097F]/.test(description)) {
-        langHint = "hi";
-      } else if (aiDetectedLanguage === "Tanglish") {
-        langHint = "ta";
-      }
+      // Resolve language hint automatically from detected language or text script
+      const inferredLangName = aiDetectedLanguage || detectLanguageFromText(description);
+      const langHint = getSpeechLocale(inferredLangName).split("-")[0];
 
       const res = await aiService.triageComplaint({
         description: description.trim(),
@@ -1049,43 +1090,6 @@ const SubmitComplaint = () => {
               </div>
             </div>
 
-            {/* Language Controls (Auto-Detect as Primary) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#FAF8F5] border border-[#E6E1D8] rounded-2xl">
-              <div className="flex items-center gap-2">
-                <Globe size={14} className="text-[#1F5948]" />
-                <span className="text-xs font-bold text-[#18332B]">{t("submitComplaint.languageLabel", "Language:")}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { code: "auto", label: t("submitComplaint.autoDetect", "✨ Auto-Detect"), badge: t("submitComplaint.primaryBadge", "Primary") },
-                  { code: "ta-IN", label: "தமிழ் (Tamil)" },
-                  { code: "en-IN", label: "English" },
-                  { code: "hi-IN", label: "हिंदी (Hindi)" }
-                ].map((lang) => {
-                  const isSelected = speechLanguage === lang.code;
-                  return (
-                    <button
-                      key={lang.code}
-                      type="button"
-                      onClick={() => setSpeechLanguage(lang.code)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
-                        isSelected
-                          ? "bg-[#163D32] border-[#163D32] text-white shadow-xs"
-                          : "bg-white border-[#E6E1D8] text-[#18332B] hover:bg-[#F7F1E6]"
-                      }`}
-                    >
-                      <span>{lang.label}</span>
-                      {lang.badge && (
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded-md leading-none ${isSelected ? "bg-[#E8C978] text-[#163D32] font-black" : "bg-[#DCEBDD] text-[#1F5948]"}`}>
-                          {lang.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* Editable Voice & Text Review Card with Read Aloud */}
             {description && description.trim().length >= 10 && (
               <div className="p-4 rounded-2xl bg-[#F7F1E6] border border-[#E6E1D8] space-y-2.5">
@@ -1101,7 +1105,7 @@ const SubmitComplaint = () => {
                       </span>
                     )}
                   </div>
-                  <ReadAloudButton text={description} language={speechLanguage === "ta-IN" ? "ta-IN" : speechLanguage === "hi-IN" ? "hi-IN" : "en-IN"} />
+                  <ReadAloudButton text={description} language={getSpeechLocale(aiDetectedLanguage || detectLanguageFromText(description))} />
                 </div>
                 <p className="text-xs text-[#65736D] leading-relaxed">
                   {t("submitComplaint.reviewEditTip", "Review & Edit: You can edit names, amounts, or dates directly in the text box above before clicking Analyse with ARAM.")}
