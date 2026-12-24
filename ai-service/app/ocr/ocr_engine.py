@@ -19,7 +19,63 @@ CANDIDATE_MODELS = [
     "gemini-3.6-flash"
 ]
 
-easyocr_available = False
+import importlib.util
+
+_rapid_ocr_instance = None
+_has_rapidocr = importlib.util.find_spec("rapidocr_onnxruntime") is not None
+_has_easyocr = importlib.util.find_spec("easyocr") is not None
+_has_pytesseract = importlib.util.find_spec("pytesseract") is not None
+easyocr_available = _has_rapidocr or _has_easyocr or _has_pytesseract
+
+
+def _get_rapid_ocr():
+    global _rapid_ocr_instance
+    if _rapid_ocr_instance is None and _has_rapidocr:
+        from rapidocr_onnxruntime import RapidOCR
+        _rapid_ocr_instance = RapidOCR()
+    return _rapid_ocr_instance
+
+
+def extract_image_text_local(file_path: str) -> tuple[str, float, str]:
+    """Extract text from an image using local OCR (RapidOCR ONNX -> EasyOCR -> Tesseract)."""
+    if _has_rapidocr:
+        try:
+            ocr = _get_rapid_ocr()
+            if ocr is not None:
+                res, _ = ocr(file_path)
+                if res:
+                    lines = [item[1].strip() for item in res if len(item) >= 2 and str(item[1]).strip()]
+                    confs = [float(item[2]) for item in res if len(item) >= 3 and isinstance(item[2], (int, float))]
+                    avg_conf = sum(confs) / len(confs) if confs else 0.78
+                    return "\n".join(lines), round(avg_conf, 2), "rapidocr_onnxruntime"
+                return "", 0.0, "rapidocr_onnxruntime"
+        except Exception as e:
+            print(f"[RAPIDOCR_ERROR] {e}")
+
+    if _has_easyocr:
+        try:
+            import easyocr
+            reader = easyocr.Reader(["en"], gpu=False, verbose=False)
+            res = reader.readtext(file_path)
+            if res:
+                lines = [item[1].strip() for item in res if len(item) >= 2 and str(item[1]).strip()]
+                confs = [float(item[2]) for item in res if len(item) >= 3 and isinstance(item[2], (int, float))]
+                avg_conf = sum(confs) / len(confs) if confs else 0.75
+                return "\n".join(lines), round(avg_conf, 2), "easyocr"
+            return "", 0.0, "easyocr"
+        except Exception as e:
+            print(f"[EASYOCR_ERROR] {e}")
+
+    if _has_pytesseract:
+        try:
+            import pytesseract
+            from PIL import Image
+            txt = pytesseract.image_to_string(Image.open(file_path)).strip()
+            return txt, (0.75 if txt else 0.0), "pytesseract"
+        except Exception as e:
+            print(f"[PYTESSERACT_ERROR] {e}")
+
+    return "", 0.0, "local_ocr_unavailable"
 
 def mask_sensitive_data(text: str) -> str:
     if not text:
@@ -305,16 +361,35 @@ def extract_ocr_and_analyze_evidence(
             "processingTimeMs": elapsed_ms
         }
 
-    # Fallback if Gemini Vision is unavailable: use PDF local text or regex field extractor
+    # Fallback if Gemini Vision is unavailable: use PDF local text or local image OCR
     raw_text = pdf_local_text
+    engine_name = "local_pdf_extractor"
+    avg_conf = 0.75
+    quality_res = {}
+
+    if mime_type.startswith("image/"):
+        quality_res = check_image_quality(file_path)
+        local_text, local_conf, local_engine = extract_image_text_local(file_path)
+        raw_text = local_text
+        engine_name = local_engine
+        avg_conf = local_conf if local_conf > 0 else (0.5 if raw_text else 0.0)
+
     fields_res = extract_document_fields(raw_text) if raw_text else {}
+    lower_raw = raw_text.lower()
     doc_type = "Supporting Evidence Document"
-    if "rent" in raw_text.lower() or "landlord" in raw_text.lower():
+    if any(k in lower_raw for k in ("sale deed", "title deed", "encumbrance", "patta", "chitta")):
+        doc_type = "Property / Title Document"
+    elif any(k in lower_raw for k in ("rent", "landlord", "tenant", "lease")):
         doc_type = "Rental Agreement / Tenancy Proof"
-    elif "salary" in raw_text.lower() or "wages" in raw_text.lower():
+    elif any(k in lower_raw for k in ("salary", "wages", "payslip", "epf")):
         doc_type = "Salary Slip / Wage Record"
-    elif "fir" in raw_text.lower() or "police" in raw_text.lower():
+    elif any(k in lower_raw for k in ("fir", "police", "csr", "station")):
         doc_type = "Police FIR / CSR Copy"
+    elif any(k in lower_raw for k in ("dear", "subject", "sincerely", "sir", "madam")):
+        doc_type = "Written Representation / Letter"
+
+    legibility_score = quality_res.get("legibilityScore", fields_res.get("legibilityScore", 75 if raw_text else 45))
+    legibility_grade = quality_res.get("legibilityGrade", fields_res.get("legibilityGrade", "Acceptable" if raw_text else "Low / Unreadable"))
 
     return {
         "rawText": raw_text,
@@ -322,25 +397,33 @@ def extract_ocr_and_analyze_evidence(
         "extractedText": raw_text,
         "maskedText": mask_sensitive_data(raw_text),
         "documentType": doc_type,
-        "legibilityScore": fields_res.get("legibilityScore", 75),
-        "legibilityGrade": fields_res.get("legibilityGrade", "Acceptable"),
+        "legibilityScore": legibility_score,
+        "legibilityGrade": legibility_grade,
         "detectedDates": fields_res.get("detectedDates", []),
         "detectedReferenceNumbers": fields_res.get("detectedReferenceNumbers", []),
         "detectedParties": fields_res.get("detectedParties", []),
         "sealOrSignatureDetected": fields_res.get("sealOrSignatureDetected", False),
         "caseRelevance": f"{doc_type} formatted and recorded for legal verification.",
-        "evidenceSummary": f"Uploaded {doc_type} parsed with local document extractor.",
+        "evidenceSummary": (
+            f"Extracted {len(raw_text.splitlines())} line(s) from {doc_type} via {engine_name}."
+            if raw_text
+            else f"No readable text could be extracted from {doc_type} ({engine_name})."
+        ),
         "legalRelevance": f"Provides documentary evidence for grievance verification under applicable statutory rules.",
-        "evidentiaryStrength": "MODERATE",
+        "evidentiaryStrength": "MODERATE" if raw_text else "PRELIMINARY",
         "actionableAdvice": "Present physical original during volunteer or Legal Services Authority consultation.",
         "evidenceAnalysis": {
-            "summary": f"Uploaded {doc_type} recorded.",
+            "summary": (
+                f"Extracted {len(raw_text.splitlines())} line(s) via {engine_name}."
+                if raw_text
+                else "No readable text extracted; upload a clearer scan or photo."
+            ),
             "legalRelevance": "Documentary proof for case triage.",
-            "evidentiaryStrength": "MODERATE",
+            "evidentiaryStrength": "MODERATE" if raw_text else "PRELIMINARY",
             "actionableAdvice": "Keep original document safe."
         },
-        "engine": "local_document_extractor",
-        "averageConfidence": 0.75,
+        "engine": engine_name,
+        "averageConfidence": avg_conf,
         "processingTimeMs": elapsed_ms
     }
 

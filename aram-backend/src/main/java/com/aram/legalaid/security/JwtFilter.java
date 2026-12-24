@@ -47,6 +47,18 @@ public class JwtFilter extends OncePerRequestFilter {
                     int tokenVer = jwtUtil.extractTokenVersion(token);
                     com.aram.legalaid.model.User dbUser = userRepository.findByEmail(username).orElse(null);
                     if (dbUser != null && dbUser.getTokenVersion() == tokenVer) {
+                        if (dbUser.isForcePasswordChange()) {
+                            String uri = request.getRequestURI();
+                            boolean allowedDuringForcedChange = uri.startsWith("/api/auth/")
+                                    || "/api/users/me/password".equals(uri)
+                                    || "/api/users/me".equals(uri);
+                            if (!allowedDuringForcedChange) {
+                                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                                response.setContentType("application/json");
+                                response.getWriter().write("{\"error\":\"FORCE_PASSWORD_CHANGE_REQUIRED\",\"message\":\"You must change your temporary password before accessing this resource.\"}");
+                                return;
+                            }
+                        }
                         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                                 userDetails, null, userDetails.getAuthorities());
                         authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

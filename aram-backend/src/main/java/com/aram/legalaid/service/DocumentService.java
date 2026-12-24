@@ -178,7 +178,7 @@ public class DocumentService {
                 System.err.println("Direct AI verification during upload warning: " + aiEx.getMessage());
             }
 
-            notificationService.create(complaint.getUser(), "Document uploaded for complaint ID " + complaint.getId() + ". Status: " + saved.getVerificationStatus() + ".", NotificationType.IN_APP);
+            notificationService.create(complaint.getUser(), "Your document was uploaded for case #" + complaint.getId() + ".", NotificationType.IN_APP);
             return mapperService.toDocumentResponse(saved);
         } catch (IOException ex) {
             throw new BadRequestException("Unable to store file: " + ex.getMessage());
@@ -246,7 +246,7 @@ public class DocumentService {
         // Create job asynchronously
         jobService.createJob(savedDoc.getComplaint().getId(), userId, "OCR", savedDoc.getFilePath(), metadataJson);
 
-        notificationService.create(savedDoc.getComplaint().getUser(), "Document OCR verification enqueued.", NotificationType.IN_APP);
+        notificationService.create(savedDoc.getComplaint().getUser(), "Your document is being checked. We'll notify you when it's ready.", NotificationType.IN_APP);
         return mapperService.toDocumentResponse(savedDoc);
     }
 
@@ -318,7 +318,7 @@ public class DocumentService {
             );
         }
 
-        notificationService.create(saved.getComplaint().getUser(), "Document OCR verification finished with status: " + status, NotificationType.IN_APP);
+        notificationService.create(saved.getComplaint().getUser(), "Your document check is complete (" + status.name().replace("_", " ").toLowerCase() + ").", NotificationType.IN_APP);
         mongoLogService.log("document_verification_logs", java.util.Map.of(
                 "documentId", saved.getId(),
                 "complaintId", saved.getComplaint().getId(),
@@ -399,7 +399,7 @@ public class DocumentService {
             levelService.addCredit(saved.getComplaint().getAssignedHelper().getId(), saved.getComplaint().getId(), "DOCUMENT_VERIFIED", 5, "Verified citizen document", user.getId(), user.getRole().name(), "SYSTEM");
         }
         
-        notificationService.create(saved.getComplaint().getUser(), "Document verification updated to: " + saved.getVerificationStatus(), NotificationType.IN_APP);
+        notificationService.create(saved.getComplaint().getUser(), "Your document status has been updated to: " + saved.getVerificationStatus().name().replace("_", " ").toLowerCase() + ".", NotificationType.IN_APP);
         mongoLogService.log("document_verification_logs", java.util.Map.of(
                 "documentId", saved.getId(),
                 "complaintId", saved.getComplaint().getId(),

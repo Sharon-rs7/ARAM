@@ -9,6 +9,8 @@ if sys.platform.startswith("win"):
     sys.stderr.reconfigure(encoding='utf-8')
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("INTERNAL_API_TOKEN", "test-internal-token-32-chars-long-secure!")
+from app.config import settings
 from app.main import app
 
 client = TestClient(app)
@@ -71,7 +73,7 @@ def run_verification():
     }
     
     print("\nSending Consumer dispute query (Expected Real ML Model)...")
-    res_a = client.post("/complaint/analyze", json=payload_a, headers={"X-Internal-Token": "aram-secret-token-2026"})
+    res_a = client.post("/complaint/analyze", json=payload_a, headers={"X-Internal-Token": settings.INTERNAL_API_TOKEN})
     if res_a.status_code != 200:
         print(f"[FAIL] Endpoint returned status {res_a.status_code}: {res_a.text}")
         return False
@@ -106,7 +108,7 @@ def run_verification():
     }
     
     print("\nSending domestic violence query (Expected Fallback/Non-ML)...")
-    res_b = client.post("/complaint/analyze", json=payload_b, headers={"X-Internal-Token": "aram-secret-token-2026"})
+    res_b = client.post("/complaint/analyze", json=payload_b, headers={"X-Internal-Token": settings.INTERNAL_API_TOKEN})
     if res_b.status_code != 200:
         print(f"[FAIL] Endpoint returned status {res_b.status_code}: {res_b.text}")
         return False

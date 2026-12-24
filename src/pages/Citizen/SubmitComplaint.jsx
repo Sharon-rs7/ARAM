@@ -320,6 +320,62 @@ const SubmitComplaint = () => {
     setRecordingField(null);
   };
 
+  const detectLanguageFromText = (text = "") => {
+    const s = String(text || "");
+    if (/[\u0B80-\u0BFF]/.test(s)) return "Tamil";
+    if (/[\u0C00-\u0C7F]/.test(s)) return "Telugu";
+    if (/[\u0C80-\u0CFF]/.test(s)) return "Kannada";
+    if (/[\u0D00-\u0D7F]/.test(s)) return "Malayalam";
+    if (/[\u0980-\u09FF]/.test(s)) return "Bengali";
+    if (/[\u0A80-\u0AFF]/.test(s)) return "Gujarati";
+    if (/[\u0A00-\u0A7F]/.test(s)) return "Punjabi";
+    if (/[\u0B00-\u0B7F]/.test(s)) return "Odia";
+    if (/[\u0600-\u06FF]/.test(s)) return "Urdu";
+    if (/[\u0900-\u097F]/.test(s)) return "Hindi";
+    if (/\b(machan|macha|da|nanba|vanakkam|romba|illa|irukku|kudunga|pannunga|sollunga|veedu|panam)\b/i.test(s)) return "Tanglish";
+    if (/\b(mujhe|mera|meri|hai|nahi|karo|bhai|madad|paise|ghar|bachao|marna)\b/i.test(s)) return "Hinglish";
+    return "English";
+  };
+
+  const normalizeLanguageName = (raw = "") => {
+    const low = String(raw || "").trim().toLowerCase();
+    if (!low) return "English";
+    if (low.includes("tam") || low === "ta") return "Tamil";
+    if (low.includes("tel") || low === "te") return "Telugu";
+    if (low.includes("kan") || low === "kn") return "Kannada";
+    if (low.includes("mal") || low === "ml") return "Malayalam";
+    if (low.includes("hin") || low === "hi") return "Hindi";
+    if (low.includes("mar") || low === "mr") return "Marathi";
+    if (low.includes("ben") || low === "bn") return "Bengali";
+    if (low.includes("guj") || low === "gu") return "Gujarati";
+    if (low.includes("pun") || low === "pa") return "Punjabi";
+    if (low.includes("odi") || low === "or") return "Odia";
+    if (low.includes("urd") || low === "ur") return "Urdu";
+    if (low.includes("tang")) return "Tanglish";
+    if (low.includes("hing")) return "Hinglish";
+    if (low.includes("eng") || low === "en") return "English";
+    return raw.trim().charAt(0).toUpperCase() + raw.trim().slice(1);
+  };
+
+  const getSpeechLocale = (langName = "") => {
+    const map = {
+      Tamil: "ta-IN",
+      Tanglish: "ta-IN",
+      Hindi: "hi-IN",
+      Hinglish: "hi-IN",
+      Telugu: "te-IN",
+      Kannada: "kn-IN",
+      Malayalam: "ml-IN",
+      Marathi: "mr-IN",
+      Bengali: "bn-IN",
+      Gujarati: "gu-IN",
+      Punjabi: "pa-IN",
+      Odia: "or-IN",
+      Urdu: "ur-IN",
+    };
+    return map[langName] || "en-IN";
+  };
+
   const handleVoiceRecord = async (fieldName = "description") => {
     if (recording) {
       stopVoiceRecording();
@@ -336,7 +392,8 @@ const SubmitComplaint = () => {
         const recognition = new SpeechRec();
         recognition.continuous = true;
         recognition.interimResults = true;
-        recognition.lang = speechLanguage === "ta-IN" ? "ta-IN" : speechLanguage === "hi-IN" ? "hi-IN" : speechLanguage === "en-IN" ? "en-IN" : "ta-IN";
+        // Let the browser use its native/user locale rather than forcing Tamil
+        recognition.lang = navigator.language || "en-IN";
 
         recognition.onresult = (event) => {
           let fullSpoken = "";
@@ -345,7 +402,7 @@ const SubmitComplaint = () => {
               fullSpoken += event.results[i][0].transcript + " ";
             }
           }
-          const cleaned = fullSpoken.replace(/[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]+/g, '').trim();
+          const cleaned = fullSpoken.replace(/[\u0400-\u04FF\u4E00-\u9FFF]+/g, '').trim();
           if (cleaned) {
             browserCapturedText = cleaned;
             const base = (initialText || "").trim();
@@ -354,10 +411,7 @@ const SubmitComplaint = () => {
             else if (fieldName === "citizenOpinion") setCitizenOpinion(combined);
             else if (fieldName === "additionalDetails") setAdditionalDetails(combined);
 
-            if (/[\u0B80-\u0BFF]/.test(cleaned)) setAiDetectedLanguage("Tamil");
-            else if (/[\u0900-\u097F]/.test(cleaned)) setAiDetectedLanguage("Hindi");
-            else if (/\b(machan|macha|da|nanba|vanakkam|bro|sir|problem|romba|illa|irukku|kudunga|police|court|panam)\b/i.test(cleaned)) setAiDetectedLanguage("Tanglish");
-            else setAiDetectedLanguage("English");
+            setAiDetectedLanguage(detectLanguageFromText(cleaned));
           }
         };
 
@@ -426,27 +480,21 @@ const SubmitComplaint = () => {
         setIsTranscribingVoice(true);
         const toastId = toast.loading("Processing your voice note...");
         try {
-          const res = await speechService.transcribeAudio(file, speechLanguage);
+          const res = await speechService.transcribeAudio(file, "auto");
           toast.dismiss(toastId);
           const text = (res.text || res.transcript || "").trim();
-          const cleanText = text.replace(/[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]+/g, '').trim();
+          const cleanText = text.replace(/[\u0400-\u04FF\u4E00-\u9FFF]+/g, '').trim();
           if (cleanText && cleanText !== "No audible speech detected.") {
             const base = (initialText || "").trim();
             const combined = base ? `${base} ${cleanText}` : cleanText;
             if (fieldName === "description") setDescription(combined);
             else if (fieldName === "citizenOpinion") setCitizenOpinion(combined);
             else if (fieldName === "additionalDetails") setAdditionalDetails(combined);
-            
-            const rawDet = (res.detectedLanguage || "").trim();
-            const validLangs = ["Tamil", "English", "Hindi", "Tanglish", "Hinglish"];
-            let det = validLangs.find(l => l.toLowerCase() === rawDet.toLowerCase());
-            if (!det) {
-              if (rawDet.toLowerCase().includes("tam") || rawDet.toLowerCase() === "ta") det = "Tamil";
-              else if (rawDet.toLowerCase().includes("hin") || rawDet.toLowerCase() === "hi") det = "Hindi";
-              else if (rawDet.toLowerCase().includes("tang")) det = "Tanglish";
-              else if (rawDet.toLowerCase().includes("hing")) det = "Hinglish";
-              else det = "English";
-            }
+
+            const rawDet = (res.detectedLanguage || res.language || "").trim();
+            const det = rawDet && rawDet.toLowerCase() !== "unknown"
+              ? normalizeLanguageName(rawDet)
+              : detectLanguageFromText(cleanText);
             setAiDetectedLanguage(det);
             toast.success(`Voice captured (${det})! You can edit the text before analysis.`);
           } else if (browserCapturedText) {
@@ -472,8 +520,7 @@ const SubmitComplaint = () => {
       recorder.start(250);
       setRecording(true);
       setRecordingField(fieldName);
-      const langLabel = speechLanguage === "auto" ? "any language (Tamil, English, Hindi, Tanglish)" : speechLanguage === "ta-IN" ? "Tamil" : speechLanguage === "hi-IN" ? "Hindi" : "English";
-      toast.info(`Listening in ${langLabel}... Speak naturally, then click to stop.`);
+      toast.info("Listening... Speak naturally, then tap again to stop.");
     } catch (micErr) {
       console.error("Microphone access error:", micErr);
       toast.error("Microphone access denied. Please allow microphone permissions in your browser.");
@@ -569,7 +616,7 @@ const SubmitComplaint = () => {
       setUploadedFiles(prev => prev.map((f, i) => i === index ? {
         ...f,
         ocrStatus: "verified",
-        analysisStatus: "✓ OCR Verified & Analyzed",
+        analysisStatus: "✓ Checked & Ready",
         extractedText: text,
         exactText: text,
         documentType: docType,
@@ -590,7 +637,7 @@ const SubmitComplaint = () => {
           evidentiaryStrength: strength,
           actionableAdvice: advice
         },
-        verificationNotice: "OCR and AI analysis provide administrative verification. Official confirmation is completed by assigned Legal Guides."
+        verificationNotice: "Automated checks help review clarity. Final review is done by your assigned Legal Guide."
       } : f));
     } catch (err) {
       // Graceful fallback
@@ -638,7 +685,7 @@ const SubmitComplaint = () => {
       (cleanLower.length <= 16 && (cleanLower.startsWith("hi ") || cleanLower.startsWith("hello ") || cleanLower.startsWith("vanakkam ")));
 
     if (isGreeting) {
-      toast.info("Of course! Tell me what happened, and I'll help you understand what to do next. You can type or speak in Tamil, English, Hindi, or Tanglish.", {
+      toast.info("Of course! Tell me what happened, and I'll help you understand what to do next.", {
         duration: 6000
       });
       return;
@@ -653,15 +700,9 @@ const SubmitComplaint = () => {
     let toastId;
     try {
       toastId = toast.loading("ARAM AI is analyzing legal context, jurisdiction and requirements...");
-      // Resolve language hint based on user selection, voice detection or script
-      let langHint = "en";
-      if (speechLanguage === "ta-IN" || aiDetectedLanguage === "Tamil" || /[\u0B80-\u0BFF]/.test(description)) {
-        langHint = "ta";
-      } else if (speechLanguage === "hi-IN" || aiDetectedLanguage === "Hindi" || /[\u0900-\u097F]/.test(description)) {
-        langHint = "hi";
-      } else if (aiDetectedLanguage === "Tanglish") {
-        langHint = "ta";
-      }
+      // Resolve language hint automatically from detected language or text script
+      const inferredLangName = aiDetectedLanguage || detectLanguageFromText(description);
+      const langHint = getSpeechLocale(inferredLangName).split("-")[0];
 
       const res = await aiService.triageComplaint({
         description: description.trim(),
@@ -736,7 +777,7 @@ const SubmitComplaint = () => {
     } catch (err) {
       if (toastId) toast.dismiss(toastId);
       const msg = err.response?.data?.message || err.message || "Failed to query AI service.";
-      toast.error(`AI analysis failed: ${msg}. Please ensure backend is active.`);
+      toast.error("Couldn't complete the analysis right now. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
@@ -829,6 +870,9 @@ const SubmitComplaint = () => {
         }
       }
       
+      if (!res || (!res.id && !res.complaintCustomId)) {
+        throw new Error("Server did not return a confirmed complaint reference ID.");
+      }
       await offlineDraftService.clearDraft();
       setCreatedComplaint(res);
       setSimpleStep("success");
@@ -836,9 +880,30 @@ const SubmitComplaint = () => {
         fetchNotifications();
       }
       toast.dismiss(toastId);
-      toast.success("Complaint successfully registered!");
+      const refId = res.complaintCustomId || `#${res.id}`;
+      toast.success(`Complaint submitted! Reference ID: ${refId}`);
     } catch (err) {
       if (toastId) toast.dismiss(toastId);
+      const isNetworkFailure = (typeof navigator !== "undefined" && !navigator.onLine) || err.code === "ERR_NETWORK" || !err.response;
+      if (isNetworkFailure) {
+        const queued = await offlineDraftService.queueSubmission({
+          title: (title || aiHeadline || "Legal Aid Grievance").trim(),
+          category: aiCategory || "GENERAL_LEGAL_AID",
+          location: (location || "Ariyalur").trim(),
+          district: (location || "Ariyalur").trim(),
+          description: (description || "").trim(),
+          priority: aiPriority || "MEDIUM",
+          language: (aiDetectedLanguage || "ENGLISH").toString().trim().toUpperCase(),
+          sensitive: Boolean(aiSensitive),
+          disclaimerAccepted: true,
+        });
+        if (queued) {
+          toast.info("Saved on this device, not yet submitted. We will retry automatically when you reconnect.");
+        } else {
+          toast.error("Network unavailable and could not save locally. Please try again.");
+        }
+        return;
+      }
       const validationErrors = err.response?.data?.validationErrors;
       const serverMessage = err.response?.data?.message;
       if (validationErrors && typeof validationErrors === "object" && Object.keys(validationErrors).length > 0) {
@@ -988,7 +1053,7 @@ const SubmitComplaint = () => {
                   rows={7}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t("submitComplaint.tellUsPlaceholder", "Tell us what happened in your own words... (You can type or speak in Tamil, Tanglish, English, or Hindi)")}
+                  placeholder={t("submitComplaint.tellUsPlaceholder", "Tell us what happened in your own words...")}
                   className="w-full p-4 pb-16 rounded-2xl border border-[#DDE2DF] bg-white text-[#18332B] text-sm focus:border-[#163D32] focus:ring-4 focus:ring-[#DCEBDD]/50 outline-none transition resize-none leading-relaxed font-medium placeholder-[#8B9690] shadow-2xs"
                 />
 
@@ -1025,43 +1090,6 @@ const SubmitComplaint = () => {
               </div>
             </div>
 
-            {/* Language Controls (Auto-Detect as Primary) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#FAF8F5] border border-[#E6E1D8] rounded-2xl">
-              <div className="flex items-center gap-2">
-                <Globe size={14} className="text-[#1F5948]" />
-                <span className="text-xs font-bold text-[#18332B]">{t("submitComplaint.languageLabel", "Language:")}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { code: "auto", label: t("submitComplaint.autoDetect", "✨ Auto-Detect"), badge: t("submitComplaint.primaryBadge", "Primary") },
-                  { code: "ta-IN", label: "தமிழ் (Tamil)" },
-                  { code: "en-IN", label: "English" },
-                  { code: "hi-IN", label: "हिंदी (Hindi)" }
-                ].map((lang) => {
-                  const isSelected = speechLanguage === lang.code;
-                  return (
-                    <button
-                      key={lang.code}
-                      type="button"
-                      onClick={() => setSpeechLanguage(lang.code)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
-                        isSelected
-                          ? "bg-[#163D32] border-[#163D32] text-white shadow-xs"
-                          : "bg-white border-[#E6E1D8] text-[#18332B] hover:bg-[#F7F1E6]"
-                      }`}
-                    >
-                      <span>{lang.label}</span>
-                      {lang.badge && (
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded-md leading-none ${isSelected ? "bg-[#E8C978] text-[#163D32] font-black" : "bg-[#DCEBDD] text-[#1F5948]"}`}>
-                          {lang.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* Editable Voice & Text Review Card with Read Aloud */}
             {description && description.trim().length >= 10 && (
               <div className="p-4 rounded-2xl bg-[#F7F1E6] border border-[#E6E1D8] space-y-2.5">
@@ -1077,7 +1105,7 @@ const SubmitComplaint = () => {
                       </span>
                     )}
                   </div>
-                  <ReadAloudButton text={description} language={speechLanguage === "ta-IN" ? "ta-IN" : speechLanguage === "hi-IN" ? "hi-IN" : "en-IN"} />
+                  <ReadAloudButton text={description} language={getSpeechLocale(aiDetectedLanguage || detectLanguageFromText(description))} />
                 </div>
                 <p className="text-xs text-[#65736D] leading-relaxed">
                   {t("submitComplaint.reviewEditTip", "Review & Edit: You can edit names, amounts, or dates directly in the text box above before clicking Analyse with ARAM.")}
@@ -1406,7 +1434,7 @@ const SubmitComplaint = () => {
                     Attached Evidence ({uploadedFiles.length} file{uploadedFiles.length > 1 ? "s" : ""})
                   </span>
                   <span className="text-[10px] font-bold text-[#1F5948] bg-[#DCEBDD] px-2.5 py-0.5 rounded-full">
-                    OCR Verification Active
+                    Document Check Active
                   </span>
                 </div>
 
@@ -1480,7 +1508,7 @@ const SubmitComplaint = () => {
                                 <span className="font-bold text-[#163D32] truncate block">{file.documentType || "Supporting Evidence"}</span>
                               </div>
                               <div className="p-2.5 rounded-xl bg-white border border-[#E6E1D8]">
-                                <span className="text-[9px] font-bold uppercase text-[#65736D] block">OCR Quality / Legibility:</span>
+                                <span className="text-[9px] font-bold uppercase text-[#65736D] block">Document Clarity:</span>
                                 <span className="font-bold text-[#1F5948]">{file.legibilityScore || 85}% — {file.legibilityGrade || "High Quality"}</span>
                               </div>
                               <div className="p-2.5 rounded-xl bg-white border border-[#E6E1D8]">
@@ -1547,7 +1575,7 @@ const SubmitComplaint = () => {
                                 <div className="flex items-center justify-between">
                                   <span className="text-[10px] font-extrabold uppercase text-[#163D32] tracking-wider flex items-center gap-1.5">
                                     <FileCheck size={13} className="text-[#1F5948]" />
-                                    Exact Document Content (OCR Transcribed):
+                                    Text Read from Document:
                                   </span>
                                   <button
                                     type="button"
@@ -1593,7 +1621,7 @@ const SubmitComplaint = () => {
                             {/* Statutory Disclaimer & Legal Verification Advisory */}
                             <div className="p-2 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[10px] text-amber-900 flex items-start gap-1.5">
                               <ShieldCheck size={13} className="text-amber-700 shrink-0 mt-0.5" />
-                              <span><strong>Administrative Notice:</strong> {file.verificationNotice || "Needs Legal Guide confirmation — OCR and AI analysis are administrative aids to assist legal triage."}</span>
+                              <span><strong>Note:</strong> {file.verificationNotice || "Needs Legal Guide review — automated checks are only a helpful first look."}</span>
                             </div>
                           </div>
                         )}
@@ -2180,7 +2208,7 @@ const SubmitComplaint = () => {
                 {t("submitComplaint.successTitle", "Grievance Registered Successfully!")}
               </h2>
               <p className="text-xs text-[#65736D] font-medium max-w-md mx-auto">
-                {t("submitComplaint.successDesc", "Your grievance has been securely registered with Tamil Nadu Legal Services Authority and logged to the blockchain audit block.")}
+                {t("submitComplaint.successDesc", "Your complaint has been safely submitted and recorded. You can track all updates anytime.")}
               </p>
             </div>
 

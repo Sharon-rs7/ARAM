@@ -168,7 +168,7 @@ def generate_rag_response(
         authority=rec_auth,
         verified=auth_verified,
         sourceChunkId=retrieval_result.top_k_chunks[0].chunk_id if (auth_verified and retrieval_result.top_k_chunks) else None,
-        routingNote="Verified statutory redressal authority from corpus." if auth_verified else "No specific authority routing could be verified from available sources."
+        routingNote="Matched recommended authority for this issue." if auth_verified else "Share a few more details so we can suggest the exact office."
     )
 
     claims = [
@@ -223,56 +223,53 @@ def _build_formatted_answer(
     parts = []
     nl = "\n"
     
-    if language == "ta":
-        parts.append(f"### பிரச்சனை புரிதல்:\n{understanding}")
+    if language in ("ta", "ta_en"):
         if not is_fail_closed and laws:
             parts.append("### தொடர்புடைய சட்டங்கள் & பிரிவுகள்:")
             for l in laws:
                 sec_str = f" - பிரிவு {l.section}" if l.section else ""
                 parts.append(f"• **{l.actName}{sec_str}**: {l.explanation}")
             parts.append(f"### தீர்வு / அபராதம் விபரம்:\n{punishment.details}")
-            parts.append(f"### பரிந்துரைக்கப்பட்ட அதிகாரம்:\n• **{authority}**")
+            parts.append(f"### யாரை அணுக வேண்டும்:\n• **{authority}**")
             if docs:
                 parts.append(f"### தேவையான ஆவணங்கள்:\n• " + f"{nl}• ".join(docs))
         else:
-            parts.append("### சட்டப் பிரிவுகள் சரிபார்ப்பு:\n• ARAM-ன் உள்ளூர் சட்டத் தரவுத்தளத்தில் (Legal Corpus) இந்த குறிப்பிட்ட பிரச்சனைக்கு நேரடியான சரிபார்க்கப்பட்ட சட்டப்பிரிவு (Verified Statutory Section) கிடைக்கவில்லை.")
+            parts.append(f"### அடுத்த கட்ட வழிகாட்டுதல்:\n{understanding}")
             if suggested_evidence:
-                parts.append(f"### நீங்கள் திரட்ட வேண்டிய நடைமுறை சான்றுகள்:\n• " + f"{nl}• ".join(suggested_evidence))
+                parts.append(f"### கையில் வைத்திருக்க வேண்டியவை:\n• " + f"{nl}• ".join(suggested_evidence))
         if steps:
-            parts.append(f"### அடுத்த கட்ட நடவடிக்கைகள்:\n1. " + f"{nl}2. ".join(steps))
+            parts.append(f"### அடுத்த கட்ட நடவடிக்கைகள்:\n" + nl.join(f"{i+1}. {s}" for i, s in enumerate(steps)))
     elif language == "hi":
-        parts.append(f"### समस्या की समझ:\n{understanding}")
         if not is_fail_closed and laws:
             parts.append("### प्रासंगिक अधिनियम और धाराएं:")
             for l in laws:
                 sec_str = f" - धारा {l.section}" if l.section else ""
                 parts.append(f"• **{l.actName}{sec_str}**: {l.explanation}")
             parts.append(f"### समाधान / जुर्माना विवरण:\n{punishment.details}")
-            parts.append(f"### अनुशंसित प्राधिकारी:\n• **{authority}**")
+            parts.append(f"### कहाँ शिकायत करें:\n• **{authority}**")
             if docs:
                 parts.append(f"### आवश्यक दस्तावेज:\n• " + f"{nl}• ".join(docs))
         else:
-            parts.append("### वैधानिक प्रावधान सत्यापन:\n• ARAM के उपलब्ध कानूनी डेटाबेस (Legal Corpus) में इस विशिष्ट समस्या से संबंधित कोई प्रत्यक्ष सत्यापित वैधानिक धारा उपलब्ध नहीं है।")
+            parts.append(f"### व्यावहारिक मार्गदर्शन:\n{understanding}")
             if suggested_evidence:
-                parts.append(f"### एकत्रित करने योग्य व्यावहारिक साक्ष्य:\n• " + f"{nl}• ".join(suggested_evidence))
+                parts.append(f"### संभालकर रखने योग्य जानकारी:\n• " + f"{nl}• ".join(suggested_evidence))
         if steps:
-            parts.append(f"### अगले कदम:\n1. " + f"{nl}2. ".join(steps))
+            parts.append(f"### अगले कदम:\n" + nl.join(f"{i+1}. {s}" for i, s in enumerate(steps)))
     else:
-        parts.append(f"### Understanding of Situation:\n{understanding}")
         if not is_fail_closed and laws:
-            parts.append("### Relevant Statutory Provisions & Acts:")
+            parts.append("### Relevant Laws & Sections:")
             for l in laws:
                 sec_str = f" (Section {l.section})" if l.section else ""
                 parts.append(f"• **{l.actName}{sec_str}**: {l.explanation}")
-            parts.append(f"### Statutory Penalty / Legal Consequence:\n{punishment.details}")
-            parts.append(f"### Recommended Authority Routing:\n• **{authority}**")
+            parts.append(f"### Possible Legal Remedy:\n{punishment.details}")
+            parts.append(f"### Where to Approach:\n• **{authority}**")
             if docs:
-                parts.append(f"### Required Evidence Documents:\n• " + f"{nl}• ".join(docs))
+                parts.append(f"### Documents to Keep Ready:\n• " + f"{nl}• ".join(docs))
         else:
-            parts.append("### Statutory Provision Verification:\n• I could not verify the exact applicable statutory provisions from ARAM's available legal knowledge base for this specific situation.")
+            parts.append(f"### Practical Guidance:\n{understanding}")
             if suggested_evidence:
-                parts.append(f"### Suggested Practical Evidence to Gather:\n• " + f"{nl}• ".join(suggested_evidence))
+                parts.append(f"### Helpful Details to Gather:\n• " + f"{nl}• ".join(suggested_evidence))
         if steps:
-            parts.append(f"### Recommended Procedural Steps:\n1. " + f"{nl}2. ".join(steps))
+            parts.append(f"### Recommended Next Steps:\n" + nl.join(f"{i+1}. {s}" for i, s in enumerate(steps)))
 
     return "\n\n".join(parts)

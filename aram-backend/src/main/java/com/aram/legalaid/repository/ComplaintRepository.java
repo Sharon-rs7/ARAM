@@ -33,4 +33,11 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
 
     @org.springframework.data.jpa.repository.Query("SELECT COALESCE(MAX(c.id), 0) + 1 FROM Complaint c")
     Long getNextComplaintSequenceValue();
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT c FROM Complaint c WHERE c.id = :id")
+    java.util.Optional<Complaint> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
+
+    List<Complaint> findByAssignmentStatusAndAssignmentExpiresAtBefore(String assignmentStatus, java.time.LocalDateTime cutoff);
+    List<Complaint> findByAssignedHelperIdAndStatusNotIn(Long assignedHelperId, java.util.Collection<ComplaintStatus> excludedStatuses);
 }

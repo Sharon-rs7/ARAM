@@ -10,7 +10,7 @@ const HowItWorks = () => {
       step: "01",
       title: t("howItWorks.step1Title", "Tell ARAM"),
       subtitle: t("howItWorks.step1Subtitle", "Multi-Modal Input"),
-      desc: t("howItWorks.step1Desc", "Speak, type, or upload your issue naturally in Tamil, English, or Hindi."),
+      desc: t("howItWorks.step1Desc", "Speak, type, or upload your issue naturally in Tamil or English."),
       icon: MessageSquare,
       color: "bg-[#DCEBDD] text-[#163D32]"
     },
@@ -34,7 +34,7 @@ const HowItWorks = () => {
       step: "04",
       title: t("howItWorks.step4Title", "Human Support"),
       subtitle: t("howItWorks.step4Subtitle", "DLSA & Legal Guides"),
-      desc: t("howItWorks.step4Desc", "Cases seamlessly move toward accredited legal guides and District Legal Services Authorities."),
+      desc: t("howItWorks.step4Desc", "Cases move toward volunteer legal guides and guidance for approaching District Legal Services Authorities."),
       icon: UserCheck,
       color: "bg-[#E7E1F2] text-[#4F3F73]"
     },
@@ -61,7 +61,7 @@ const HowItWorks = () => {
             {t("howItWorks.title", "How ARAM Helps")}
           </h2>
           <p className="text-xs sm:text-sm text-[#65736D] max-w-lg mx-auto">
-            {t("howItWorks.subtitle", "From your first question to accredited legal escalation — simple, transparent, and grounded in law.")}
+            {t("howItWorks.subtitle", "From your first question to volunteer legal guide review — simple, transparent, and grounded in law.")}
           </p>
         </div>
 
@@ -114,7 +114,7 @@ const HowItWorks = () => {
         {/* Civic Grounding Notice */}
         <div className="mt-10 p-4 rounded-2xl bg-[#FFFDF8] border border-[#E6E1D8] text-center max-w-2xl mx-auto shadow-2xs">
           <p className="text-xs text-[#65736D] leading-relaxed">
-            ⚖️ <strong>Civic Governance Notice:</strong> {t("howItWorks.notice", "ARAM is an administrative and legal aid accessibility aid, not an automated court of law. All formal representations proceed through accredited human legal guides and statutory authorities.")}
+            ⚖️ <strong>Civic Governance Notice:</strong> {t("howItWorks.notice", "ARAM is an independent student legal-aid accessibility project, not an automated court of law or official government portal. Formal legal representations must proceed through qualified advocates and statutory authorities.")}
           </p>
         </div>
 

@@ -562,7 +562,7 @@ const ComplaintDetails = () => {
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
         setUserLocation({ lat, lng });
-        toast.success("Location retrieved! Sorting nearest offices...");
+        toast.success("Location found! Showing nearest offices...");
         try {
           const officesData = await complaintService.getAuthorityLocations(id, lat, lng);
           setOffices(officesData);

@@ -1,32 +1,19 @@
-# 🏛️ ARAM
-### AI-Powered Public Legal Aid & Citizen Grievance Redressal Platform
+# ARAM
+### Multilingual Legal Information & Grievance Guidance Platform (Student Project)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Platform-Tamil_Nadu_Public_Legal_Aid-1E3A8A?style=for-the-badge&logo=shield" alt="ARAM Platform" />
-  <img src="https://img.shields.io/badge/Spring_Boot-3.3.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 3.3.5" />
-  <img src="https://img.shields.io/badge/FastAPI-0.115.6-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI 0.115.6" />
-  <img src="https://img.shields.io/badge/React-19.2.7-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19.2.7" />
-  <img src="https://img.shields.io/badge/Vite-8.1.1-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8.1.1" />
-  <img src="https://img.shields.io/badge/TailwindCSS-4.3.2-38BDF8?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="TailwindCSS 4.3.2" />
-  <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL 8.0" />
-  <img src="https://img.shields.io/badge/Redis-7.0-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis 7.0" />
-  <img src="https://img.shields.io/badge/RAG_Corpus-1%2C306_Legal_Chunks-EA580C?style=for-the-badge&logo=book" alt="1306 Legal Chunks" />
-  <img src="https://img.shields.io/badge/License-MIT-059669?style=for-the-badge" alt="MIT License" />
-</p>
+> **Honest Project Notice:** ARAM is an experimental **student project** built to help citizens understand legal topics, identify relevant public authorities, and prepare grievance details in Tamil, Tanglish, Hindi, and English. ARAM is **not** an official government service, does **not** file official complaints with courts or police, and is **not** accredited by NALSA/DLSA.
 
 ---
 
-## 📌 Section 1 — Executive Overview
+## 📌 Section 1 — Overview
 
-**ARAM** is an enterprise-grade, multilingual, case-aware legal assistance and grievance orchestration platform engineered to connect citizens with verified legal information, district-level grievance administration, and human legal guidance across Tamil Nadu.
+**ARAM** connects citizens with structured legal information, preliminary AI triage, volunteer Legal Guides, and links to official statutory services (such as **NALSA 15100**, **Tele-Law 14454**, **Nyaya Bandhu**, **Women Helpline 181**, **Tele-MANAS 14416**, **Childline 1098**, and **Cybercrime 1930**).
 
-ARAM bridges the critical gap between citizens facing legal or administrative grievances and the formal justice apparatus by delivering:
+### Working Features vs. Planned
+- **Working:** Multilingual AI triage & crisis detection (EN/TA/Tanglish/HI), role-based dashboards (Citizen, Legal Guide, Regional Admin, Super Admin), case lifecycle state machine, encrypted-at-rest case chat & notes (AES-GCM-256), Section 12 self-declared eligibility checker, SQL-persisted support inbox.
+- **Planned / Requires Live Credentials:** Live SMTP email delivery, SMS/WhatsApp notifications, Google OAuth in production, MySQL backup/restore automation, and single-district pilot evaluation.
 
-1. **Authenticated, Case-Aware Legal AI Copilot**: Dynamic query resolution grounded strictly against **1,306 indexed legal knowledge chunks** with fail-closed hallucination prevention.
-2. **Deterministic 7-Stage Grievance Lifecycle**: Automated triage, OCR document readiness scoring, and milestone tracking from intake to formal redressal.
-3. **Statewide 38-District Command Center**: Real-time regional telemetry for District Grievance Redressal Officers and statewide administration for the Super Administrator.
-4. **Verified Legal Guide Force**: Caseload management for specialized advocates, dispute mediators, and paralegal volunteers.
-5. **Multilingual Speech & Document Verification**: Speech intake in Tamil, English, and Hindi with automated OCR evidentiary readiness scoring.
+*(Team / Contributors: to be confirmed by the project owner.)*
 
 ---
 
@@ -494,6 +481,9 @@ For in-depth operational and technical specifications, explore:
 - 📖 [AI Architecture & Legal Grounding Guide](docs/AI_ARCHITECTURE.md)
 - 🔄 [System & Operational Workflow Specifications](docs/SYSTEM_WORKFLOW.md)
 - 📡 [REST & WebSocket API Reference](docs/API.md)
+- 🧪 [Consolidated Test & Verification Report](docs/reports/TEST_REPORT.md)
+- ✅ [Deployment Readiness & Security Checklist](docs/reports/DEPLOYMENT_CHECKLIST.md)
+- 🏆 [Hackathon Evaluation & Judge Q&A](docs/reports/HACKATHON_EVALUATION.md)
 
 ---
 

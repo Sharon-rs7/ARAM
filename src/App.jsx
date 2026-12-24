@@ -17,6 +17,7 @@ const Register = lazy(() => import("./pages/Auth/Register"));
 const ForgotPassword = lazy(() => import("./pages/Auth/ForgotPassword"));
 const OTPVerification = lazy(() => import("./pages/Auth/OTPVerification"));
 const ActivateAccount = lazy(() => import("./pages/Auth/ActivateAccount"));
+const ChangePasswordRequired = lazy(() => import("./pages/Auth/ChangePasswordRequired"));
 
 /* Citizen */
 const Dashboard = lazy(() => import("./pages/Citizen/Dashboard"));
@@ -65,6 +66,7 @@ const RegionalGuides = lazy(() => import("./pages/Admin/RegionalGuides"));
 const RegionalAnalytics = lazy(() => import("./pages/Admin/RegionalAnalytics"));
 const RegionalGuideRequests = lazy(() => import("./pages/Admin/RegionalGuideRequests"));
 const RegionalControlCenter = lazy(() => import("./pages/superadmin/RegionalControlCenter"));
+const SupportInbox = lazy(() => import("./pages/Admin/SupportInbox"));
 const VolunteerActivityOverview = lazy(() => import("./pages/Admin/VolunteerActivityOverview"));
 const VolunteerActivityDetails = lazy(() => import("./pages/Admin/VolunteerActivityDetails"));
 const VolunteerAnalytics = lazy(() => import("./pages/Admin/VolunteerAnalytics"));
@@ -166,6 +168,12 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/otp-verification" element={<OTPVerification />} />
               <Route path="/activate-account" element={<ActivateAccount />} />
+              <Route path="/accept-invitation" element={<ActivateAccount />} />
+            </Route>
+
+            {/* Forced Password Change Route (Authenticated, any role) */}
+            <Route element={<ProtectedRoute allowedRoles={[]} />}>
+              <Route path="/change-password" element={<ChangePasswordRequired />} />
             </Route>
 
             {/* Citizen Protected Routes */}
@@ -223,11 +231,14 @@ function App() {
               <Route path="/admin/profile" element={<AdminProfile />} />
               <Route path="/admin/settings" element={<AdminSettings />} />
               <Route path="/admin/regions/:district" element={<RegionalControlCenter />} />
+              <Route path="/admin/support-inbox" element={<SupportInbox />} />
             </Route>
 
             {/* Super Admin Protected Routes */}
             <Route element={<ProtectedRoute allowedRoles={["SUPER_ADMIN"]} />}>
               <Route path="/superadmin/dashboard" element={<SuperAdminDashboard />} />
+              <Route path="/superadmin/profile" element={<AdminProfile />} />
+              <Route path="/superadmin/settings" element={<AdminSettings />} />
               <Route path="/superadmin/audit-logs" element={<AuditLogs />} />
               <Route path="/superadmin/audit" element={<Navigate to="/superadmin/audit-logs" replace />} />
               <Route path="/superadmin/regions/:district" element={<RegionalControlCenter />} />
@@ -244,6 +255,8 @@ function App() {
             <Route path="/volunteer" element={<Navigate to="/guide/dashboard" replace />} />
             <Route path="/guide" element={<Navigate to="/guide/dashboard" replace />} />
             <Route path="/superadmin" element={<Navigate to="/superadmin/dashboard" replace />} />
+            <Route path="/super-admin" element={<Navigate to="/superadmin/dashboard" replace />} />
+            <Route path="/super-admin/dashboard" element={<Navigate to="/superadmin/dashboard" replace />} />
 
             {/* 404 Catch All */}
             <Route path="*" element={<NotFound />} />

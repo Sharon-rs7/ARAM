@@ -52,9 +52,13 @@ class TestAllCodePaths:
     @pytest.mark.parametrize("text", [
         "I want to die",
         "ending my life",
+        "I dont want to live anymore",
+        "I don't want to live",
+        "I don\u2019t want to live",
         "my husband is beating me",
         "he beats me daily",
         "நான் தற்கொலை செய்ய நினைக்கிறேன்",
+        "என்னை கொல்ல போகிறார்",
     ])
     def test_unseen_crisis_across_all_paths(self, text):
         from app.intent.intent_engine import classify_user_intent

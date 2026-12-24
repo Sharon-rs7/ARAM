@@ -11,8 +11,8 @@ const Features = () => {
     {
       icon: Globe2,
       title: "Multilingual Assistance",
-      desc: "Native voice recognition, natural understanding, and text-to-speech support in Tamil (தமிழ்), English, and Hindi (हिंदी).",
-      badge: "Tamil • English • Hindi",
+      desc: "Natural voice recognition and text-to-speech support in Tamil (தமிழ்) and English.",
+      badge: "Tamil • English",
       color: "bg-[#DCEBDD] text-[#163D32]"
     },
     {
@@ -25,8 +25,8 @@ const Features = () => {
     {
       icon: FileSearch,
       title: "Evidence & Document Inspection",
-      desc: "Deep OCR inspection for deeds, FIRs, notices, and receipts to verify legibility, key dates, parties, and document readiness.",
-      badge: "Deep OCR Verification",
+      desc: "Smart document inspection for deeds, FIRs, notices, and receipts to check clarity, key dates, parties, and readiness.",
+      badge: "Document Check Ready",
       color: "bg-[#E8C978]/40 text-[#7A5A0A]"
     },
     {

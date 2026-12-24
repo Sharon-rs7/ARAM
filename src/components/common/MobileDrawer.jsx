@@ -212,28 +212,6 @@ const MobileDrawer = ({ isOpen, onClose, role = "citizen" }) => {
             </div>
           ))}
 
-          {/* Quick Language Switcher Inside Drawer */}
-          <div className="pt-2 border-t border-white/10 space-y-2">
-            <p className="px-3 text-[10px] font-extrabold uppercase tracking-widest text-[#DCEBDD]/60">
-              Language / மொழி / भाषा
-            </p>
-            <div className="flex flex-wrap gap-1.5 px-2">
-              {availableLanguages.map((l) => (
-                <button
-                  key={l.code}
-                  onClick={() => changeLanguage(l.code)}
-                  className={`px-3 py-1 text-[11px] font-bold rounded-lg transition ${
-                    language === l.code
-                      ? "bg-[#DCEBDD] text-[#163D32] shadow-xs"
-                      : "bg-white/10 text-white/80 hover:bg-white/15"
-                  }`}
-                >
-                  {l.nativeLabel || l.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Emergency Legal Helpline Quick Access */}
           <div className="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-white">

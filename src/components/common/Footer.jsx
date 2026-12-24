@@ -13,10 +13,10 @@ const Footer = () => {
           <div className="space-y-3.5 sm:col-span-2 lg:col-span-1">
             <Logo size="md" light={true} />
             <p className="text-xs text-[#DCEBDD]/80 leading-relaxed">
-              Accessible Rights & Assistance Management System. Grounded AI legal triage and accredited human guide support for every citizen.
+              Accessible Rights & Assistance Management System. Independent student project providing informational AI guidance and volunteer helper referral support.
             </p>
             <div className="text-[11px] text-[#DCEBDD]/70 font-mono pt-1">
-              Official Gateway: <span className="text-white font-semibold">{supportEmail}</span>
+              Support Contact: <span className="text-white font-semibold">{supportEmail}</span>
             </div>
           </div>
 

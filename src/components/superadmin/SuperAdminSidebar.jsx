@@ -75,30 +75,27 @@ const SuperAdminSidebar = () => {
           label: "Legal Guide Force",
           href: "/superadmin/dashboard?tab=guides",
           tab: "guides",
-          icon: Scale,
-          badge: "120+"
+          icon: Scale
         },
         {
           id: "admins",
           label: "District Admins",
           href: "/superadmin/dashboard?tab=admins",
           tab: "admins",
-          icon: ShieldCheck,
-          badge: "38"
+          icon: ShieldCheck
         },
         {
           id: "ai_audit",
-          label: "AI Compliance and Audit",
+          label: "AI Safety & Reviews",
           href: "/superadmin/dashboard?tab=ai_audit",
           tab: "ai_audit",
           icon: Bot
         },
         {
           id: "audit_logs",
-          label: "Immutable Audit Logs",
+          label: "Security & Activity Log",
           href: "/superadmin/audit-logs",
-          icon: ShieldCheck,
-          badge: "SHA-256"
+          icon: ShieldCheck
         }
       ]
     }
@@ -263,7 +260,11 @@ const SuperAdminSidebar = () => {
       {/* Footer User Info & Sign Out */}
       <div className="p-3 border-t border-emerald-800/60 bg-[#13352B]/60 space-y-2">
         {!collapsed && (
-          <div className="px-2 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-700/40 flex items-center gap-2.5">
+          <Link
+            to="/superadmin/profile"
+            className="px-2 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-700/40 flex items-center gap-2.5 transition"
+            title="Open Super Admin Profile"
+          >
             <div className="w-8 h-8 rounded-full bg-[#DCEBDD] text-[#163D32] font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
               SA
             </div>
@@ -272,11 +273,20 @@ const SuperAdminSidebar = () => {
                 {user?.name || "Super Admin"}
               </p>
               <p className="text-[10px] text-emerald-300/80 truncate">
-                {user?.email || "superadmin@gmail.com"}
+                {user?.email || "Super Admin Profile"}
               </p>
             </div>
-          </div>
+          </Link>
         )}
+
+        <Link
+          to="/superadmin/settings"
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-emerald-100 hover:bg-[#1F5948] hover:text-white transition"
+          title="Settings"
+        >
+          <Settings size={16} />
+          {!collapsed && <span>Settings</span>}
+        </Link>
 
         <button
           onClick={logout}

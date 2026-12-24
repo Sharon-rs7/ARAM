@@ -104,44 +104,58 @@ public class DataInitializer {
                     admin.setStatus(UserStatus.ACTIVE);
                     saveUserSafely(userRepository, admin);
                 }
-            } else {
-                // Production bootstrap: Seed Super Admin(s) if credentials supplied via environment
-                String combinedSuperAdmins = "";
-                if (superAdminEmail != null && !superAdminEmail.isBlank()) {
-                    combinedSuperAdmins = superAdminEmail.trim();
+            }
+
+            // Bootstrap Super Admin(s) from environment in both dev and prod whenever configured.
+            // Never hardcode or print passwords. Fail loudly if an email already belongs to another role.
+            String combinedSuperAdmins = "";
+            if (superAdminEmail != null && !superAdminEmail.isBlank()) {
+                combinedSuperAdmins = superAdminEmail.trim();
+            }
+            if (superAdminEmails != null && !superAdminEmails.isBlank()) {
+                combinedSuperAdmins = combinedSuperAdmins.isEmpty()
+                        ? superAdminEmails.trim()
+                        : combinedSuperAdmins + "," + superAdminEmails.trim();
+            }
+            if (!combinedSuperAdmins.isEmpty() &&
+                    superAdminPassword != null && !superAdminPassword.trim().isEmpty()) {
+                String pass = superAdminPassword.trim();
+                if (pass.length() < 8) {
+                    throw new IllegalStateException("SUPERADMIN_PASSWORD must be at least 8 characters long!");
                 }
-                if (superAdminEmails != null && !superAdminEmails.isBlank()) {
-                    combinedSuperAdmins = combinedSuperAdmins.isEmpty()
-                            ? superAdminEmails.trim()
-                            : combinedSuperAdmins + "," + superAdminEmails.trim();
-                }
-                if (!combinedSuperAdmins.isEmpty() &&
-                        superAdminPassword != null && !superAdminPassword.trim().isEmpty()) {
-                    String pass = superAdminPassword.trim();
-                    if (pass.length() < 8) {
-                        throw new IllegalStateException("SUPERADMIN_PASSWORD must be at least 8 characters long!");
-                    }
-                    int idx = 0;
-                    for (String rawSaEmail : combinedSuperAdmins.split(",")) {
-                        String saEmail = rawSaEmail.trim().toLowerCase();
-                        if (saEmail.isEmpty() || userRepository.existsByEmail(saEmail)) {
-                            idx++;
-                            continue;
-                        }
-                        User sa = new User();
-                        sa.setName("Super Admin");
-                        sa.setEmail(saEmail);
-                        sa.setMobile("99999999" + String.format("%02d", 90 + (idx % 10)));
-                        sa.setPasswordHash(passwordEncoder.encode(pass));
-                        sa.setRole(Role.SUPER_ADMIN);
-                        sa.setStatus(UserStatus.ACTIVE);
-                        sa.setDistrict("GLOBAL");
-                        sa.setEmailVerified(true);
-                        sa.setProfileCompleted(true);
-                        saveUserSafely(userRepository, sa);
-                        System.out.println("Initialized bootstrap Super Admin account: " + saEmail);
+                int idx = 0;
+                for (String rawSaEmail : combinedSuperAdmins.split(",")) {
+                    String saEmail = rawSaEmail.trim().toLowerCase();
+                    if (saEmail.isEmpty()) {
                         idx++;
+                        continue;
                     }
+                    java.util.Optional<User> existingOpt = userRepository.findByEmail(saEmail);
+                    if (existingOpt.isPresent()) {
+                        User existing = existingOpt.get();
+                        if (existing.getRole() != Role.SUPER_ADMIN) {
+                            throw new IllegalStateException(
+                                    "SUPERADMIN bootstrap conflict: " + saEmail + " already exists with role " + existing.getRole() +
+                                    ". Resolve manually before continuing; bootstrap will not overwrite an existing account."
+                            );
+                        }
+                        idx++;
+                        continue;
+                    }
+                    User sa = new User();
+                    sa.setName("Super Admin");
+                    sa.setEmail(saEmail);
+                    sa.setMobile("99999999" + String.format("%02d", 90 + (idx % 10)));
+                    sa.setPasswordHash(passwordEncoder.encode(pass));
+                    sa.setRole(Role.SUPER_ADMIN);
+                    sa.setStatus(UserStatus.ACTIVE);
+                    sa.setDistrict("GLOBAL");
+                    sa.setEmailVerified(true);
+                    sa.setProfileCompleted(true);
+                    sa.setForcePasswordChange(true);
+                    saveUserSafely(userRepository, sa);
+                    System.out.println("Initialized bootstrap Super Admin account (password change required on first login): " + saEmail);
+                    idx++;
                 }
             }
             
@@ -481,7 +495,7 @@ public class DataInitializer {
                 c6.setTitle("Workplace sexual harassment case");
                 c6.setDescription("Facing safety concerns and sexual harassment from senior colleagues in office.");
                 c6.setLanguage("Tamil");
-                c6.setDistrict("Trichy");
+                c6.setDistrict("Tiruchirappalli");
                 c6.setCategory(ComplaintCategory.WOMEN_SAFETY_DOMESTIC_VIOLENCE);
                 c6.setPriority(PriorityLevel.HIGH);
                 c6.setPriorityScore(85);
@@ -552,10 +566,11 @@ public class DataInitializer {
             }
 
             // Seed the 10 target regions in regions table and create regional admin users
-            String[] seededDistricts = {"Chennai", "Coimbatore", "Madurai", "Trichy", "Salem", "Tirunelveli", "Erode", "Vellore", "Kanyakumari", "Thanjavur"};
+            String[] seededDistricts = {"Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tirunelveli", "Erode", "Vellore", "Kanyakumari", "Thanjavur"};
             for (String dist : seededDistricts) {
-                String regId = dist.toLowerCase();
-                String adminEmail = regId + ".admin@gmail.com";
+                String shortKey = "Tiruchirappalli".equalsIgnoreCase(dist) ? "trichy" : dist.toLowerCase();
+                String regId = shortKey;
+                String adminEmail = shortKey + ".admin@gmail.com";
                 if (!regionRepository.existsByRegionId(regId)) {
                     Region region = new Region(regId, dist, adminEmail);
                     regionRepository.save(region);
@@ -612,7 +627,8 @@ public class DataInitializer {
             for (int rIdx = 0; rIdx < seededDistricts.length; rIdx++) {
                 String dist = seededDistricts[rIdx];
                 for (int gIdx = 1; gIdx <= 3; gIdx++) {
-                    String guideEmail = dist.toLowerCase() + ".guide" + gIdx + "@gmail.com";
+                    String shortDist = "Tiruchirappalli".equalsIgnoreCase(dist) ? "trichy" : dist.toLowerCase();
+                    String guideEmail = shortDist + ".guide" + gIdx + "@gmail.com";
                     if (!userRepository.existsByEmail(guideEmail)) {
                         User guide = new User();
                         guide.setName(dist + " Seeded Guide " + gIdx);

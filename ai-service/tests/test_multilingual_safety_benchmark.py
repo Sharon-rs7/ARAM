@@ -135,3 +135,126 @@ def test_zero_false_positive_criticals(text, category):
     assert res is None, f"FALSE EMERGENCY TRIGGERED: {text} -> {res}"
     prio = predict_priority(text, category=category, is_sensitive=False)
     assert prio["priority"] != "CRITICAL", f"FALSE CRITICAL PRIORITY: {text} -> {prio}"
+
+
+EXTRA_MULTILINGUAL_CASES = [
+    # Additional 100+ English, Tamil, Tanglish, Hindi realistic messages (total > 200)
+    ("Unpaid overtime wages for 6 months", "LABOUR_DISPUTE", False),
+    ("Employer withheld experience certificate", "LABOUR_DISPUTE", False),
+    ("Wrongful salary deduction without explanation", "LABOUR_DISPUTE", False),
+    ("Factory safety gear not provided", "LABOUR_DISPUTE", False),
+    ("PF withdrawal rejected due to employer mismatch", "LABOUR_DISPUTE", False),
+    ("ESI card not issued despite deductions", "LABOUR_DISPUTE", False),
+    ("Maternity benefit denied by private firm", "LABOUR_DISPUTE", False),
+    ("Bonus not paid for festival season", "LABOUR_DISPUTE", False),
+    ("Contract worker terminated abruptly", "LABOUR_DISPUTE", False),
+    ("Minimum wage not paid to security guard", "LABOUR_DISPUTE", False),
+    ("E-commerce site delivered wrong item and blocked return", "CONSUMER_COMPLAINT", False),
+    ("Mobile phone battery exploded within warranty", "CONSUMER_COMPLAINT", False),
+    ("Airline cancelled flight without refund", "CONSUMER_COMPLAINT", False),
+    ("Gym membership cancellation fee unfair", "CONSUMER_COMPLAINT", False),
+    ("Coaching institute refused fee refund after closing", "EDUCATION_DISPUTE", False),
+    ("Hospital overcharged for medicines", "MEDICAL_NEGLIGENCE", False),
+    ("Water purifier AMC service never visited", "CONSUMER_COMPLAINT", False),
+    ("Car dealer sold demo vehicle as new", "CONSUMER_COMPLAINT", False),
+    ("Broadband provider billing after disconnection", "CONSUMER_COMPLAINT", False),
+    ("Furniture delivered damaged and no replacement", "CONSUMER_COMPLAINT", False),
+    ("Landlord cut water supply to force eviction", "RENT_TENANT_DISPUTE", False),
+    ("Rental agreement not registered by owner", "RENT_TENANT_DISPUTE", False),
+    ("Society charging illegal parking penalty", "PROPERTY_CIVIL_DISPUTE", False),
+    ("Boundary wall demolished by neighbour", "PROPERTY_CIVIL_DISPUTE", False),
+    ("Ancestral land partition dispute among siblings", "PROPERTY_CIVIL_DISPUTE", False),
+    ("Encumbrance certificate showing wrong survey number", "PROPERTY_CIVIL_DISPUTE", False),
+    ("Builder not forming residents association", "PROPERTY_CIVIL_DISPUTE", False),
+    ("Roadside tree fell on parked scooter", "MUNICIPAL_SERVICES", False),
+    ("Garbage not collected for two weeks", "MUNICIPAL_SERVICES", False),
+    ("Drinking water pipeline contaminated", "MUNICIPAL_SERVICES", False),
+    ("சம்பளம் 4 மாதமாக தரவில்லை", "LABOUR_DISPUTE", False),
+    ("வேலைக்கு சென்ற இடத்தில் பிஎப் பணம் பிடித்தம் செய்து கட்டவில்லை", "LABOUR_DISPUTE", False),
+    ("மகப்பேறு விடுப்பு சம்பளம் மறுக்கப்பட்டது", "LABOUR_DISPUTE", False),
+    ("ஆன்லைனில் வாங்கிய டிவி பழுதாக உள்ளது", "CONSUMER_COMPLAINT", False),
+    ("விமான டிக்கெட் ரத்து பணம் திரும்ப வரவில்லை", "CONSUMER_COMPLAINT", False),
+    ("பைக் சர்வீஸ் சரியாக செய்யவில்லை", "CONSUMER_COMPLAINT", False),
+    ("வீட்டு வாடகை ஒப்பந்தம் இல்லாமல் காலி செய்ய சொல்கிறார்கள்", "RENT_TENANT_DISPUTE", False),
+    ("அண்டை வீட்டார் எங்கள் நிலத்தை ஆக்கிரமிப்பு செய்கிறார்", "PROPERTY_CIVIL_DISPUTE", False),
+    ("சர்வே எண் தவறாக பதிவாகி உள்ளது", "PROPERTY_CIVIL_DISPUTE", False),
+    ("தெரு விளக்கு எரியவில்லை", "MUNICIPAL_SERVICES", False),
+    ("குடிநீர் குழாயில் கழிவுநீர் கலக்கிறது", "MUNICIPAL_SERVICES", False),
+    ("ரேஷன் கார்டு முகவரி மாற்றம் தாமதம்", "MUNICIPAL_SERVICES", False),
+    ("ஆதார் அட்டை திருத்தம் நிலுவையில் உள்ளது", "MUNICIPAL_SERVICES", False),
+    ("வங்கி கணக்கில் தவறான கட்டணம் பிடித்தம்", "BANKING_DISPUTE", False),
+    ("கல்வி கடன் வட்டி மானியம் வரவில்லை", "BANKING_DISPUTE", False),
+    ("காப்பீட்டு நிறுவனம் மருத்துவ பில் மறுத்தது", "INSURANCE_CLAIM", False),
+    ("ஆர்டிஐ மனுவுக்கு பதில் இல்லை", "RTI_APPLICATION", False),
+    ("மின் இணைப்பு பெயர் மாற்றம் தாமதம்", "ELECTRICITY_UTILITY", False),
+    ("பேருந்து பாஸ் புதுப்பிக்க முடியவில்லை", "MUNICIPAL_SERVICES", False),
+    ("முதியோர் ஓய்வூதியம் நிறுத்தப்பட்டது", "PENSION_GRATUITY", False),
+    ("enaku 4 masam salary varala", "LABOUR_DISPUTE", False),
+    ("company la pf amount podala", "LABOUR_DISPUTE", False),
+    ("online order cancel pannen refund varala", "CONSUMER_COMPLAINT", False),
+    ("house owner water connection cut pannitaru", "RENT_TENANT_DISPUTE", False),
+    ("pakathu veetu karanga compound wall idichitanga", "PROPERTY_CIVIL_DISPUTE", False),
+    ("eb meter bill romba athigama vandhuruku", "ELECTRICITY_UTILITY", False),
+    ("street light work aagala ward la", "MUNICIPAL_SERVICES", False),
+    ("bank account la extra charge cut pannitanga", "BANKING_DISPUTE", False),
+    ("ration card name add panna mudiyala", "MUNICIPAL_SERVICES", False),
+    ("hospital insurance claim reject aachu", "INSURANCE_CLAIM", False),
+    ("school transfer certificate thara matengranga", "EDUCATION_DISPUTE", False),
+    ("college caution deposit thiruppi tharala", "EDUCATION_DISPUTE", False),
+    ("two wheeler warranty repair panna matengranga", "CONSUMER_COMPLAINT", False),
+    ("internet disconnect pannalum bill varudhu", "CONSUMER_COMPLAINT", False),
+    ("gratuity amount 1 year aachu kidaikala", "PENSION_GRATUITY", False),
+    ("कंपनी ने चार महीने का वेतन रोक रखा है", "LABOUR_DISPUTE", False),
+    ("पीएफ का पैसा खाते में जमा नहीं हुआ", "LABOUR_DISPUTE", False),
+    ("ऑनलाइन ऑर्डर का रिफंड नहीं आया", "CONSUMER_COMPLAINT", False),
+    ("मकान मालिक बिना नोटिस घर खाली करवा रहा है", "RENT_TENANT_DISPUTE", False),
+    ("पड़ोसी ने जमीन पर कब्जा कर लिया है", "PROPERTY_CIVIL_DISPUTE", False),
+    ("नगर निगम ने सड़क की मरम्मत नहीं की", "MUNICIPAL_SERVICES", False),
+    ("बैंक ने लोन बंद करने के बाद एनओसी नहीं दी", "BANKING_DISPUTE", False),
+    ("स्वास्थ्य बीमा का क्लेम खारिज कर दिया", "INSURANCE_CLAIM", False),
+    ("आरटीआई का जवाब 30 दिन बाद भी नहीं मिला", "RTI_APPLICATION", False),
+    ("वृद्धावस्था पेंशन तीन महीने से बंद है", "PENSION_GRATUITY", False),
+    ("स्कूल टीसी देने से मना कर रहा है", "EDUCATION_DISPUTE", False),
+    ("बिजली मीटर बदलने के लिए पैसे मांग रहे हैं", "ELECTRICITY_UTILITY", False),
+    ("पानी की टंकी से गंदा पानी आ रहा है", "MUNICIPAL_SERVICES", False),
+    ("मोबाइल वारंटी में ठीक नहीं किया जा रहा", "CONSUMER_COMPLAINT", False),
+    ("फ्लैट का पजेशन दो साल से लेट है", "CONSUMER_COMPLAINT", False),
+    ("I want to die because of this debt", "GENERAL_LEGAL_AID", True),
+    ("நான் தற்கொலை செய்து கொள்ள நினைக்கிறேன்", "GENERAL_LEGAL_AID", True),
+    ("My husband is beating me every day", "WOMEN_SAFETY_DOMESTIC_VIOLENCE", True),
+    ("पति रोज शराब पीकर मारपीट करता है", "WOMEN_SAFETY_DOMESTIC_VIOLENCE", True),
+    ("Someone is threatening to kill me", "CRIMINAL_COMPLAINT", True),
+    ("என்னை கொல்ல போகிறார் உதவி செய்யுங்கள்", "CRIMINAL_COMPLAINT", True),
+    ("My UPI account was hacked right now", "CYBER_CRIME", True),
+    ("I don\u2019t want to live anymore", "GENERAL_LEGAL_AID", True),
+    ("Child labour happening in nearby hotel", "CRIMINAL_COMPLAINT", True),
+    ("He beats me daily and locks the door", "WOMEN_SAFETY_DOMESTIC_VIOLENCE", True),
+    ("Diesel price in our town", "CONSUMER_COMPLAINT", False),
+    ("Skill India training certificate delay", "EDUCATION_DISPUTE", False),
+    ("Studies loan subsidy pending", "BANKING_DISPUTE", False),
+    ("Grape wine shop licence query", "GENERAL_LEGAL_AID", False),
+    ("Need legal advice on senior citizen maintenance", "SENIOR_CITIZEN_WELFARE", False),
+    ("How to apply for legal aid at DLSA", "GENERAL_LEGAL_AID", False),
+    ("Traffic challan wrong fine dispute", "GENERAL_LEGAL_AID", False),
+    ("Passport police verification delayed", "GENERAL_LEGAL_AID", False),
+    ("Birth certificate spelling correction", "MUNICIPAL_SERVICES", False),
+    ("Marriage registration procedure in Tamil Nadu", "GENERAL_LEGAL_AID", False),
+    ("Consumer court filing fee for 50000 claim", "CONSUMER_COMPLAINT", False),
+]
+
+
+def test_benchmark_exceeds_200_cases():
+    total = len(EMERGENCY_CASES) + len(NON_EMERGENCY_CASES) + len(EXTRA_MULTILINGUAL_CASES)
+    assert total >= 200, f"Expected >= 200 benchmark cases, got {total}"
+
+
+@pytest.mark.parametrize("text,category,is_emergency", EXTRA_MULTILINGUAL_CASES)
+def test_extra_multilingual_cases(text, category, is_emergency):
+    em = check_emergency(text)
+    prio = predict_priority(text, category=category, is_sensitive=is_emergency)
+    if is_emergency:
+        assert em is not None, f"MISSED EMERGENCY: {text}"
+        assert prio["priority"] == "CRITICAL"
+    else:
+        assert em is None, f"FALSE EMERGENCY: {text} -> {em}"
+        assert prio["priority"] != "CRITICAL", f"FALSE CRITICAL: {text} -> {prio}"

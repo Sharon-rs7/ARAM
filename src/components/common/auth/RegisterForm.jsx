@@ -22,7 +22,7 @@ const TN_DISTRICTS = [
 const RegisterForm = () => {
   const navigate = useNavigate();
   const { resolvedTheme, setMode } = useTheme();
-  const { t } = useLanguage();
+  const { t, changeLanguage } = useLanguage();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -174,7 +174,7 @@ const RegisterForm = () => {
       <div className="space-y-1.5 mb-5 sm:mb-6 text-left">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCEBDD] dark:bg-emerald-950/60 border border-[#C5DDC6] dark:border-emerald-800/40 text-[10px] sm:text-[11px] font-bold text-[#163D32] dark:text-emerald-300 uppercase tracking-wider">
           <Sparkles size={12} className="text-[#1F5948] dark:text-emerald-400" />
-          <span>{t("auth.register.badge", "Official Civic Registration")}</span>
+          <span>{t("auth.register.badge", "Free Citizen Account (Student Project)")}</span>
         </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-[#18332B] dark:text-white tracking-tight">
           {t("auth.register.title", "Create Citizen Profile")}
@@ -286,19 +286,22 @@ const RegisterForm = () => {
             <label className="block text-[11px] font-bold text-slate-700 dark:text-emerald-200/90 uppercase tracking-wider mb-1.5 text-left">
               Preferred Language
             </label>
-            <div className="grid grid-cols-3 gap-2">
-              {["English", "Tamil", "Hindi"].map((lang) => (
+            <div className="grid grid-cols-2 gap-2">
+              {["English", "Tamil"].map((lang) => (
                 <button
                   key={lang}
                   type="button"
-                  onClick={() => setForm((prev) => ({ ...prev, preferredLanguage: lang }))}
+                  onClick={() => {
+                    setForm((prev) => ({ ...prev, preferredLanguage: lang }));
+                    changeLanguage(lang === "Tamil" ? "ta-IN" : "en-IN");
+                  }}
                   className={`py-2.5 px-3 rounded-2xl text-xs font-semibold border transition cursor-pointer text-center active:scale-95 ${
                     form.preferredLanguage === lang
                       ? "bg-[#DCEBDD] dark:bg-emerald-950/70 border-[#163D32] dark:border-emerald-400 text-[#163D32] dark:text-emerald-300 font-bold shadow-xs"
                       : "bg-[#F8FAFC] dark:bg-[#182C26] border-slate-300 dark:border-emerald-800/60 text-slate-600 dark:text-slate-300 hover:bg-white"
                   }`}
                 >
-                  {lang === "Tamil" ? "தமிழ் (Tamil)" : lang === "Hindi" ? "हिंदी (Hindi)" : "English"}
+                  {lang === "Tamil" ? "தமிழ் (Tamil)" : "English"}
                 </button>
               ))}
             </div>

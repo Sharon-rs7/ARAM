@@ -10,7 +10,7 @@ const AuthBanner = () => {
     {
       badge: t("auth.banner.slide1Badge", "Calm Step-by-Step Guidance"),
       title: t("auth.banner.slide1Title", "Clear Grievance Assistance When You Need It Most"),
-      desc: t("auth.banner.slide1Desc", "Organize your situation, understand general statutory options, and prepare structured drafts in English, Tamil, Hindi, or Tanglish."),
+      desc: t("auth.banner.slide1Desc", "Organize your situation, understand general options, and prepare clear drafts in Tamil and English."),
       icon: Scale,
     },
     {

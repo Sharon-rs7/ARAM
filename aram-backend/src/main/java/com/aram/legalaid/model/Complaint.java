@@ -158,6 +158,24 @@ public class Complaint {
     private LocalDateTime resolvedAt;
     private LocalDateTime reviewedAt;
 
+    @Column(name = "assignment_status", length = 30)
+    private String assignmentStatus = "UNASSIGNED";
+
+    @Column(name = "assignment_expires_at")
+    private LocalDateTime assignmentExpiresAt;
+
+    @Column(name = "accepted_at")
+    private LocalDateTime acceptedAt;
+
+    @Column(name = "declined_at")
+    private LocalDateTime declinedAt;
+
+    @Column(name = "decline_reason", columnDefinition = "TEXT")
+    private String declineReason;
+
+    @Column(name = "last_declined_helper_id")
+    private Long lastDeclinedHelperId;
+
     @Column(name = "emergency_flag", nullable = false)
     private boolean emergencyFlag = false;
 
@@ -307,4 +325,17 @@ public class Complaint {
 
     public String getEvidenceStatus() { return evidenceStatus; }
     public void setEvidenceStatus(String evidenceStatus) { this.evidenceStatus = evidenceStatus; }
+
+    public String getAssignmentStatus() { return assignmentStatus; }
+    public void setAssignmentStatus(String assignmentStatus) { this.assignmentStatus = assignmentStatus; }
+    public LocalDateTime getAssignmentExpiresAt() { return assignmentExpiresAt; }
+    public void setAssignmentExpiresAt(LocalDateTime assignmentExpiresAt) { this.assignmentExpiresAt = assignmentExpiresAt; }
+    public LocalDateTime getAcceptedAt() { return acceptedAt; }
+    public void setAcceptedAt(LocalDateTime acceptedAt) { this.acceptedAt = acceptedAt; }
+    public LocalDateTime getDeclinedAt() { return declinedAt; }
+    public void setDeclinedAt(LocalDateTime declinedAt) { this.declinedAt = declinedAt; }
+    public String getDeclineReason() { return declineReason; }
+    public void setDeclineReason(String declineReason) { this.declineReason = declineReason; }
+    public Long getLastDeclinedHelperId() { return lastDeclinedHelperId; }
+    public void setLastDeclinedHelperId(Long lastDeclinedHelperId) { this.lastDeclinedHelperId = lastDeclinedHelperId; }
 }

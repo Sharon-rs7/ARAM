@@ -541,18 +541,25 @@ def detect_language_smart(raw_text: str, current_session_lang: Optional[str] = N
     if clean in ["hi", "hello", "hey", "good morning", "good evening", "good afternoon", "how are you", "test", "ok", "okay", "thanks", "thank you", "bye", "goodbye"]:
         return "en"
 
-    if re.search(r'[\u0b80-\u0bff]', raw_text):
+    has_tamil = bool(re.search(r'[\u0b80-\u0bff]', raw_text))
+    has_devanagari = bool(re.search(r'[\u0900-\u097f]', raw_text))
+    latin_words = [w for w in re.findall(r'[A-Za-z]+', raw_text) if len(w) >= 2]
+
+    # Mixed Tamil script + English words -> reply in natural Tamil+English mix
+    if has_tamil and len(latin_words) >= 3:
+        return "ta_en"
+    if has_tamil:
         return "ta"
-    if re.search(r'[\u0900-\u097f]', raw_text):
+    if has_devanagari:
         return "hi"
 
     if any(re.search(rf"\b{re.escape(marker)}\b", clean) for marker in TANGLISH_MARKERS):
-        return "ta_tanglish" if current_session_lang == "ta_tanglish" else "ta"
+        return "ta_tanglish"
     if any(re.search(rf"\b{re.escape(marker)}\b", clean) for marker in HINGLISH_MARKERS):
         return "hi"
 
     # If session has persisted language and current text is short/follow-up, preserve session language
-    if current_session_lang and current_session_lang in ["ta", "hi", "ta_tanglish", "hi_hinglish"] and len(clean.split()) <= 6:
+    if current_session_lang and current_session_lang in ["ta", "ta_en", "hi", "ta_tanglish", "hi_hinglish"] and len(clean.split()) <= 6:
         return current_session_lang
 
     if requested_lang and requested_lang not in ["en", "auto"]:
@@ -671,6 +678,15 @@ def detect_category_smart(raw_text: str) -> str:
     if matches_any(["police refuse fir", "police beating", "custodial", "kavalthurai"], clean_for_cat):
         return "POLICE_MISCONDUCT"
 
+    # Lost items / Theft / Robbery / Missing belongings
+    lost_or_theft_tokens = [
+        "wallet", "purse", "stolen", "theft", "robbed", "snatched", "lost my", "missing wallet",
+        "lost bag", "lost phone", "lost passport", "lost card", "பணப்பை", "பர்ஸ்", "காணவில்லை",
+        "தொலைந்து", "தொலைந்தது", "திருட்டு", "திருடி", "பறித்து", "tholanchiduchu", "thiruditanga"
+    ]
+    if matches_any(lost_or_theft_tokens, clean_for_cat):
+        return "CRIMINAL_COMPLAINT"
+
     # Education
     if matches_any(["school fee", "college fee", "capitation", "tc withholding", "transfer certificate", "school extra fee", "ragging"], clean_for_cat):
         return "EDUCATION_DISPUTE"
@@ -758,6 +774,31 @@ def ask_chatbot_engine(
             "grounded": True,
             "humanReviewRequired": True,
             "emergency": True,
+            "disclaimer": DISCLAIMER,
+            "sessionId": session_key,
+        }
+
+    # 0.5 Authorized Case-Scoped Context (RBAC already enforced by caller in app/main.py)
+    if case_context and case_context.strip():
+        resolved_ctx_lang = detect_language_smart(raw_message, current_session_lang=existing_state.get("language"), requested_lang=language)
+        if resolved_ctx_lang.startswith("ta"):
+            ctx_reply = f"📋 **வழக்கு விவரம் (சரிபார்க்கப்பட்டது):**\n\n{case_context.strip()}"
+        elif resolved_ctx_lang.startswith("hi"):
+            ctx_reply = f"📋 **शिकायत विवरण (सत्यापित):**\n\n{case_context.strip()}"
+        else:
+            ctx_reply = f"📋 **Case Record Summary (Authorized Access):**\n\n{case_context.strip()}"
+        return {
+            "responseType": "CASE_CONTEXT_RESPONSE",
+            "language": resolved_ctx_lang,
+            "category": "CASE_STATUS",
+            "understanding": ctx_reply,
+            "reply": ctx_reply,
+            "answer": ctx_reply,
+            "complaintId": complaint_id,
+            "is_conversational": True,
+            "is_greeting": False,
+            "grounded": True,
+            "humanReviewRequired": False,
             "disclaimer": DISCLAIMER,
             "sessionId": session_key,
         }
@@ -1565,10 +1606,10 @@ def ask_chatbot_engine(
             "authority": None,
             "verified": False,
             "sourceChunkId": None,
-            "routingNote": "No specific authority routing could be verified from available sources."
+            "routingNote": "Share a few more details so we can recommend the right office."
         }
         res_dict["explanation"] = res_dict.get("problemUnderstanding")
-        res_dict["groundedPenalty"] = "No specific statutory penalty could be verified from available sources."
+        res_dict["groundedPenalty"] = "General practical guidance — confirm specific legal sections with a legal professional."
         res_dict["human_review_required"] = True
         res_dict["humanReviewRequired"] = True
     else:
