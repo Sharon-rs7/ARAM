@@ -32,7 +32,7 @@ const Hero = () => {
 
             {/* Supporting Scannable Text */}
             <p className="text-sm sm:text-base text-[#4A5D54] dark:text-[#D5E1DC] leading-relaxed max-w-xl">
-              {t("hero.subtitle", "ARAM helps citizens understand legal information, identify the right authorities, organize supporting evidence, and connect with volunteer legal guides — in Tamil, English, and Hindi.")}
+              {t("hero.subtitle", "ARAM helps citizens understand legal information, identify the right authorities, organize supporting evidence, and connect with volunteer legal guides — in Tamil and English.")}
             </p>
 
             {/* Structured CTAs with Clear Dominance Hierarchy */}

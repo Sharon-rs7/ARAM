@@ -10,7 +10,7 @@ const HowItWorks = () => {
       step: "01",
       title: t("howItWorks.step1Title", "Tell ARAM"),
       subtitle: t("howItWorks.step1Subtitle", "Multi-Modal Input"),
-      desc: t("howItWorks.step1Desc", "Speak, type, or upload your issue naturally in Tamil, English, or Hindi."),
+      desc: t("howItWorks.step1Desc", "Speak, type, or upload your issue naturally in Tamil or English."),
       icon: MessageSquare,
       color: "bg-[#DCEBDD] text-[#163D32]"
     },

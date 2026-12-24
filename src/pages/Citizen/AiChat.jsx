@@ -7,7 +7,7 @@ export default function AiChat() {
   const [messages, setMessages] = useState([
     {
       sender: 'bot',
-      text: "Vanakkam! I am your ARAM AI Legal Assistant. 👋\n\nYou can describe your legal or civic problem in Tamil, Tanglish, English, or Hindi. I'll help you understand the issue and identify practical next steps.",
+      text: "Vanakkam! I am your ARAM AI Legal Assistant. 👋\n\nTell me what happened in your own words. I'll help you understand the issue and identify practical next steps.",
       disclaimer: "This is preliminary legal aid guidance only, not a final legal opinion.",
       suggestedActions: []
     }

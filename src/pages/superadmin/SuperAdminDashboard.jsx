@@ -131,6 +131,8 @@ export default function SuperAdminDashboard() {
   const [sweeping, setSweeping] = useState(false);
   const [sweepResults, setSweepResults] = useState(null);
   const [submittingAction, setSubmittingAction] = useState(false);
+  const [attentionDistricts, setAttentionDistricts] = useState([]);
+  const [lastInviteLink, setLastInviteLink] = useState(null);
 
   // Load All System Registers
   const loadAllData = async (silent = false) => {
@@ -138,11 +140,13 @@ export default function SuperAdminDashboard() {
     else setRefreshing(true);
 
     try {
-      const [metricsData, allUsers, allComplaints] = await Promise.all([
+      const [metricsData, allUsers, allComplaints, attentionData] = await Promise.all([
         adminService.getDistrictMetrics().catch(() => []),
         adminService.getUsers().catch(() => []),
-        adminService.getComplaints().catch(() => [])
+        adminService.getComplaints().catch(() => []),
+        adminService.getSuperAdminAttention().catch(() => [])
       ]);
+      setAttentionDistricts(Array.isArray(attentionData) ? attentionData : []);
 
       // If metricsData is returned, use it; otherwise synthesize for all 38 districts
       if (metricsData && Array.isArray(metricsData) && metricsData.length > 0) {
@@ -421,8 +425,24 @@ export default function SuperAdminDashboard() {
     setSubmittingAction(true);
 
     try {
-      await adminService.createAdmin(adminFormData);
-      toast.success(`Regional Admin for ${adminFormData.district} created successfully!`);
+      const res = await adminService.inviteAdmin({
+        name: adminFormData.name,
+        email: adminFormData.email,
+        mobile: adminFormData.mobile,
+        district: adminFormData.district,
+        designation: adminFormData.designation || "Regional Administrator"
+      });
+      toast.success(
+        res?.message || `Invitation email sent to ${adminFormData.email} for ${adminFormData.district}!`
+      );
+      if (res?.inviteLink) {
+        setLastInviteLink({
+          email: adminFormData.email,
+          district: adminFormData.district,
+          url: res.inviteLink,
+          emailSent: Boolean(res?.emailSent)
+        });
+      }
       setShowCreateAdminModal(false);
       setAdminFormData({
         district: "Ariyalur",
@@ -430,12 +450,12 @@ export default function SuperAdminDashboard() {
         email: "",
         mobile: "",
         designation: "Regional Administrator",
-        password: "Admin@123"
+        password: ""
       });
       await loadAllData(true);
     } catch (err) {
       console.error(err);
-      const msg = err?.response?.data?.message || err?.message || "Failed to create Regional Admin.";
+      const msg = err?.response?.data?.message || err?.message || "Failed to send Regional Admin invitation.";
       toast.error(msg);
     } finally {
       setSubmittingAction(false);
@@ -445,10 +465,13 @@ export default function SuperAdminDashboard() {
   // Handle Resend Admin Invite
   const handleResendAdminInvite = async (email) => {
     try {
-      await adminService.resendAdminInvitation(email);
-      toast.success(`Invitation resent to ${email}`);
+      const res = await adminService.resendAdminInvitation(email);
+      toast.success(`Invitation email resent to ${email}`);
+      if (res?.inviteLink) {
+        setLastInviteLink({ email, district: "", url: res.inviteLink, emailSent: true });
+      }
     } catch (err) {
-      toast.error("Failed to resend invitation.");
+      toast.error(err?.response?.data?.message || "Failed to resend invitation.");
     }
   };
 
@@ -514,7 +537,7 @@ export default function SuperAdminDashboard() {
         districtsNoAdminList: districtsNoAdmin
       });
       setSweeping(false);
-      toast.success("Statewide AI Compliance Scan Complete!");
+      toast.success("Review complete across all districts.");
     }, 1200);
   };
 
@@ -554,7 +577,7 @@ export default function SuperAdminDashboard() {
               className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#DCEBDD] hover:bg-emerald-100 text-[#163D32] text-xs font-black transition flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95"
             >
               <Plus size={15} />
-              <span>+ Create District Admin</span>
+              <span>Invite District Admin</span>
             </button>
 
             <button
@@ -568,6 +591,85 @@ export default function SuperAdminDashboard() {
         </div>
 
         {/* 6 Key KPI Summary Cards */}
+        {lastInviteLink && (
+          <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-black text-[#163D32] dark:text-emerald-200">
+                {lastInviteLink.emailSent
+                  ? `Invitation sent to ${lastInviteLink.email}${lastInviteLink.district ? ` (${lastInviteLink.district})` : ""}`
+                  : `Activation link ready for ${lastInviteLink.email} (email delivery off)`}
+              </p>
+              <p className="text-[11px] font-mono text-emerald-800 dark:text-emerald-300 break-all">
+                {lastInviteLink.url}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(lastInviteLink.url);
+                  toast.success("Activation link copied!");
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#163D32] text-white text-xs font-bold cursor-pointer"
+              >
+                Copy Link
+              </button>
+              <button
+                type="button"
+                onClick={() => setLastInviteLink(null)}
+                className="px-2.5 py-1.5 rounded-xl border border-emerald-300 text-emerald-900 dark:text-emerald-200 text-xs font-semibold cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {attentionDistricts.length > 0 && (
+          <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-wider text-amber-900 dark:text-amber-200 flex items-center gap-2">
+                <AlertTriangle size={15} className="text-amber-600" /> Districts Needing Attention ({attentionDistricts.length})
+              </h3>
+              <span className="text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                Operational counts only — no case text exposed
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {attentionDistricts.slice(0, 6).map((row) => (
+                <div key={row.district} className="rounded-xl bg-white dark:bg-[#11201B] border border-amber-200/80 dark:border-amber-800/40 p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-[#18332B] dark:text-white truncate">{row.district}</p>
+                    <p className="text-[10px] text-[#65736D] dark:text-slate-300 mt-0.5">
+                      Admins: <strong>{row.activeAdmins}</strong> • On-duty guides: <strong>{row.availableGuides}</strong> • Unassigned: <strong>{row.unassignedOpenCases}</strong>
+                    </p>
+                  </div>
+                  {row.needsAdmin ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAdminFormData((prev) => ({ ...prev, district: row.district }));
+                        setShowCreateAdminModal(true);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#163D32] text-white text-[10px] font-bold shrink-0 cursor-pointer"
+                    >
+                      Invite Admin
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/superadmin/regions/${encodeURIComponent(row.district)}`)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#DCEBDD] text-[#163D32] text-[10px] font-bold shrink-0 cursor-pointer"
+                    >
+                      Open
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
           <div className="bg-[#FFFDF8] dark:bg-[#11201B] p-4.5 rounded-2xl border border-[#E6E1D8] dark:border-emerald-800/50 shadow-xs flex flex-col justify-between">
             <span className="text-[10px] font-extrabold text-[#65736D] dark:text-emerald-300/70 uppercase tracking-wider">Total Complaints</span>
@@ -638,9 +740,9 @@ export default function SuperAdminDashboard() {
                 {activeTab === "districts" && "Tamil Nadu District Grievance Redressal Network"}
                 {activeTab === "complaints" && "Statewide Grievance Redressal Queue"}
                 {activeTab === "citizens" && "Tamil Nadu Citizen Registry & Profiles"}
-                {activeTab === "guides" && "Specialized Legal Guide Force (120+)"}
-                {activeTab === "admins" && "Tamil Nadu District Grievance Redressal Officers"}
-                {activeTab === "ai_audit" && "AI Compliance Sweeps & Cryptographic Audit"}
+                {activeTab === "guides" && `Legal Guide Network (${stats.totalGuides})`}
+                {activeTab === "admins" && "Tamil Nadu District Admins"}
+                {activeTab === "ai_audit" && "AI Safety & Activity Reviews"}
               </h2>
             </div>
           </div>
@@ -1691,7 +1793,7 @@ export default function SuperAdminDashboard() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-emerald-900/50 pb-3">
                 <div className="flex items-center gap-2 text-[#163D32] dark:text-emerald-300">
                   <Shield size={20} />
-                  <h3 className="text-lg font-black">Assign / Create District Admin</h3>
+                  <h3 className="text-lg font-black">Invite District Admin</h3>
                 </div>
                 <button
                   onClick={() => setShowCreateAdminModal(false)}
@@ -1803,7 +1905,7 @@ export default function SuperAdminDashboard() {
                     disabled={submittingAction}
                     className="px-5 py-2.5 rounded-xl bg-[#163D32] hover:bg-[#1F5948] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50"
                   >
-                    {submittingAction ? "Creating..." : "Confirm & Create Admin"}
+                    {submittingAction ? "Sending Invite..." : "Send Invitation Email"}
                   </button>
                 </div>
               </form>

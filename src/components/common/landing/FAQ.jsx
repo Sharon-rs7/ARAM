@@ -4,7 +4,7 @@ import { ChevronDown, HelpCircle, ShieldCheck } from "lucide-react";
 const faqs = [
   {
     q: "What is ARAM?",
-    a: "ARAM (அறம்) is an AI-powered student civic legal aid and grievance intake prototype for Tamil Nadu citizens. It helps people understand general statutory information, identify relevant authorities, organize supporting evidence, and coordinate with volunteer legal guides in Tamil, English, and Hindi."
+    a: "ARAM (அறம்) is an AI-powered student civic legal aid and grievance intake prototype for Tamil Nadu citizens. It helps people understand general legal information, identify relevant authorities, organize supporting documents, and coordinate with volunteer legal guides in Tamil and English."
   },
   {
     q: "Is ARAM a replacement for a lawyer or the police?",
@@ -12,11 +12,7 @@ const faqs = [
   },
   {
     q: "Can I use ARAM in Tamil (தமிழ்)?",
-    a: "Yes. ARAM has full native support for Tamil. You can speak into your microphone in Tamil, type your questions in Tamil script, and listen to spoken responses in Tamil using our integrated Read Aloud speech technology."
-  },
-  {
-    q: "Can I use ARAM in Hindi (हिंदी)?",
-    a: "Yes. In addition to Tamil and English, ARAM natively supports Hindi speech-to-text, grievance drafting, and AI assistant conversations to ensure complete accessibility for all citizens."
+    a: "Yes. ARAM supports Tamil and English. You can type or speak your issue naturally, and read or listen to guidance in your preferred language (set in Sign In or Settings)."
   },
   {
     q: "Can ARAM remember my previous case?",
@@ -28,7 +24,7 @@ const faqs = [
   },
   {
     q: "Can I upload documents and evidence?",
-    a: "Yes. You can upload sale deeds, partition deeds, FIR copies, receipts, photographs, and departmental notices. ARAM's Deep OCR engine inspects the document legibility, extracts key dates and reference numbers, and structures an evidence checklist."
+    a: "Yes. You can upload sale deeds, partition deeds, FIR copies, receipts, photographs, and departmental notices. ARAM checks document clarity, reads key dates and reference numbers, and helps prepare a clear checklist."
   },
   {
     q: "How do I track my grievance status?",

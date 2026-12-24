@@ -389,9 +389,6 @@ const Profile = () => {
                 >
                   <option value="English">English</option>
                   <option value="Tamil">Tamil</option>
-                  <option value="Hindi">Hindi</option>
-                  <option value="Tanglish">Tanglish</option>
-                  <option value="Hinglish">Hinglish</option>
                 </select>
               </div>
             </div>

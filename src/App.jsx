@@ -237,6 +237,8 @@ function App() {
             {/* Super Admin Protected Routes */}
             <Route element={<ProtectedRoute allowedRoles={["SUPER_ADMIN"]} />}>
               <Route path="/superadmin/dashboard" element={<SuperAdminDashboard />} />
+              <Route path="/superadmin/profile" element={<AdminProfile />} />
+              <Route path="/superadmin/settings" element={<AdminSettings />} />
               <Route path="/superadmin/audit-logs" element={<AuditLogs />} />
               <Route path="/superadmin/audit" element={<Navigate to="/superadmin/audit-logs" replace />} />
               <Route path="/superadmin/regions/:district" element={<RegionalControlCenter />} />

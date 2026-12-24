@@ -7,7 +7,7 @@ const AIHumanBridge = () => {
   const { t } = useLanguage();
 
   const aiCapabilities = [
-    "Multilingual speech and text interaction in Tamil, English & Hindi",
+    "Speech and text support in Tamil & English",
     "Preliminary statutory case understanding and issue categorization",
     "Grounded legal information retrieval from verified Indian legal codes",
     "Evidence document organization and legibility inspection",

@@ -167,6 +167,16 @@ export const adminService = {
     return res.data;
   },
 
+  getAttentionQueue: async () => {
+    const res = await api.get("/admin/queue/attention");
+    return res.data || [];
+  },
+
+  getSuperAdminAttention: async () => {
+    const res = await api.get("/admin/superadmin/attention");
+    return res.data || [];
+  },
+
   updateUserStatus: async (id, status) => {
     const res = await api.put(`/admin/superadmin/users/${id}/status`, { status });
     return res.data;

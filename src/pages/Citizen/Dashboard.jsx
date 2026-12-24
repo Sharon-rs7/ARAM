@@ -89,7 +89,7 @@ const Dashboard = () => {
       recorder.start();
       setMediaRecorder(recorder);
       setIsRecording(true);
-      toast.info("Listening... Speak your grievance clearly in Tamil, English, or Hindi.");
+      toast.info("Listening... Speak your issue clearly in Tamil or English.");
     } catch (err) {
       toast.error("Microphone access denied or unavailable.");
     }
@@ -117,7 +117,7 @@ const Dashboard = () => {
               {t("citizenDashboard.heroGreeting", "Hello, {name}. How can ARAM assist you today?").replace("{name}", user?.name || "Citizen")}
             </h1>
             <p className="text-xs sm:text-sm text-[#DCEBDD]/90 leading-relaxed">
-              {t("citizenDashboard.heroDescription", "Describe any grievance, legal issue, or dispute in Tamil, English, or Hindi to receive immediate verified guidance, document requirements, and assigned legal guide assistance.")}
+              {t("citizenDashboard.heroDescription", "Describe any grievance, legal issue, or dispute in Tamil or English to receive clear guidance, document requirements, and volunteer guide support.")}
             </p>
 
             {/* Hero Actions */}

@@ -4,8 +4,7 @@ const LanguageContext = createContext();
 
 export const availableLanguages = [
   { code: "en-IN", label: "English", nativeLabel: "English" },
-  { code: "ta-IN", label: "Tamil", nativeLabel: "தமிழ்" },
-  { code: "hi-IN", label: "Hindi", nativeLabel: "हिंदी" }
+  { code: "ta-IN", label: "Tamil", nativeLabel: "தமிழ்" }
 ];
 
 export const translations = {
@@ -27,7 +26,7 @@ export const translations = {
       eyebrow: "Accessible Justice for Every Citizen",
       title1: "Your Rights. Our Support.",
       title2: "A Fairer Tomorrow.",
-      subtitle: "ARAM helps citizens understand legal information, identify the right authorities, organize supporting evidence, and connect with verified legal guides — in Tamil, English, and Hindi.",
+      subtitle: "ARAM helps citizens understand legal information, identify the right authorities, organize supporting evidence, and connect with verified legal guides — in Tamil and English.",
       askAi: "Ask ARAM AI",
       fileGrievance: "File a Grievance",
       trackCase: "Track My Case",
@@ -41,7 +40,7 @@ export const translations = {
     },
     trustStrip: {
       multilingual: "Multilingual Legal Assistance",
-      multilingualDesc: "Tamil • English • Hindi",
+      multilingualDesc: "Tamil • English",
       verified: "Based on Public Law Sources",
       verifiedDesc: "Informational only — verify with a lawyer",
       humanSupport: "Volunteer Guide & Referral Info",
@@ -50,7 +49,7 @@ export const translations = {
       districtAwareDesc: "Tamil Nadu district directory",
       liveRegistry: "Live ARAM Platform Counts (Student Project)",
       platformIndicators: "ARAM Platform Indicators",
-      verifiedRealTime: "Live Database Counts",
+      verifiedRealTime: "Live Updates",
       tnGovInitiative: "Independent Student Legal Aid Project (Not a Govt. Portal)",
       totalComplaints: "Total Complaints",
       acrossDistricts: "Across {count} Districts",
@@ -70,10 +69,10 @@ export const translations = {
       civicAssistance: "Free Civic Assistance • No Hidden Charges",
       speakTitle: "Speak",
       speakSubtitle: "Voice-First Assistance",
-      speakDesc: "Describe your issue naturally in Tamil, English, or Hindi using your voice.",
+      speakDesc: "Describe your issue naturally in Tamil or English using your voice.",
       speakAction: "Tap to Speak",
       speakListening: "Listening...",
-      speakBadge: "Tamil • Hindi • English",
+      speakBadge: "Tamil • English",
       typeTitle: "Type",
       typeSubtitle: "Interactive AI Chat",
       typeDesc: "Explain your issue in your own words. Receive statutory triage and legal clarity.",
@@ -83,7 +82,7 @@ export const translations = {
       uploadSubtitle: "Document Evidence",
       uploadDesc: "Share relevant documents, notices, sale deeds, or police complaint copies.",
       uploadAction: "Inspect Documents",
-      uploadBadge: "Deep OCR Ready",
+      uploadBadge: "Smart Scan Ready",
       connectTitle: "Connect",
       connectSubtitle: "Human Legal Guides",
       connectDesc: "Get connected with a volunteer District Legal Guide when human support is needed.",
@@ -131,7 +130,7 @@ export const translations = {
       phase: "Phase",
       step1Title: "Tell ARAM",
       step1Subtitle: "Multi-Modal Input",
-      step1Desc: "Speak, type, or upload your issue naturally in Tamil, English, or Hindi.",
+      step1Desc: "Speak, type, or upload your issue naturally in Tamil or English.",
       step2Title: "Understand Your Case",
       step2Subtitle: "Statutory Triage",
       step2Desc: "ARAM analyzes the facts, identifies applicable statutory sections, and highlights key issues.",
@@ -152,8 +151,8 @@ export const translations = {
       f1Title: "11-Part Structured Legal Triage",
       f1Desc: "Every query receives grounded statutory citation, section applicability, next steps, document checklists, and DLSA authority routing.",
       f2Title: "Multilingual Voice Assistant",
-      f2Desc: "Direct voice input in Tamil (தமிழ்), Hindi (हिंदी), and English for hands-free grievance registration and guidance.",
-      f3Title: "OCR Document Readiness Checker",
+      f2Desc: "Direct voice input in Tamil (தமிழ்) and English for hands-free grievance registration and guidance.",
+      f3Title: "Document Readiness Checker",
       f3Desc: "Automated optical character verification of sale deeds, partition agreements, and notices with legal readiness scoring.",
       f4Title: "Certified Legal Guide Workflow",
       f4Desc: "Seamless escalation from AI triage to verified local paralegal guides and District Legal Services Authorities (DLSA)."
@@ -303,7 +302,7 @@ export const translations = {
     citizenDashboard: {
       portalBadge: "Tamil Nadu Public Legal Aid & Grievance Portal",
       heroGreeting: "Hello, {name}. How can ARAM assist you today?",
-      heroDescription: "Describe any grievance, legal issue, or dispute in Tamil, English, or Hindi to receive immediate verified guidance, document requirements, and assigned legal guide assistance.",
+      heroDescription: "Describe any grievance, legal issue, or dispute in Tamil or English to receive clear guidance, document requirements, and volunteer guide support.",
       askLegalAssistant: "Ask ARAM Legal Assistant",
       speakGrievance: "Speak Grievance (Voice)",
       stopTranscribe: "Stop & Transcribe",
@@ -311,7 +310,7 @@ export const translations = {
       cardSubmitTitle: "Submit Grievance",
       cardSubmitDesc: "File a structured complaint with AI document analysis.",
       cardUploadTitle: "Upload Evidence",
-      cardUploadDesc: "Verify deeds, agreements & FIRs via OCR readiness.",
+      cardUploadDesc: "Check deeds, agreements & FIRs before filing.",
       cardTrackTitle: "Track Status",
       cardTrackDesc: "Milestone progress timeline & guide action plans.",
       cardRightsTitle: "Legal Rights Guide",
@@ -353,12 +352,12 @@ export const translations = {
       stage1Desc: "Explain your problem naturally. You can type or speak in your language.",
       tellUsLabel: "Tell us what happened...",
       minChars: "Minimum 15 characters",
-      tellUsPlaceholder: "Tell us what happened in your own words... (You can type or speak in Tamil, Tanglish, English, or Hindi)",
+      tellUsPlaceholder: "Tell us what happened in your own words...",
       speakProblem: "Speak your problem",
       listeningClickStop: "Listening... (Click to stop)",
       processingSpeech: "Processing speech...",
       languageLabel: "Language:",
-      autoDetect: "✨ Auto-Detect",
+      autoDetect: "",
       primaryBadge: "Primary",
       transcribedNarrative: "Transcribed Problem Narrative",
       speechBadge: "{lang} Speech",
@@ -395,12 +394,12 @@ export const translations = {
       stage4Desc: "Configure sensitive protection rules and assign verified District Legal Services Authority representation.",
       continueReviewBtn: "Continue to Review & Submit →",
       stage5Title: "Review Grievance & Statutory Submission",
-      stage5Desc: "Final verification before assigning case number and blockchain audit block logging.",
+      stage5Desc: "Final review before assigning your case reference number and saving your record safely.",
       declarationText: "I declare that the information provided is true to the best of my knowledge under legal aid provisions.",
       submitGrievanceBtn: "Submit Grievance to Legal Aid Desk →",
       submittingBtn: "Submitting to Legal Registry...",
       successTitle: "Grievance Successfully Filed!",
-      successDesc: "Your grievance has been securely registered with Tamil Nadu Legal Services Authority and logged to the blockchain audit block.",
+      successDesc: "Your complaint has been safely submitted and recorded. You can track all updates anytime.",
       officialRef: "Official Case Reference:",
       trackGrievanceBtn: "Track Grievance Status",
       returnDashboardBtn: "Return to Dashboard"
@@ -420,13 +419,13 @@ export const translations = {
     },
     evidenceVault: {
       title: "Documents & Evidence Vault",
-      subtitle: "Upload deeds, agreements, notices, and FIRs for instant OCR readiness validation and SHA-256 encrypted storage.",
-      analyzerTitle: "OCR Document Legal Readiness Analyzer",
+      subtitle: "Upload deeds, agreements, notices, and FIRs to check clarity and keep them safely with your case.",
+      analyzerTitle: "Document Check & Readiness Helper",
       analyzerSubtitle: "Verify registration numbers, survey boundaries, and statutory stamp seals before formal submission.",
       uploadBoxTitle: "Click to upload or drag and drop",
       uploadBoxSubtitle: "PDF, JPG, JPEG, PNG (Max 15MB)",
       verifyBtn: "Verify Document Readiness",
-      verifyingBtn: "Analyzing Document OCR...",
+      verifyingBtn: "Checking Document...",
       readinessScore: "Legal Readiness Score",
       detectedEntities: "Detected Legal Entities"
     },
@@ -470,13 +469,13 @@ export const translations = {
         copilotDesc: "Accessible Rights & Assistance Management System • AI Legal Copilot",
         slide1Badge: "Grounded AI Triage",
         slide1Title: "Grounded Legal Guidance for Every Citizen",
-        slide1Desc: "Instant statutory triage powered by certified Indian legal knowledge, penal codes, and acts in Tamil, Tanglish, Hindi, and English.",
+        slide1Desc: "Clear guidance based on Indian laws and Tamil Nadu procedures in Tamil and English.",
         slide2Badge: "Institutional Security",
         slide2Title: "Encrypted & Direct Authority Grievance Filing",
         slide2Desc: "Connect seamlessly with local taluk offices, District Legal Services Authorities (DLSA), and verified advocates.",
         slide3Badge: "Multilingual Engine",
         slide3Title: "Voice-First Multilingual Accessibility",
-        slide3Desc: "Speak your grievance naturally in your native language with voice-first assistance in Tamil, Hindi, and English.",
+        slide3Desc: "Speak your grievance naturally in Tamil or English with voice-first assistance.",
         trust1: "Plain-language grievance drafting & preparation",
         trust2: "Verified DLSA & Taluk Escalation",
         trust3: "Confidential 256-bit Encrypted Triage",
@@ -654,7 +653,7 @@ export const translations = {
       uploadSubtitle: "சான்றுகள் & பத்திரங்கள்",
       uploadDesc: "பத்திரங்கள், நோட்டீஸ்கள், மனுக்கள் அல்லது ரசீதுகளைப் பதிவேற்றி ஆய்வு செய்யுங்கள்.",
       uploadAction: "ஆவணத்தை ஆய்வு செய்ய",
-      uploadBadge: "OCR சரிபார்ப்பு தயார்",
+      uploadBadge: "ஆவண சரிபார்ப்பு தயார்",
       connectTitle: "நேரடி வழிகாட்டி",
       connectSubtitle: "சட்ட தன்னார்வலர்கள்",
       connectDesc: "நேரடி மனித உதவி தேவைப்படும் போது தன்னார்வ மாவட்ட சட்ட வழிகாட்டிகளுடன் இணையுங்கள்.",
@@ -720,7 +719,7 @@ export const translations = {
       f1Desc: "ஒவ்வொரு கேள்விக்கும் உரிய சட்டப் பிரிவு, அடுத்த கட்ட நடைமுறைகள், ஆவணப் பட்டியல் மற்றும் DLSA வழிகாட்டல் வழங்கப்படுகிறது.",
       f2Title: "பன்மொழி குரல் உதவியாளர்",
       f2Desc: "தமிழ், இந்தி மற்றும் ஆங்கிலத்தில் நேரடியாகப் பேசி உடனடி சட்ட வழிகாட்டல் பெறலாம்.",
-      f3Title: "OCR ஆவண சரிபார்ப்பு",
+      f3Title: "ஆவண சரிபார்ப்பு",
       f3Desc: "பத்திரம், பாகப்பிரிவினை மற்றும் நோட்டீஸ் போன்ற ஆவணங்களின் தயார்நிலை மதிப்பீடு.",
       f4Title: "சான்றளிக்கப்பட்ட சட்ட வழிகாட்டிகள்",
       f4Desc: "AI மதிப்பீட்டிலிருந்து நேரடி உள்ளூர் சட்ட வழிகாட்டிகள் மற்றும் மாவட்ட சட்டப் பணிகள் ஆணைக்குழுவுக்கு (DLSA) விரைவுப் பகிர்வு."
@@ -878,7 +877,7 @@ export const translations = {
       cardSubmitTitle: "குறை சமர்ப்பிக்க",
       cardSubmitDesc: "AI ஆவண பகுப்பாய்வுடன் முறையான புகாரைப் பதிவு செய்யுங்கள்.",
       cardUploadTitle: "ஆதாரம் பதிவேற்ற",
-      cardUploadDesc: "பத்திரங்கள், ஒப்பந்தங்கள் & FIR நகல்களை OCR மூலம் சரிபார்க்கவும்.",
+      cardUploadDesc: "பத்திரங்கள், ஒப்பந்தங்கள் & FIR நகல்களை தெளிவாக சரிபார்க்கவும்.",
       cardTrackTitle: "நிலையைக் கண்காணிக்க",
       cardTrackDesc: "வழக்கின் முன்னேற்ற காலவரிசை & வழிகாட்டி செயல் திட்டங்கள்.",
       cardRightsTitle: "சட்ட உரிமைகள் வழிகாட்டி",
@@ -925,7 +924,7 @@ export const translations = {
       listeningClickStop: "கேட்கிறது... (நிறுத்த கிளிக் செய்க)",
       processingSpeech: "பேச்சு உரையாக்கம் செய்யப்படுகிறது...",
       languageLabel: "மொழி:",
-      autoDetect: "✨ தானியங்கி கண்டறிதல்",
+      autoDetect: "",
       primaryBadge: "முதன்மை",
       transcribedNarrative: "உரையாக்கப்பட்ட பிரச்சினை விளக்கம்",
       speechBadge: "{lang} பேச்சு",
@@ -987,7 +986,7 @@ export const translations = {
     },
     evidenceVault: {
       title: "ஆவணங்கள் & ஆதாரப் பெட்டகம்",
-      subtitle: "பத்திரங்கள், ஒப்பந்தங்கள், நோட்டீஸ் மற்றும் FIR நகல்களை உடனடி OCR சரிபார்ப்பிற்கு பதிவேற்றி குறியாக்கப்பட்ட பாதுகாப்பில் சேமிக்கவும்.",
+      subtitle: "பத்திரங்கள், ஒப்பந்தங்கள், நோட்டீஸ் மற்றும் FIR நகல்களை பதிவேற்றி தெளிவாக சரிபார்த்து பாதுகாப்பாக சேமிக்கவும்.",
       analyzerTitle: "OCR ஆவண சட்ட தயார்நிலை மதிப்பாய்வி",
       analyzerSubtitle: "பதிவு எண்கள், எல்லை விவரங்கள் மற்றும் அரசு முத்திரைகளை சமர்ப்பிப்பதற்கு முன் சரிபார்க்கவும்.",
       uploadBoxTitle: "பதிவேற்ற கிளிக் செய்யவும் அல்லது கோப்பை இழுத்துப் போடவும்",
@@ -1720,7 +1719,6 @@ const normalizeLang = (code) => {
   if (!code) return "en-IN";
   const lower = String(code).toLowerCase();
   if (lower.startsWith("ta")) return "ta-IN";
-  if (lower.startsWith("hi")) return "hi-IN";
   return "en-IN";
 };
 

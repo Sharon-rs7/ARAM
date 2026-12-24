@@ -18,7 +18,7 @@ const getDashboardPath = (rawRole) => {
 
 const ChangePasswordRequired = () => {
   const navigate = useNavigate();
-  const { role } = useAuth();
+  const { role, updateUser } = useAuth();
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -40,6 +40,9 @@ const ChangePasswordRequired = () => {
     setLoading(true);
     try {
       await api.put("/users/me/password", { oldPassword, newPassword });
+      if (typeof updateUser === "function") {
+        updateUser({ forcePasswordChange: false });
+      }
       toast.success("Password updated! Redirecting to your dashboard...");
       navigate(getDashboardPath(role), { replace: true });
     } catch (err) {

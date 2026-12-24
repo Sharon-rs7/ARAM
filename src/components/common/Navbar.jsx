@@ -112,45 +112,6 @@ const Navbar = () => {
               <Search size={18} />
             </Link>
 
-            {/* Language dropdown */}
-            <div className="relative" ref={langMenuRef}>
-              <button
-                type="button"
-                onClick={() => setLangMenuOpen(!langMenuOpen)}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-full border border-[#DDE2DF] bg-[#FFFDF8] text-xs font-bold text-[#18332B] hover:bg-[#DCEBDD]/40 transition shadow-2xs cursor-pointer min-h-[38px]"
-                aria-label="Select platform language"
-              >
-                <span>{availableLanguages.find(l => l.code === language)?.label || "English"}</span>
-                <ChevronDown size={13} className={`transition-transform duration-200 ${langMenuOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {langMenuOpen && (
-                <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-[#FFFDF8] border border-[#E6E1D8] shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-[#65736D] border-b border-[#E6E1D8]/60">
-                    Choose Language / மொழி
-                  </div>
-                  {availableLanguages.map((l) => (
-                    <button
-                      key={l.code}
-                      onClick={() => {
-                        changeLanguage(l.code);
-                        setLangMenuOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2.5 text-xs font-medium transition flex items-center justify-between cursor-pointer ${
-                        language === l.code ? "bg-[#DCEBDD]/60 text-[#163D32] font-bold" : "text-[#18332B] hover:bg-[#DCEBDD]/30"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="font-semibold">{l.nativeLabel}</span>
-                        <span className="text-[11px] text-[#65736D]">({l.label})</span>
-                      </span>
-                      {language === l.code && <Check size={14} className="text-[#163D32] shrink-0" />}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
             {/* Light / Dark Mode Toggle Button */}
             <button
               type="button"
@@ -216,32 +177,6 @@ const Navbar = () => {
       {mobileMenuOpen && (
         <div className="lg:hidden bg-[#FFFDF8] border-b border-[#E6E1D8] px-5 pt-3 pb-6 space-y-4 shadow-xl animate-in slide-in-from-top-3 duration-200">
           
-          {/* Trilingual Mobile Selector Pill Bar */}
-          <div className="space-y-1.5">
-            <div className="text-[10px] font-black uppercase tracking-wider text-[#65736D]">
-              Platform Language / மொழி
-            </div>
-            <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#F7F1E6] border border-[#E6E1D8]">
-              {availableLanguages.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => {
-                    changeLanguage(l.code);
-                  }}
-                  className={`flex-1 py-2 text-xs font-bold rounded-xl transition cursor-pointer text-center min-h-[36px] flex items-center justify-center gap-1 ${
-                    language === l.code
-                      ? "bg-[#163D32] text-white shadow-xs"
-                      : "text-[#18332B] hover:bg-white/70"
-                  }`}
-                >
-                  <span>{l.nativeLabel}</span>
-                  {language === l.code && <Check size={11} className="text-[#DCEBDD]" />}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Navigation Links */}
           <div className="space-y-1 pt-1 border-t border-[#E6E1D8]/60">
             {navLinks.map((link) => {

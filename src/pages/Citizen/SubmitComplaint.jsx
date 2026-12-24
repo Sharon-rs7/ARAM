@@ -520,7 +520,7 @@ const SubmitComplaint = () => {
       recorder.start(250);
       setRecording(true);
       setRecordingField(fieldName);
-      toast.info("Listening automatically in any language... Speak naturally, then click to stop.");
+      toast.info("Listening... Speak naturally, then tap again to stop.");
     } catch (micErr) {
       console.error("Microphone access error:", micErr);
       toast.error("Microphone access denied. Please allow microphone permissions in your browser.");
@@ -616,7 +616,7 @@ const SubmitComplaint = () => {
       setUploadedFiles(prev => prev.map((f, i) => i === index ? {
         ...f,
         ocrStatus: "verified",
-        analysisStatus: "✓ OCR Verified & Analyzed",
+        analysisStatus: "✓ Checked & Ready",
         extractedText: text,
         exactText: text,
         documentType: docType,
@@ -637,7 +637,7 @@ const SubmitComplaint = () => {
           evidentiaryStrength: strength,
           actionableAdvice: advice
         },
-        verificationNotice: "OCR and AI analysis provide administrative verification. Official confirmation is completed by assigned Legal Guides."
+        verificationNotice: "Automated checks help review clarity. Final review is done by your assigned Legal Guide."
       } : f));
     } catch (err) {
       // Graceful fallback
@@ -685,7 +685,7 @@ const SubmitComplaint = () => {
       (cleanLower.length <= 16 && (cleanLower.startsWith("hi ") || cleanLower.startsWith("hello ") || cleanLower.startsWith("vanakkam ")));
 
     if (isGreeting) {
-      toast.info("Of course! Tell me what happened, and I'll help you understand what to do next. You can type or speak in Tamil, English, Hindi, or Tanglish.", {
+      toast.info("Of course! Tell me what happened, and I'll help you understand what to do next.", {
         duration: 6000
       });
       return;
@@ -777,7 +777,7 @@ const SubmitComplaint = () => {
     } catch (err) {
       if (toastId) toast.dismiss(toastId);
       const msg = err.response?.data?.message || err.message || "Failed to query AI service.";
-      toast.error(`AI analysis failed: ${msg}. Please ensure backend is active.`);
+      toast.error("Couldn't complete the analysis right now. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
@@ -1053,7 +1053,7 @@ const SubmitComplaint = () => {
                   rows={7}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t("submitComplaint.tellUsPlaceholder", "Tell us what happened in your own words... (You can type or speak in Tamil, Tanglish, English, or Hindi)")}
+                  placeholder={t("submitComplaint.tellUsPlaceholder", "Tell us what happened in your own words...")}
                   className="w-full p-4 pb-16 rounded-2xl border border-[#DDE2DF] bg-white text-[#18332B] text-sm focus:border-[#163D32] focus:ring-4 focus:ring-[#DCEBDD]/50 outline-none transition resize-none leading-relaxed font-medium placeholder-[#8B9690] shadow-2xs"
                 />
 
@@ -1434,7 +1434,7 @@ const SubmitComplaint = () => {
                     Attached Evidence ({uploadedFiles.length} file{uploadedFiles.length > 1 ? "s" : ""})
                   </span>
                   <span className="text-[10px] font-bold text-[#1F5948] bg-[#DCEBDD] px-2.5 py-0.5 rounded-full">
-                    OCR Verification Active
+                    Document Check Active
                   </span>
                 </div>
 
@@ -1508,7 +1508,7 @@ const SubmitComplaint = () => {
                                 <span className="font-bold text-[#163D32] truncate block">{file.documentType || "Supporting Evidence"}</span>
                               </div>
                               <div className="p-2.5 rounded-xl bg-white border border-[#E6E1D8]">
-                                <span className="text-[9px] font-bold uppercase text-[#65736D] block">OCR Quality / Legibility:</span>
+                                <span className="text-[9px] font-bold uppercase text-[#65736D] block">Document Clarity:</span>
                                 <span className="font-bold text-[#1F5948]">{file.legibilityScore || 85}% — {file.legibilityGrade || "High Quality"}</span>
                               </div>
                               <div className="p-2.5 rounded-xl bg-white border border-[#E6E1D8]">
@@ -1575,7 +1575,7 @@ const SubmitComplaint = () => {
                                 <div className="flex items-center justify-between">
                                   <span className="text-[10px] font-extrabold uppercase text-[#163D32] tracking-wider flex items-center gap-1.5">
                                     <FileCheck size={13} className="text-[#1F5948]" />
-                                    Exact Document Content (OCR Transcribed):
+                                    Text Read from Document:
                                   </span>
                                   <button
                                     type="button"
@@ -1621,7 +1621,7 @@ const SubmitComplaint = () => {
                             {/* Statutory Disclaimer & Legal Verification Advisory */}
                             <div className="p-2 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[10px] text-amber-900 flex items-start gap-1.5">
                               <ShieldCheck size={13} className="text-amber-700 shrink-0 mt-0.5" />
-                              <span><strong>Administrative Notice:</strong> {file.verificationNotice || "Needs Legal Guide confirmation — OCR and AI analysis are administrative aids to assist legal triage."}</span>
+                              <span><strong>Note:</strong> {file.verificationNotice || "Needs Legal Guide review — automated checks are only a helpful first look."}</span>
                             </div>
                           </div>
                         )}
@@ -2208,7 +2208,7 @@ const SubmitComplaint = () => {
                 {t("submitComplaint.successTitle", "Grievance Registered Successfully!")}
               </h2>
               <p className="text-xs text-[#65736D] font-medium max-w-md mx-auto">
-                {t("submitComplaint.successDesc", "Your grievance has been securely registered with Tamil Nadu Legal Services Authority and logged to the blockchain audit block.")}
+                {t("submitComplaint.successDesc", "Your complaint has been safely submitted and recorded. You can track all updates anytime.")}
               </p>
             </div>
 

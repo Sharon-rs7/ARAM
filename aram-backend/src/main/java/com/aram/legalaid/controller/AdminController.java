@@ -78,6 +78,9 @@ public class AdminController {
     @Autowired
     private com.aram.legalaid.service.CommunicationGateway communicationGateway;
 
+    @Autowired
+    private com.aram.legalaid.service.CaseDispatchService caseDispatchService;
+
     @Value("${app.frontend.url:http://localhost:5173}")
     private String frontendUrl;
 
@@ -253,6 +256,9 @@ public class AdminController {
         user.setStatus(UserStatus.DELETED);
         user.setTokenVersion(user.getTokenVersion() + 1);
         User saved = userRepository.save(user);
+        if (user.getRole() == Role.HELPER) {
+            caseDispatchService.releaseOpenCasesForDisabledGuide(saved, admin.getEmail());
+        }
         auditLogService.log("USER_DELETED", admin.getEmail(), "Soft deleted user: " + user.getEmail());
         return ResponseEntity.ok(mapperService.toUserResponse(saved));
     }
@@ -296,14 +302,14 @@ public class AdminController {
 
     @PutMapping("/complaints/{id}/assign-helper")
     public ResponseEntity<ComplaintResponse> assignHelper(@PathVariable Long id, @RequestBody java.util.Map<String, Object> body, Principal principal) {
-        Complaint complaint = complaintRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Complaint not found"));
+        User actor = requireCurrentUser(principal);
+        if (body == null || body.get("helperId") == null) {
+            throw new com.aram.legalaid.exception.BadRequestException("helperId is required.");
+        }
         Long helperId = ((Number) body.get("helperId")).longValue();
-        User helper = userRepository.findById(helperId).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Helper not found"));
-        complaint.setAssignedHelper(helper);
-        complaint.setStatus(ComplaintStatus.HELPER_ASSIGNED);
-        Complaint saved = complaintRepository.save(complaint);
-        String adminName = principal != null ? principal.getName() : "admin@gmail.com";
-        auditLogService.log("COMPLAINT_ASSIGNED", adminName, "Assigned helper " + helper.getEmail() + " to complaint ID " + id);
+        Complaint saved = caseDispatchService.assignCaseToHelper(id, helperId, actor);
+        User helper = saved.getAssignedHelper();
+        String adminName = actor.getEmail();
 
         try {
             volunteerActivityService.logActivity(
@@ -1144,11 +1150,11 @@ public class AdminController {
             throw new com.aram.legalaid.exception.BadRequestException("District is required");
         }
 
-        // Check if there is already an active regional admin for this district
+        // Allow primary + backup (up to 2 active Regional Admins per district)
         List<User> activeAdmins = userRepository.findByRoleAndDistrict(Role.ADMIN, request.district());
-        boolean hasActiveAdmin = activeAdmins.stream().anyMatch(u -> u.getStatus() == UserStatus.ACTIVE);
-        if (hasActiveAdmin) {
-            throw new com.aram.legalaid.exception.BadRequestException("This district already has an active Regional Admin.");
+        long activeAdminCount = activeAdmins.stream().filter(u -> u.getStatus() == UserStatus.ACTIVE).count();
+        if (activeAdminCount >= 2) {
+            throw new com.aram.legalaid.exception.BadRequestException("This district already has 2 active Regional Admins (primary and backup).");
         }
 
         // Enforce user email unique check
@@ -1177,6 +1183,7 @@ public class AdminController {
         admin.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString())); // Scrambled initial hash
         userRepository.save(admin);
 
+        boolean mailConfigured = emailService.isMailConfigured();
         String inviteLink = frontendUrl + "/activate-account?token=" + token;
         try {
             emailService.sendAdminInvitationEmail(admin.getEmail(), admin.getName(), admin.getDistrict(), inviteLink);
@@ -1188,7 +1195,10 @@ public class AdminController {
 
         return ResponseEntity.ok(Map.of(
             "success", true,
-            "message", "Regional Admin invitation created successfully",
+            "message", mailConfigured
+                    ? "Invitation sent to " + admin.getEmail() + " for " + admin.getDistrict() + "."
+                    : "Invitation created. Email service is disabled — share the activation link manually.",
+            "emailSent", mailConfigured,
             "token", token,
             "inviteLink", inviteLink
         ));
@@ -1296,13 +1306,23 @@ public class AdminController {
 
         UserStatus newStatus = UserStatus.valueOf(statusStr.trim().toUpperCase());
 
+        if (newStatus != UserStatus.ACTIVE && targetUser.getRole() == Role.SUPER_ADMIN) {
+            long activeSuperAdmins = userRepository.findByRole(Role.SUPER_ADMIN).stream()
+                    .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                    .count();
+            if (activeSuperAdmins <= 1) {
+                throw new com.aram.legalaid.exception.BadRequestException("Cannot disable the last active Super Admin account.");
+            }
+        }
+
         if (newStatus == UserStatus.ACTIVE && targetUser.getRole() == Role.ADMIN) {
-            // Enforce single active regional admin per district check
+            // Allow primary + backup (up to 2 active Regional Admins per district)
             List<User> activeAdmins = userRepository.findByRoleAndDistrict(Role.ADMIN, targetUser.getDistrict());
-            boolean hasActiveAdmin = activeAdmins.stream()
-                    .anyMatch(u -> u.getStatus() == UserStatus.ACTIVE && !u.getId().equals(targetUser.getId()));
-            if (hasActiveAdmin) {
-                throw new com.aram.legalaid.exception.BadRequestException("This district already has an active Regional Admin.");
+            long otherActiveCount = activeAdmins.stream()
+                    .filter(u -> u.getStatus() == UserStatus.ACTIVE && !u.getId().equals(targetUser.getId()))
+                    .count();
+            if (otherActiveCount >= 2) {
+                throw new com.aram.legalaid.exception.BadRequestException("This district already has 2 active Regional Admins (primary and backup).");
             }
         }
 
@@ -1312,12 +1332,16 @@ public class AdminController {
         }
         userRepository.save(targetUser);
 
-        // Synchronize guide profile availability when a helper is suspended or activated
+        // Synchronize guide availability and return open cases to district queue when disabled
         if (targetUser.getRole() == Role.HELPER) {
-            guideProfileRepository.findByUserId(targetUser.getId()).ifPresent(gp -> {
-                gp.setAvailable(newStatus == UserStatus.ACTIVE);
-                guideProfileRepository.save(gp);
-            });
+            if (newStatus != UserStatus.ACTIVE) {
+                caseDispatchService.releaseOpenCasesForDisabledGuide(targetUser, currentEmail);
+            } else {
+                guideProfileRepository.findByUserId(targetUser.getId()).ifPresent(gp -> {
+                    gp.setAvailable(true);
+                    guideProfileRepository.save(gp);
+                });
+            }
         }
 
         String actionName = (newStatus == UserStatus.SUSPENDED) ? "USER_SUSPENDED" : "USER_ACTIVATED";
@@ -1388,5 +1412,108 @@ public class AdminController {
             throw new com.aram.legalaid.exception.ForbiddenException("Super Admin access required");
         }
         return ResponseEntity.ok(aiClientService.getTelemetryStats());
+    }
+
+    /**
+     * District Admin attention queue: unassigned, declined, timed-out, or overdue cases.
+     * Scoped strictly to the logged-in admin's district (never returns cross-district cases).
+     */
+    @GetMapping("/queue/attention")
+    public ResponseEntity<List<Map<String, Object>>> getAttentionQueue(Principal principal) {
+        User admin = requireCurrentUser(principal);
+        boolean isSuper = isSuperAdminUser(admin);
+        List<Complaint> all = (isSuper || admin.getDistrict() == null || "GLOBAL".equalsIgnoreCase(admin.getDistrict()))
+                ? complaintRepository.findAllByOrderByCreatedAtDesc()
+                : complaintRepository.findByDistrictOrderByCreatedAtDesc(admin.getDistrict());
+
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        List<Map<String, Object>> queue = new java.util.ArrayList<>();
+        for (Complaint c : all) {
+            if (c.getStatus() == ComplaintStatus.RESOLVED || c.getStatus() == ComplaintStatus.CLOSED
+                    || c.getStatus() == ComplaintStatus.CLOSED_BY_USER || c.getStatus() == ComplaintStatus.DELETED
+                    || c.getStatus() == ComplaintStatus.REJECTED) {
+                continue;
+            }
+            boolean unassigned = c.getAssignedHelper() == null;
+            boolean pendingExpired = com.aram.legalaid.service.CaseDispatchService.STATUS_PENDING_ACCEPTANCE.equalsIgnoreCase(c.getAssignmentStatus())
+                    && c.getAssignmentExpiresAt() != null && c.getAssignmentExpiresAt().isBefore(now);
+            boolean returned = com.aram.legalaid.service.CaseDispatchService.STATUS_DECLINED.equalsIgnoreCase(c.getAssignmentStatus())
+                    || com.aram.legalaid.service.CaseDispatchService.STATUS_TIMED_OUT.equalsIgnoreCase(c.getAssignmentStatus());
+            boolean overdue = c.getCreatedAt() != null && c.getCreatedAt().isBefore(now.minusHours(48)) && c.getStatus() != ComplaintStatus.IN_PROGRESS;
+
+            if (unassigned || pendingExpired || returned || overdue) {
+                Map<String, Object> item = new java.util.LinkedHashMap<>();
+                item.put("id", c.getId());
+                item.put("complaintCustomId", c.getComplaintCustomId());
+                item.put("category", c.getCategory() != null ? c.getCategory().name() : "GENERAL_LEGAL_AID");
+                item.put("district", c.getDistrict());
+                item.put("language", c.getLanguage());
+                item.put("priority", c.getPriority() != null ? c.getPriority().name() : "MEDIUM");
+                item.put("status", c.getStatus().name());
+                item.put("canonicalStage", caseDispatchService.resolveCanonicalStage(c));
+                item.put("assignmentStatus", c.getAssignmentStatus());
+                item.put("declineReason", isSuper ? null : c.getDeclineReason());
+                item.put("assignmentExpiresAt", c.getAssignmentExpiresAt());
+                item.put("createdAt", c.getCreatedAt());
+                // Super Admin sees queue counts/metadata only — no routine access to citizen case text
+                if (!isSuper) {
+                    item.put("title", c.getTitle());
+                }
+                queue.add(item);
+            }
+        }
+        return ResponseEntity.ok(queue);
+    }
+
+    /**
+     * Super Admin attention queue: districts with no active District Admin or no available verified guide.
+     * Contains operational counts only — never citizen case text or personal identifiers.
+     */
+    @GetMapping("/superadmin/attention")
+    public ResponseEntity<List<Map<String, Object>>> getSuperAdminAttention(Principal principal) {
+        User currentUser = requireCurrentUser(principal);
+        if (!isSuperAdminUser(currentUser)) {
+            throw new com.aram.legalaid.exception.ForbiddenException("Super Admin access required");
+        }
+        java.util.Set<String> districts = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        complaintRepository.findAll().forEach(c -> {
+            if (c.getDistrict() != null && !c.getDistrict().isBlank()) districts.add(c.getDistrict());
+        });
+        userRepository.findByRole(Role.ADMIN).forEach(u -> {
+            if (u.getDistrict() != null && !u.getDistrict().isBlank() && !"GLOBAL".equalsIgnoreCase(u.getDistrict())) {
+                districts.add(u.getDistrict());
+            }
+        });
+
+        List<Map<String, Object>> alerts = new java.util.ArrayList<>();
+        for (String dist : districts) {
+            long activeAdmins = userRepository.findByRoleAndDistrict(Role.ADMIN, dist).stream()
+                    .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                    .count();
+            long availableGuides = userRepository.findByRoleAndDistrict(Role.HELPER, dist).stream()
+                    .filter(u -> u.getStatus() == UserStatus.ACTIVE && u.isHelperVerified()
+                            && "AVAILABLE".equalsIgnoreCase(u.getAvailabilityStatus()))
+                    .count();
+            long unassignedOpen = complaintRepository.findByDistrictOrderByCreatedAtDesc(dist).stream()
+                    .filter(c -> c.getAssignedHelper() == null
+                            && c.getStatus() != ComplaintStatus.RESOLVED
+                            && c.getStatus() != ComplaintStatus.CLOSED
+                            && c.getStatus() != ComplaintStatus.CLOSED_BY_USER
+                            && c.getStatus() != ComplaintStatus.DELETED
+                            && c.getStatus() != ComplaintStatus.REJECTED)
+                    .count();
+
+            if (activeAdmins == 0 || availableGuides == 0 || unassignedOpen > 0) {
+                Map<String, Object> row = new java.util.LinkedHashMap<>();
+                row.put("district", dist);
+                row.put("activeAdmins", activeAdmins);
+                row.put("availableGuides", availableGuides);
+                row.put("unassignedOpenCases", unassignedOpen);
+                row.put("needsAdmin", activeAdmins == 0);
+                row.put("needsGuides", availableGuides == 0);
+                alerts.add(row);
+            }
+        }
+        return ResponseEntity.ok(alerts);
     }
 }

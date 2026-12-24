@@ -33,8 +33,21 @@ public class HelperController {
 
     private final com.aram.legalaid.service.LegalGuideLevelService legalGuideLevelService;
     private final com.aram.legalaid.service.CaseCommunicationService caseCommunicationService;
+    private final com.aram.legalaid.service.CaseDispatchService caseDispatchService;
+    private final com.aram.legalaid.repository.LegalGuideProfileRepository guideProfileRepository;
 
-    public HelperController(UserService userService, MapperService mapperService, ComplaintRepository complaintRepository, AIResultRepository aiResultRepository, ComplaintService complaintService, UserRepository userRepository, com.aram.legalaid.service.LegalGuideLevelService legalGuideLevelService, com.aram.legalaid.service.CaseCommunicationService caseCommunicationService) {
+    public HelperController(
+            UserService userService,
+            MapperService mapperService,
+            ComplaintRepository complaintRepository,
+            AIResultRepository aiResultRepository,
+            ComplaintService complaintService,
+            UserRepository userRepository,
+            com.aram.legalaid.service.LegalGuideLevelService legalGuideLevelService,
+            com.aram.legalaid.service.CaseCommunicationService caseCommunicationService,
+            com.aram.legalaid.service.CaseDispatchService caseDispatchService,
+            com.aram.legalaid.repository.LegalGuideProfileRepository guideProfileRepository
+    ) {
         this.userService = userService;
         this.mapperService = mapperService;
         this.complaintRepository = complaintRepository;
@@ -43,6 +56,8 @@ public class HelperController {
         this.userRepository = userRepository;
         this.legalGuideLevelService = legalGuideLevelService;
         this.caseCommunicationService = caseCommunicationService;
+        this.caseDispatchService = caseDispatchService;
+        this.guideProfileRepository = guideProfileRepository;
     }
 
     @GetMapping("/profile")
@@ -64,27 +79,69 @@ public class HelperController {
     }
 
     @GetMapping("/cases")
-    public ResponseEntity<List<ComplaintResponse>> cases() {
+    public ResponseEntity<List<Object>> cases() {
         User helper = requireHelper();
         return ResponseEntity.ok(complaintRepository.findByAssignedHelperOrderByCreatedAtDesc(helper).stream()
-                .map(this::toResponse)
+                .<Object>map(c -> caseDispatchService.isPendingAcceptance(c)
+                        ? caseDispatchService.toGuidePreview(c)
+                        : toResponse(c))
                 .toList());
     }
 
-    @GetMapping("/cases/{id}")
-    public ResponseEntity<ComplaintResponse> caseDetails(@PathVariable Long id) {
+    @GetMapping("/cases/{id}/preview")
+    public ResponseEntity<com.aram.legalaid.dto.GuideCasePreviewResponse> casePreview(@PathVariable Long id) {
         User helper = requireHelper();
         Complaint complaint = complaintRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Complaint not found"));
         if (complaint.getAssignedHelper() == null || !complaint.getAssignedHelper().getId().equals(helper.getId())) {
             throw new ForbiddenException("You can access assigned cases only");
         }
+        return ResponseEntity.ok(caseDispatchService.toGuidePreview(complaint));
+    }
+
+    @GetMapping("/cases/{id}")
+    public ResponseEntity<Object> caseDetails(@PathVariable Long id) {
+        User helper = requireHelper();
+        Complaint complaint = complaintRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Complaint not found"));
+        if (complaint.getAssignedHelper() == null || !complaint.getAssignedHelper().getId().equals(helper.getId())) {
+            throw new ForbiddenException("You can access assigned cases only");
+        }
+        // Strictly enforce limited preview server-side before acceptance
+        if (caseDispatchService.isPendingAcceptance(complaint)) {
+            return ResponseEntity.ok(caseDispatchService.toGuidePreview(complaint));
+        }
         return ResponseEntity.ok(toResponse(complaint));
+    }
+
+    @PostMapping("/cases/{id}/accept")
+    public ResponseEntity<ComplaintResponse> acceptCase(@PathVariable Long id) {
+        User helper = requireHelper();
+        Complaint accepted = caseDispatchService.acceptCase(id, helper);
+        return ResponseEntity.ok(toResponse(accepted));
+    }
+
+    @PostMapping("/cases/{id}/decline")
+    public ResponseEntity<java.util.Map<String, Object>> declineCase(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
+        User helper = requireHelper();
+        String reason = body != null ? body.get("reason") : null;
+        Complaint declined = caseDispatchService.declineCase(id, helper, reason);
+        return ResponseEntity.ok(java.util.Map.of(
+                "success", true,
+                "message", "Case declined and returned to the district admin.",
+                "complaintId", declined.getId(),
+                "assignmentStatus", declined.getAssignmentStatus()
+        ));
     }
 
     @RequestMapping(value = "/cases/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ResponseEntity<ComplaintResponse> updateStatus(@PathVariable Long id, @Valid @RequestBody StatusUpdateRequest request) {
-        requireHelper();
-        caseDetails(id);
+        User helper = requireHelper();
+        Complaint complaint = complaintRepository.findById(id).orElseThrow(() -> new com.aram.legalaid.exception.ResourceNotFoundException("Complaint not found"));
+        if (complaint.getAssignedHelper() == null || !complaint.getAssignedHelper().getId().equals(helper.getId())) {
+            throw new ForbiddenException("You can access assigned cases only");
+        }
+        if (caseDispatchService.isPendingAcceptance(complaint)) {
+            throw new com.aram.legalaid.exception.BadRequestException("Please accept this case before updating its status.");
+        }
         return ResponseEntity.ok(complaintService.updateStatus(id, request));
     }
 
@@ -127,24 +184,18 @@ public class HelperController {
         volunteerInfo.put("specializations", helper.getSpecialization() != null ? List.of(helper.getSpecialization().split(",")) : List.of("Labour Rights", "General Legal Aid"));
         volunteerInfo.put("currentActiveCases", helper.getCurrentActiveCases());
         volunteerInfo.put("maxActiveCases", helper.getMaxActiveCases());
-        
-        com.aram.legalaid.model.LegalGuidePerformanceProfile perf = legalGuideLevelService.getOrCreatePerformanceProfile(helper.getId());
-        volunteerInfo.put("creditScore", perf.getCreditScore());
-        volunteerInfo.put("levelName", perf.getCurrentLevelName());
-        volunteerInfo.put("levelNumber", perf.getCurrentLevelNumber());
-        
+
+        long pendingAcceptance = cases.stream().filter(caseDispatchService::isPendingAcceptance).count();
         long assigned = cases.size();
-        long pending = cases.stream().filter(c -> "UNDER_REVIEW".equalsIgnoreCase(c.getStatus().name()) || "SUBMITTED".equalsIgnoreCase(c.getStatus().name())).count();
-        long inProgress = cases.stream().filter(c -> "IN_PROGRESS".equalsIgnoreCase(c.getStatus().name())).count();
+        long pending = cases.stream().filter(c -> "UNDER_REVIEW".equalsIgnoreCase(c.getStatus().name()) || "SUBMITTED".equalsIgnoreCase(c.getStatus().name()) || caseDispatchService.isPendingAcceptance(c)).count();
+        long inProgress = cases.stream().filter(c -> "IN_PROGRESS".equalsIgnoreCase(c.getStatus().name()) && !caseDispatchService.isPendingAcceptance(c)).count();
         long resolved = cases.stream().filter(c -> "RESOLVED".equalsIgnoreCase(c.getStatus().name())).count();
         long highPriority = cases.stream().filter(c -> c.getPriority() != null && ("HIGH".equalsIgnoreCase(c.getPriority().name()) || "CRITICAL".equalsIgnoreCase(c.getPriority().name()))).count();
         long womenSensitive = cases.stream().filter(c -> c.isWomenSensitive() || c.isSensitive()).count();
 
-        int realSuccessRate = assigned > 0 ? (int) Math.round((resolved * 100.0) / assigned) : 0;
-        volunteerInfo.put("successRate", realSuccessRate);
-
         java.util.Map<String, Object> stats = new java.util.HashMap<>();
         stats.put("assigned", assigned);
+        stats.put("pendingAcceptance", pendingAcceptance);
         stats.put("pending", pending);
         stats.put("inProgress", inProgress);
         stats.put("resolved", resolved);
@@ -170,7 +221,15 @@ public class HelperController {
         response.put("volunteer", volunteerInfo);
         response.put("stats", stats);
         response.put("activity", activity);
-        response.put("assignedCases", cases.stream().limit(5).map(this::toResponse).toList());
+        response.put("pendingRequests", cases.stream()
+                .filter(caseDispatchService::isPendingAcceptance)
+                .map(caseDispatchService::toGuidePreview)
+                .toList());
+        response.put("assignedCases", cases.stream()
+                .filter(c -> !caseDispatchService.isPendingAcceptance(c))
+                .limit(5)
+                .map(this::toResponse)
+                .toList());
 
         return ResponseEntity.ok(response);
     }
@@ -178,11 +237,20 @@ public class HelperController {
     @PutMapping("/availability")
     public ResponseEntity<UserResponse> updateAvailability(@RequestBody java.util.Map<String, String> body) {
         User helper = requireHelper();
-        String status = body.get("availabilityStatus");
-        if (status != null) {
-            helper.setAvailabilityStatus(status);
-            userRepository.save(helper);
+        String raw = body != null ? body.get("availabilityStatus") : null;
+        if (raw == null || raw.isBlank()) {
+            throw new com.aram.legalaid.exception.BadRequestException("availabilityStatus is required (AVAILABLE or UNAVAILABLE).");
         }
+        String normalized = raw.trim().toUpperCase();
+        if (!"AVAILABLE".equals(normalized) && !"UNAVAILABLE".equals(normalized)) {
+            throw new com.aram.legalaid.exception.BadRequestException("availabilityStatus must be AVAILABLE or UNAVAILABLE.");
+        }
+        helper.setAvailabilityStatus(normalized);
+        userRepository.save(helper);
+        guideProfileRepository.findByUserId(helper.getId()).ifPresent(gp -> {
+            gp.setAvailable("AVAILABLE".equals(normalized));
+            guideProfileRepository.save(gp);
+        });
         return ResponseEntity.ok(mapperService.toUserResponse(helper));
     }
 

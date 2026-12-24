@@ -200,57 +200,61 @@ class GeminiProvider(BaseLLMProvider):
             return self._build_conversational_fallback(user_message, language)
 
     def _build_conversational_fallback(self, user_message: str, language: str) -> str:
-        is_tanglish = language == "ta_tanglish" or any(m in user_message.lower() for m in ["panren", "kudukala", "therium", "mudium", "epd", "work aaguthu", "sollunga"])
-        is_ta = language.startswith("ta") and not is_tanglish
+        low = (user_message or "").lower()
+        is_tanglish = language == "ta_tanglish" or any(m in low for m in ["panren", "kudukala", "therium", "mudium", "epd", "work aaguthu", "sollunga"])
+        is_ta_en = language == "ta_en"
+        is_ta = language.startswith("ta") and not is_tanglish and not is_ta_en
         is_hi = language.startswith("hi")
 
         if is_tanglish:
             return (
-                "Vanakkam! 🙏 Naan **ARAM AI (அறம் AI)** — ungaloda official legal aid assistant! ⚖️\n\n"
-                "Ennala ungalukku indha vishayangal-la help panna mudiyum:\n"
-                "1. **Statutory Legal Guidance 📜:** Indian & Tamil Nadu sattangalin padi sariyaana sections & remedies solven.\n"
-                "2. **Multi-Issue Decomposition 🧩:** Ungalukku 2 or more problems irundha (e.g., salary pending + Aadhaar misuse), adhai thanithaniyaaga pirithu step-by-step action plan tharuven.\n"
-                "3. **Document Evidence Checklist 📋:** Dispute-ku thevaiyaana original proofs & documents list solven.\n"
-                "4. **Voice STT & Document OCR 🎙️📄:** Voice notes and uploaded papers-ai direct-ah analyze panna mudiyum.\n"
-                "5. **Admin & Guide Routing 🤝:** District Regional Admin & Legal Aid Advocates kitta direct-ah formal grievance submit panna mudiyum.\n\n"
-                "🌍 **Supported Languages:** Tamil, Tanglish, Hindi, and English!\n\n"
-                "Ungalukku ippo enna legal problem or clarification thevai? Sollunga, naan guide panren! 😊"
+                "Vanakkam! 🙏 Naan **ARAM AI** — ungalukku legal help & next steps sollura assistant.\n\n"
+                "Ennala epdi help panna mudiyum:\n"
+                "1. **Legal Guidance:** Unga problem-ku sariyaana law & next steps simple-aa solven.\n"
+                "2. **Documents Checklist:** Complaint-ku enna papers/proofs thevai-nu list tharuven.\n"
+                "3. **Step-by-step Plan:** Multiple issues irundha thanithaniyaaga pirichu guide panren.\n"
+                "4. **Volunteer Support:** Thevai patta unga district Legal Guide kitta connect panna help panren.\n\n"
+                "Unga problem enna-nu free-aa type pannunga — naan help panren! 😊"
+            )
+        elif is_ta_en:
+            return (
+                "Vanakkam! 🙏 நான் **ARAM AI** — உங்கள் சட்ட உதவி companion.\n\n"
+                "நான் உங்களுக்கு இப்படி help பண்ண முடியும்:\n"
+                "1. **Simple Legal Guidance:** உங்க problem-க்கு சரியான சட்டம் மற்றும் next steps.\n"
+                "2. **Documents Checklist:** கையில் வைத்திருக்க வேண்டிய proofs & papers list.\n"
+                "3. **Complaint Drafting:** Complaint பதிவு செய்ய step-by-step உதவி.\n"
+                "4. **Volunteer Guide Support:** தேவைப்பட்டால் district legal guide உதவி.\n\n"
+                "என்ன நடந்ததுன்னு free-ஆக சொல்லுங்க, நான் guide பண்றேன்! 😊"
             )
         elif is_ta:
             return (
-                "வணக்கம்! 🙏 நான் **அறம் (ARAM) AI** — உங்கள் அதிகாரப்பூர்வ சட்ட உதவி உதவியாளர். ⚖️\n\n"
-                "நான் உங்களுக்கு எவ்வாறு உதவ முடியும்:\n"
-                "1. **சட்ட வழிகாட்டுதல் 📜:** இந்திய மற்றும் தமிழக சட்டங்களின்படி சரியான சட்டப் பிரிவுகள் மற்றும் தீர்வு முறைகள்.\n"
-                "2. **பல சிக்கல்கள் பகுப்பாய்வு 🧩:** ஊதிய பாக்கி, நிலத் தகராறு, மோசடி போன்ற பல சிக்கல்களை தனித்தனியாக பிரித்து வழிநடத்துதல்.\n"
-                "3. **ஆவண சரிபார்ப்பு பட்டியல் 📋:** புகாருக்கு தேவையான அசல் சான்றுகளின் பட்டியல்.\n"
-                "4. **குரல் பதிவு & ஆவண ஸ்கேன் 🎙️📄:** வாய்ஸ் மெசேஜ் மற்றும் ஆவணங்களை நேரடியாக ஆய்வு செய்தல்.\n"
-                "5. **வழக்கறிஞர் இணைப்பு 🤝:** மாவட்ட நிர்வாகம் மற்றும் சட்ட வழிகாட்டிகளுடன் உங்கள் மனுவை அதிகாரப்பூர்வமாக இணைத்தல்.\n\n"
-                "🌍 **ஆதரிக்கப்படும் மொழிகள்:** தமிழ், தங்கிலீஷ், இந்தி, ஆங்கிலம்.\n\n"
-                "உங்கள் பிரச்சனை அல்லது சந்தேகத்தை விவரிக்கவும், உடனடி வழிகாட்டுகிறேன்! 😊"
+                "வணக்கம்! 🙏 நான் **அறம் (ARAM) AI** — உங்கள் சட்ட உதவி துணை.\n\n"
+                "நான் உங்களுக்கு இவ்வாறு உதவ முடியும்:\n"
+                "1. **எளிய சட்ட வழிகாட்டுதல்:** உங்கள் பிரச்சனைக்குப் பொருந்தும் சட்டங்கள் மற்றும் அடுத்த கட்ட நடவடிக்கைகள்.\n"
+                "2. **ஆவணப் பட்டியல்:** புகாருக்குத் தேவையான ரசீதுகள் மற்றும் ஆதாரங்களின் பட்டியல்.\n"
+                "3. **புகார் தயாரிப்பு:** உங்கள் பிரச்சனையைத் தெளிவாகப் பதிவு செய்ய உதவி.\n"
+                "4. **தன்னார்வ வழிகாட்டி இணைப்பு:** தேவைப்பட்டால் மாவட்ட சட்ட வழிகாட்டியைத் தொடர்பு கொள்ள உதவி.\n\n"
+                "உங்கள் பிரச்சனை அல்லது சந்தேகத்தை எளிமையாகக் கூறுங்கள் — நான் உதவுகிறேன்! 😊"
             )
         elif is_hi:
             return (
-                "नमस्ते! 🙏 मैं **अराम (ARAM) AI** हूँ — आपका आधिकारिक कानूनी सहायता सहायक। ⚖️\n\n"
-                "मैं आपकी इस प्रकार सहायता कर सकता हूँ:\n"
-                "1. **कानूनी मार्गदर्शन 📜:** भारतीय कानूनों के अनुसार सही धाराएं एवं कानूनी प्रक्रियाएं।\n"
-                "2. **बहु-मामला विश्लेषण 🧩:** यदि एक से अधिक विवाद हैं तो उन्हें अलग-अलग चरणबद्ध हल करना।\n"
-                "3. **दस्तावेज़ सूची 📋:** शिकायत के लिए आवश्यक प्रमाण पत्रों की सूची।\n"
-                "4. **वॉइस और दस्तावेज़ स्कैन 🎙️📄:** वॉइस रिकॉर्डिंग और दस्तावेज़ों का त्वरित विश्लेषण।\n"
-                "5. **जिला प्रशासन एवं वकील सहायता 🤝:** आपकी शिकायत को सीधे जिला स्तर पर अग्रेषित करना।\n\n"
-                "🌍 **समर्थित भाषाएं:** तमिल, तंगलिश, हिंदी, अंग्रेजी।\n\n"
-                "अपनी कानूनी समस्या बताएं, मैं आपकी पूरी सहायता करूँगा! 😊"
+                "नमस्ते! 🙏 मैं **ARAM AI** हूँ — आपका कानूनी सहायता साथी।\n\n"
+                "मैं आपकी इन चीज़ों में मदद कर सकता हूँ:\n"
+                "1. **सरल कानूनी मार्गदर्शन:** आपकी समस्या के लिए सही कदम और जानकारी।\n"
+                "2. **दस्तावेज़ सूची:** शिकायत के लिए ज़रूरी कागज़ात की सूची।\n"
+                "3. **शिकायत तैयार करना:** शिकायत दर्ज करने में चरण-दर-चरण मदद।\n"
+                "4. **सहायता मार्गदर्शन:** ज़रूरत पड़ने पर कानूनी गाइड से जुड़ने में मदद।\n\n"
+                "अपनी समस्या बताइए — मैं आपकी मदद करूँगा! 😊"
             )
         else:
             return (
-                "Vanakkam! 🙏 I am **ARAM AI Legal Assistant** — your conversational legal aid assistant. ⚖️\n\n"
-                "Here is how I can assist you:\n"
-                "1. **Statutory Legal Guidance 📜:** Providing applicable Indian and Tamil Nadu statutes, sections, and legal procedures.\n"
-                "2. **Multi-Issue Decomposition 🧩:** Breaking down complex multi-part disputes into actionable sub-cases.\n"
-                "3. **Evidence Checklist 📋:** Listing required supporting deeds, receipts, and records.\n"
-                "4. **Voice STT & Document OCR 🎙️📄:** Transcribing voice notes and scanning uploaded documents.\n"
-                "5. **Official Redressal Routing 🤝:** Routing complaints directly to District Administrators and verified Legal Aid Advocates.\n\n"
-                "🌍 **Supported Languages:** Tamil, Tanglish, Hindi, and English.\n\n"
-                "How can I help you today? Please describe your legal grievance or question! 😊"
+                "Vanakkam! 🙏 I am **ARAM AI** — your legal help companion.\n\n"
+                "Here is how I can help you:\n"
+                "1. **Clear Guidance:** Plain-language legal information and practical next steps.\n"
+                "2. **Document Checklist:** What receipts, records, or proofs to keep ready.\n"
+                "3. **Complaint Help:** Organizing your issue clearly so you can file it easily.\n"
+                "4. **Human Support:** Connecting you with a volunteer Legal Guide when needed.\n\n"
+                "Tell me what happened in your own words, and I'll help you from here! 😊"
             )
 
 gemini_provider = GeminiProvider()
