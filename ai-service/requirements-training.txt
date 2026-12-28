@@ -1,0 +1,4 @@
+# Offline ML training-only dependencies (NOT required for runtime FastAPI inference).
+# Used exclusively by training/train_document_classifier.py.
+tensorflow==2.18.0
+keras==3.6.0

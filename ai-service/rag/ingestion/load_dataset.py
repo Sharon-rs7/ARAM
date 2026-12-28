@@ -54,6 +54,8 @@ def load_legal_dataset(parquet_path: str = "indian_legal_documents.parquet", max
                         "doc_id": item.get("problemId", f"tmpl_{cat}_{idx}"),
                         "document_title": f"{cat}: {subcat}".strip(": "),
                         "document_type": "Legal Aid Template",
+                        "source": "ARAM Legal Problem Templates (legal_problem_templates.json)",
+                        "source_type": "template",
                         "document_jurisdiction": "Central / Tamil Nadu (India)",
                         "issuing_authority": item.get("recommendedAuthority", "District Legal Services Authority"),
                         "text": (
@@ -70,8 +72,10 @@ def load_legal_dataset(parquet_path: str = "indian_legal_documents.parquet", max
                         for idx, item in enumerate(items):
                             docs.append({
                                 "doc_id": f"tmpl_{cat}_{idx}",
-                                "document_title": item.get("title", f"Legal Statute for {cat}"),
-                                "document_type": "Act",
+                                "document_title": item.get("title", f"Legal Aid Template for {cat}"),
+                                "document_type": "Legal Aid Template",
+                                "source": "ARAM Legal Problem Templates (legal_problem_templates.json)",
+                                "source_type": "template",
                                 "document_jurisdiction": "Central / State (India)",
                                 "issuing_authority": "Ministry of Law and Justice",
                                 "text": f"{item.get('title', '')}\n\n{item.get('description', '')}\n\nApplicable Provisions:\n{item.get('provisions', '')}\n\nProcedure:\n{item.get('procedure', '')}"

@@ -30,6 +30,8 @@ def chunk_document_structure_aware(
     jurisdiction = str(doc.get("document_jurisdiction", doc.get("jurisdiction", "India (Central/State)")))
     authority = str(doc.get("issuing_authority", doc.get("authority", "Government of India / State Legislature")))
     language = str(doc.get("language", "en"))
+    source_name = str(doc.get("source") or "Unverified Source")
+    source_type = str(doc.get("source_type") or ("template" if doc_id.startswith(("LP-", "tmpl_")) else "unverified"))
 
     # Extract sections if present
     sections = re.split(r'(?=\n\s*\d+\.\s+[A-Z])', text)
@@ -56,7 +58,7 @@ def chunk_document_structure_aware(
                 chunks.append({
                     "chunk_id": f"{doc_id}_chunk_{chunk_idx}",
                     "document_id": doc_id,
-                    "source": "KanoonGPT/indian-legal-documents",
+                    "source": source_name,
                     "act_name": act_name,
                     "chapter": None,
                     "section": None,
@@ -65,7 +67,7 @@ def chunk_document_structure_aware(
                     "language": language,
                     "text": chunk_text,
                     "metadata": {
-                        "source_type": "statute",
+                        "source_type": source_type,
                         "issuing_authority": authority,
                         "country": "India"
                     }
@@ -81,7 +83,7 @@ def chunk_document_structure_aware(
             chunks.append({
                 "chunk_id": f"{doc_id}_chunk_{chunk_idx}",
                 "document_id": doc_id,
-                "source": "KanoonGPT/indian-legal-documents",
+                "source": source_name,
                 "act_name": act_name,
                 "chapter": None,
                 "section": None,
@@ -90,7 +92,7 @@ def chunk_document_structure_aware(
                 "language": language,
                 "text": " ".join(curr_chunk),
                 "metadata": {
-                    "source_type": "statute",
+                    "source_type": source_type,
                     "issuing_authority": authority,
                     "country": "India"
                 }
@@ -121,7 +123,7 @@ def chunk_document_structure_aware(
             chunks.append({
                 "chunk_id": f"{doc_id}_chunk_{chunk_idx}",
                 "document_id": doc_id,
-                "source": "KanoonGPT/indian-legal-documents",
+                "source": source_name,
                 "act_name": act_name,
                 "chapter": current_chapter,
                 "section": sec_num,
@@ -130,7 +132,7 @@ def chunk_document_structure_aware(
                 "language": language,
                 "text": sec_text,
                 "metadata": {
-                    "source_type": "statute",
+                    "source_type": source_type,
                     "issuing_authority": authority,
                     "country": "India"
                 }
@@ -149,7 +151,7 @@ def chunk_document_structure_aware(
                     chunks.append({
                         "chunk_id": f"{doc_id}_chunk_{chunk_idx}",
                         "document_id": doc_id,
-                        "source": "KanoonGPT/indian-legal-documents",
+                        "source": source_name,
                         "act_name": act_name,
                         "chapter": current_chapter,
                         "section": sec_num,
@@ -158,7 +160,7 @@ def chunk_document_structure_aware(
                         "language": language,
                         "text": "\n".join(curr_sub),
                         "metadata": {
-                            "source_type": "statute",
+                            "source_type": source_type,
                             "issuing_authority": authority,
                             "country": "India"
                         }
@@ -172,7 +174,7 @@ def chunk_document_structure_aware(
                 chunks.append({
                     "chunk_id": f"{doc_id}_chunk_{chunk_idx}",
                     "document_id": doc_id,
-                    "source": "KanoonGPT/indian-legal-documents",
+                    "source": source_name,
                     "act_name": act_name,
                     "chapter": current_chapter,
                     "section": sec_num,
@@ -181,7 +183,7 @@ def chunk_document_structure_aware(
                     "language": language,
                     "text": "\n".join(curr_sub),
                     "metadata": {
-                        "source_type": "statute",
+                        "source_type": source_type,
                         "issuing_authority": authority,
                         "country": "India"
                     }

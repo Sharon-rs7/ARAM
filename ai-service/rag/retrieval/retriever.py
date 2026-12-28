@@ -5,7 +5,7 @@ import numpy as np
 from typing import List, Tuple, Dict, Any, Optional, Set
 
 from rag.config import rag_config
-from rag.schemas.rag_response import LegalChunkProvenance, RAGRetrievalResult, RAGResultStatus
+from rag.schemas.rag_response import LegalChunkProvenance, RAGRetrievalResult, RAGResultStatus, SourceType, classify_source_type
 from rag.retrieval.bm25_indexer import bm25_indexer, extract_substantive_tokens
 from rag.retrieval.jurisdiction_filter import detect_jurisdiction_from_text, get_chunk_state
 from rag.retrieval.legal_gate import legal_gate
@@ -41,6 +41,41 @@ class LegalRetriever:
 
     def is_ready(self) -> bool:
         return self.index is not None and "embeddings" in self.index and "chunks" in self.index and bm25_indexer.is_indexed
+
+    def has_nonzero_embeddings(self) -> bool:
+        if not self.index or "embeddings" not in self.index:
+            return False
+        try:
+            emb = self.index["embeddings"]
+            return bool(np.any(emb))
+        except Exception:
+            return False
+
+    def get_retrieval_mode(self) -> str:
+        if not self.is_ready():
+            return "unavailable"
+        if embedding_service.is_model_loaded() and self.has_nonzero_embeddings():
+            return "hybrid_dense_bm25"
+        if bm25_indexer.is_indexed:
+            return "bm25_lexical_fallback"
+        return "unavailable"
+
+    def get_index_stats(self) -> Dict[str, Any]:
+        chunks = (self.index or {}).get("chunks", [])
+        doc_ids = {str(c.get("document_id") or c.get("doc_id") or c.get("chunk_id") or idx) for idx, c in enumerate(chunks)}
+        breakdown = {st.value: 0 for st in SourceType}
+        for c in chunks:
+            breakdown[classify_source_type(c).value] += 1
+        emb = (self.index or {}).get("embeddings")
+        emb_dim = int(emb.shape[1]) if (emb is not None and hasattr(emb, "shape") and len(emb.shape) == 2) else 0
+        return {
+            "loadedDocumentCount": len(doc_ids),
+            "indexedChunkCount": len(chunks),
+            "embeddingDimension": emb_dim,
+            "hasNonZeroEmbeddings": self.has_nonzero_embeddings(),
+            "retrievalMode": self.get_retrieval_mode(),
+            "sourceBreakdown": breakdown,
+        }
 
     def retrieve(
         self,
@@ -249,27 +284,34 @@ class LegalRetriever:
         context_blocks: List[str] = []
 
         for raw_c, final_score in valid_reranked[:k]:
+            s_type = classify_source_type(raw_c)
+            raw_source = str(raw_c.get("source", "Unverified Source"))
+            if s_type == SourceType.GENERAL_INFORMATIONAL_TEMPLATE and "kanoongpt" in raw_source.lower():
+                raw_source = "ARAM Legal Problem Templates (legal_problem_templates.json)"
             chunk_obj = LegalChunkProvenance(
                 chunk_id=str(raw_c.get("chunk_id", "chk_unknown")),
                 document_id=str(raw_c.get("doc_id", raw_c.get("document_id", "doc_unknown"))),
-                source=str(raw_c.get("source", "Official Legal Source")),
-                act_name=str(raw_c.get("act_name", raw_c.get("title", "Indian Legal Statute"))),
+                source=raw_source,
+                act_name=str(raw_c.get("act_name", raw_c.get("title", "Indian Legal Aid Reference"))),
                 chapter=raw_c.get("chapter"),
                 section=str(raw_c.get("section", "")) if raw_c.get("section") else None,
                 subsection=raw_c.get("subsection"),
                 jurisdiction=str(raw_c.get("jurisdiction", resolved_state)),
                 language=str(raw_c.get("language", "en")),
                 text=str(raw_c.get("text", "")),
-                metadata=raw_c.get("metadata", {"source_type": "statute", "country": "India"})
+                source_type=s_type,
+                metadata=raw_c.get("metadata", {"source_type": s_type.value, "country": "India"})
             )
 
             matched_chunks.append(chunk_obj)
             matched_scores.append(final_score)
 
-            sec_info = f"Section {chunk_obj.section}" if chunk_obj.section else "Statute Provision"
+            sec_info = f"Section {chunk_obj.section}" if chunk_obj.section else "General Provision / Template"
             context_blocks.append(
                 f"[Source Chunk ID: {chunk_obj.chunk_id}]\n"
-                f"Act: {chunk_obj.act_name}\n"
+                f"Source Type: {s_type.value}\n"
+                f"Source: {chunk_obj.source}\n"
+                f"Title / Act: {chunk_obj.act_name}\n"
                 f"{sec_info}\n"
                 f"Jurisdiction: {chunk_obj.jurisdiction}\n"
                 f"Text:\n{chunk_obj.text}"
@@ -283,8 +325,10 @@ class LegalRetriever:
             matched_chunks = []
             matched_scores = []
             status = RAGResultStatus.NO_RELEVANT_SOURCE
-        else:
+        elif any(c.source_type == SourceType.VERIFIED_OFFICIAL_STATUTE for c in matched_chunks):
             status = RAGResultStatus.VERIFIED
+        else:
+            status = RAGResultStatus.PARTIALLY_VERIFIED
 
         diagnostics_data = {
             "originalQuery": analysis["originalQuery"],
@@ -292,10 +336,13 @@ class LegalRetriever:
             "legalConceptQuery": analysis["legalConceptQuery"],
             "detectedDomains": detected_domains,
             "jurisdiction": analysis["jurisdiction"],
+            "retrievalMode": self.get_retrieval_mode(),
+            "denseAvailable": dense_available,
             "totalCandidatesRetrieved": len(all_candidate_indices),
             "gatedCandidatesCount": len(gated_candidates),
             "rerankedCount": len(valid_reranked),
             "rejectedCount": len(rejected_debug),
+            "sourceTypes": [c.source_type.value for c in matched_chunks],
             "status": status.value
         }
 

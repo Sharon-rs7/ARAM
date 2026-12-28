@@ -692,7 +692,7 @@ Keep any receipts, screenshots, or documents safe, and share a few more details 
             "citations": [],
             "reply": formatted_reply,
             "answer": formatted_reply,
-            "disclaimer": "This information is for general legal-aid guidance based on verified statutory sources and is not a substitute for advice from a qualified legal professional.",
+            "disclaimer": "This information is for general legal-aid guidance based on retrieved reference sources (verify exact statutory provisions with a qualified legal professional).",
             "provider": "deterministic_rag",
             "grounded": True
         }

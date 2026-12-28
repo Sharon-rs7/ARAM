@@ -56,6 +56,14 @@ def build_rag_index():
     texts = [c["text"] for c in all_chunks]
     embeddings = generate_chunk_embeddings(texts)
     print(f"Embeddings matrix generated: {embeddings.shape}")
+
+    # Strict validation gate: never persist an all-zero or wrong-dimension semantic index
+    if embeddings.ndim != 2 or embeddings.shape[0] != len(all_chunks) or embeddings.shape[1] != rag_config.embedding_dimension:
+        print(f"[ERROR] Invalid embeddings shape {embeddings.shape}; expected ({len(all_chunks)}, {rag_config.embedding_dimension}). Aborting index write.")
+        return False
+    if not np.any(embeddings):
+        print("[ERROR] All generated embeddings are zero (embedding model unavailable or failed). Refusing to overwrite index with placeholder vectors.")
+        return False
     
     # 5. Build retriever index structure
     retriever_data = {
@@ -71,14 +79,23 @@ def build_rag_index():
     joblib.dump(retriever_data, rag_config.vector_store_path, compress=3)
     print(f"[SUCCESS] Saved persistent vector index to: {rag_config.vector_store_path}")
     
+    source_names = sorted({str(d.get("source") or "Unverified Source") for d in cleaned_docs})
+    source_type_counts = {}
+    for c in all_chunks:
+        st = str((c.get("metadata") or {}).get("source_type") or c.get("source_type") or "unverified")
+        source_type_counts[st] = source_type_counts.get(st, 0) + 1
+
     meta = {
         "embedding_model_name": rag_config.embedding_model,
-        "dataset_name": "KanoonGPT/indian-legal-documents",
+        "dataset_name": ", ".join(source_names) if source_names else "unknown",
+        "dataset_sources": source_names,
+        "source_type_breakdown": source_type_counts,
         "dataset_document_count": len(cleaned_docs),
         "chunk_count": len(all_chunks),
         "embedding_dimension": int(embeddings.shape[1]),
+        "has_nonzero_embeddings": bool(np.any(embeddings)),
         "creation_timestamp": datetime.datetime.now().isoformat(),
-        "pipeline_version": "RAG_v2.0.0_PRODUCTION"
+        "pipeline_version": "RAG_v2.1.0_VERIFIED"
     }
     with open(rag_config.metadata_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)

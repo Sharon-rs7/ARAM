@@ -219,7 +219,7 @@ def case_assistant_endpoint(
                 provider_used = llm_output.get("provider", "llm_router")
                 suggested_actions = ["Discuss Grounded Legal Rights with Citizen", "Document Legal Advice in Case Notes"]
             except Exception as e:
-                copilot_answer = f"Verified Statutory Provisions for {category}:\n" + retrieval_res.grounded_context[:400]
+                copilot_answer = f"Retrieved Legal-Aid Reference for {category} (verify exact statutory sections):\n" + retrieval_res.grounded_context[:400]
                 provider_used = "deterministic_fallback"
 
         # Citations from RAG chunks

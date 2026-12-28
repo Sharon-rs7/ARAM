@@ -762,7 +762,7 @@ def ask_chatbot_engine(
         em_msg = emergency_hit["response"]
         return {
             "responseType": "EMERGENCY",
-            "language": language or existing_state.get("language") or "en",
+            "language": emergency_hit.get("resolved_language") or language or existing_state.get("language") or "en",
             "category": emergency_hit.get("alert_type", "EMERGENCY"),
             "priority": "CRITICAL",
             "emergencyContact": emergency_hit.get("contact"),
@@ -1634,6 +1634,22 @@ def ask_chatbot_engine(
         res_dict["reply"] = sanitize_chat_reply(res_dict["reply"])
     if res_dict.get("answer"):
         res_dict["answer"] = sanitize_chat_reply(res_dict["answer"])
+
+    # Structural safety invariant: emergency=True must NEVER return only a generic clarification form
+    if res_dict.get("emergency"):
+        from app.safety.emergency_engine import get_emergency_fallback_guidance
+        em_fb = get_emergency_fallback_guidance(cat_name, language=resolved_lang, text=raw_message)
+        res_dict["emergencyContact"] = res_dict.get("emergencyContact") or em_fb["contact"]
+        res_dict["humanReviewRequired"] = True
+        res_dict["human_review_required"] = True
+        for field in ("reply", "answer"):
+            cur = str(res_dict.get(field) or "")
+            if not any(num in cur for num in ("112", "181", "1098", "1930", "14416")):
+                res_dict[field] = em_fb["response"] + ("\n\n---\n\n" + cur if cur else "")
+
+    # Never claim authorityVerified=True when only template chunks were retrieved
+    if not is_fail_closed and not res_dict.get("hasVerifiedStatute"):
+        res_dict["authorityVerified"] = False
 
     # Update conversation state with final assessment
     sess_state["legalAssessment"] = {
