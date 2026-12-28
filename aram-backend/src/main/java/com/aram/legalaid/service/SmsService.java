@@ -3,7 +3,10 @@ package com.aram.legalaid.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.*;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -27,6 +30,9 @@ public class SmsService {
     private static final Pattern INDIAN_MOBILE_PATTERN = Pattern.compile("^[6-9]\\d{9}$");
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestTemplate restTemplate;
+
+    @Autowired(required = false)
+    private Environment environment;
 
     @Value("${app.sms.provider:MOCK}")
     private String smsProvider;
@@ -116,9 +122,17 @@ public class SmsService {
         return sendSms(normalizedMobile, message, type, null);
     }
 
+    private boolean isProductionProfile() {
+        return environment != null && environment.acceptsProfiles(Profiles.of("prod", "production"));
+    }
+
     private boolean sendSms(String normalizedMobile, String message, String type, String otpValue) {
         if (isSandboxMode()) {
             recordSandboxSms(normalizedMobile, message, type);
+            if (isProductionProfile()) {
+                log.error("SMS provider is in sandbox/mock mode under production profile; refusing silent success [TYPE={}]", type);
+                return false;
+            }
             return true;
         }
 
