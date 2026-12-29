@@ -42,7 +42,7 @@ const DemoHealthPanel = () => {
     try {
       const aiUrl = import.meta.env.VITE_AI_SERVICE_BASE_URL || (import.meta.env.DEV ? "http://localhost:8000" : "/ai-api");
       const aiRes = await axios.get(`${aiUrl}/health`);
-      if (aiRes.data && aiRes.data.status === "ok") {
+      if (aiRes.data && (aiRes.data.status === "ok" || aiRes.data.status === "healthy")) {
         newStatuses.ai = "online";
         newStatuses.ocr = aiRes.data.pipelineReady ? "online" : "warning";
       } else {

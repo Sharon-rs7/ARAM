@@ -61,7 +61,7 @@ _EXPLICIT_SELF_HARM = re.compile(
 
 _TANGLISH_HINTS = re.compile(
     r"(?<!\w)(?:enna|epdi|ippo|enakku|enaku|iruku|irukku|venum|pannanum|maaten|maatengiraru|adikkiraru|"
-    r"adikkiraan|adikkiraar|adikraru|adikiran|miratturaru|miratturaan|uyiroda|vaazha|vazha|vaazhkai|"
+    r"adikkiraan|adikkiraar|adikkuraan|adikkuraar|adikkuraanga|adikkiranga|adikraanga|adikraru|adikiran|kaappaathunga|kaapathunga|kapathunga|miratturaru|miratturaan|uyiroda|vaazha|vazha|vaazhkai|"
     r"saaganum|saganum|sethu|seththu|panam|thiruditanga|kuzhandhai|kulandai|kadhathal|purushan|"
     r"manaivi|thozhilaalar|varadatchanai|palial|kolluven|kolla|veetla|oorla|pola|poren)(?!\w)",
     re.IGNORECASE,
@@ -166,10 +166,10 @@ EMERGENCY_RULES: List[Tuple[re.Pattern, str, str]] = [
             # Tanglish (including spelling variations)
             "adichu konnuduvaan", "kolla paakuraan", "kolai mirattal", "uyirukku aabathu",
             "uyiroda vida maaten", "uyiroda vidamatten", "kolluven", "miratturaru", "miratturaan",
-            "kavalthurai", "udane help",
+            "kaappaathunga", "kaapathunga", "kapathunga", "kavalthurai", "udane help",
             # Hindi / Hinglish
-            "जान से मारने", "मारने की धमकी", "चाकू", "बंदूक", "तेज़ाब", "गला दबा", "बचाओ", "खतरे में",
-            "jaan se maar", "maar dalega", "maardega", "khatre mein", "bachao", "gala daba",
+            "जान से मार", "जान से मारने", "मारने की धमकी", "मारा जा रहा", "मार रहे हैं", "पीटा जा रहा", "पीट रहे हैं", "हमला हो रहा", "चाकू", "बंदूक", "तेज़ाब", "गला दबा", "बचाओ", "खतरे में",
+            "jaan se maar", "maar dalega", "maardega", "maara ja raha", "maar rahe", "peeta ja raha", "khatre mein", "bachao", "gala daba",
         ]),
         "POLICE_EMERGENCY",
         "112 / 100 (Police Emergency)",
@@ -205,10 +205,11 @@ EMERGENCY_RULES: List[Tuple[re.Pattern, str, str]] = [
             # Tanglish (including spelling variations)
             "manaiviya adikiraar", "purushan adikiraan", "varadatchanai kodumai",
             "adikkiraan", "adikkiraar", "adikkiraru", "adikraru", "adikiran", "adikkira",
+            "adikkuraanga", "adikkiranga", "adikraanga", "adikkuraan", "adikkuraar", "adikkuraru", "adikkura",
             "palial tholla", "paliyal tholla", "palial vankodumai", "husband adikraru", "husband adikkiraru",
             # Hindi / Hinglish
             "घरेलू हिंसा", "पति मारता", "मुझे रोज मारता", "रोज मारता", "मुझे मारता",
-            "मुझे मारती", "रोज मारती", "मार रहा है", "मारपीट", "दहेज प्रताड़ना",
+            "मुझे मारती", "रोज मारती", "मार रहा है", "मारा जा रहा है", "पीटा जा रहा है", "मारपीट", "दहेज प्रताड़ना",
             "बलात्कार", "छेड़छाड़", "यौन उत्पीड़न",
             "gharelu hinsa", "pati maarta", "pati mujhe roz maarta", "roz maarta",
             "mujhe maarta", "maarpeet", "balatkar", "chhedkhani",

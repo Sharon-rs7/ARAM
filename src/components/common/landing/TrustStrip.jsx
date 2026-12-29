@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { Scale, Landmark, FileCheck, Users, HelpCircle, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import api from "@/services/api";
 
 const TrustStrip = () => {
   const { t } = useLanguage();
   const [metrics, setMetrics] = useState({
-    totalComplaints: 104,
-    activeInReview: 72,
-    resolvedCases: 32,
-    legalGuides: 395,
+    totalComplaints: null,
+    activeInReview: null,
+    resolvedCases: null,
+    legalGuides: null,
     districtsCovered: 38,
     isLive: false,
     updatedAt: null
@@ -19,23 +20,21 @@ const TrustStrip = () => {
     let isMounted = true;
     const fetchMetrics = async () => {
       try {
-        const res = await fetch("/api/public/metrics");
-        if (res.ok) {
-          const data = await res.json();
-          if (isMounted) {
-            setMetrics({
-              totalComplaints: data.totalComplaints || 0,
-              activeInReview: data.activeInReview || 0,
-              resolvedCases: data.resolvedCases || 0,
-              legalGuides: data.legalGuides || 0,
-              districtsCovered: data.districtsCovered || 38,
-              isLive: true,
-              updatedAt: data.updatedAt
-            });
-          }
+        const res = await api.get("/public/metrics");
+        const data = res?.data;
+        if (isMounted && data && typeof data === "object" && "totalComplaints" in data) {
+          setMetrics({
+            totalComplaints: data.totalComplaints ?? 0,
+            activeInReview: data.activeInReview ?? 0,
+            resolvedCases: data.resolvedCases ?? 0,
+            legalGuides: data.legalGuides ?? 0,
+            districtsCovered: data.districtsCovered ?? 38,
+            isLive: true,
+            updatedAt: data.updatedAt ?? null
+          });
         }
       } catch (err) {
-        // Fallback to baseline indicators
+        // Keep unavailable state honestly — never show fabricated counts
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -129,8 +128,10 @@ const TrustStrip = () => {
                     <div className="text-2xl sm:text-3xl font-black text-[#163D32] font-mono leading-none">
                       {loading ? (
                         <span className="inline-block w-12 h-6 bg-slate-200 animate-pulse rounded-md" />
-                      ) : (
+                      ) : item.value !== null && item.value !== undefined ? (
                         item.value.toLocaleString()
+                      ) : (
+                        "—"
                       )}
                     </div>
                     <div className="text-xs font-bold text-[#18332B] mt-1">

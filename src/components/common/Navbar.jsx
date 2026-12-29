@@ -8,6 +8,15 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
+import { normalizeRole } from "@/utils/roleLabels";
+
+const getDashboardPath = (rawRole) => {
+  const r = normalizeRole(rawRole);
+  if (r === "SUPER_ADMIN") return "/superadmin/dashboard";
+  if (r === "ADMIN") return "/admin/dashboard";
+  if (r === "GUIDE") return "/guide/dashboard";
+  return "/citizen/dashboard";
+};
 
 const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -129,7 +138,7 @@ const Navbar = () => {
 
             {user ? (
               <Link
-                to={user.role === "ADMIN" ? "/admin/dashboard" : user.role === "VOLUNTEER" || user.role === "GUIDE" ? "/guide/dashboard" : "/citizen/dashboard"}
+                to={getDashboardPath(user.role)}
                 className="px-5 py-2.5 rounded-full bg-[#0D3B2E] hover:bg-[#165340] text-white font-bold text-xs flex items-center gap-2 shadow-sm transition"
               >
                 <span>{t("nav.dashboard", "Dashboard")}</span>
@@ -222,7 +231,7 @@ const Navbar = () => {
 
             {/* User Sign In / Dashboard CTA */}
             <Link
-              to={user ? (user.role === "ADMIN" ? "/admin/dashboard" : user.role === "VOLUNTEER" || user.role === "GUIDE" ? "/guide/dashboard" : "/citizen/dashboard") : "/login"}
+              to={user ? getDashboardPath(user.role) : "/login"}
               onClick={() => setMobileMenuOpen(false)}
               className="btn-aram-primary w-full text-center text-xs py-3 min-h-[44px] flex items-center justify-center gap-2 shadow-sm rounded-full"
             >
