@@ -23,7 +23,7 @@
     --color-aram-danger: #C94B4B;
     --color-aram-text: #18332B;
     --color-aram-text-secondary: #65736D;
-    --color-aram-text-muted: #8B9690;
+    --color-aram-text-muted: #56655F;
     --color-aram-border: #E6E1D8;
 
     /* Semantic theme mappings */
@@ -77,7 +77,7 @@
     --primary-foreground: #FFFFFF;
     --secondary: #1F5948;
     --secondary-foreground: #FFFFFF;
-    --muted: #8B9690;
+    --muted: #56655F;
     --muted-foreground: #65736D;
     --accent: #DCEBDD;
     --accent-foreground: #163D32;
@@ -331,4 +331,141 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+/* Improve light-mode readability for muted labels on cream/ivory surfaces */
+.text-\[\#8B9690\] {
+  color: #56655F;
+}
+
+/* Ensure landing & legacy hardcoded cream/ivory utility classes honor dark mode */
+.dark .bg-\[\#F7F1E6\],
+[data-theme="dark"] .bg-\[\#F7F1E6\],
+.dark .bg-\[\#FAF8F2\],
+[data-theme="dark"] .bg-\[\#FAF8F2\],
+.dark .bg-\[\#FAF8F2\]\/70,
+[data-theme="dark"] .bg-\[\#FAF8F2\]\/70,
+.dark .bg-\[\#FAF8F5\],
+[data-theme="dark"] .bg-\[\#FAF8F5\],
+.dark .bg-\[\#FEFDFA\],
+[data-theme="dark"] .bg-\[\#FEFDFA\] {
+  background-color: #11211C !important;
+}
+
+.dark .bg-\[\#DCEBDD\]\/60,
+[data-theme="dark"] .bg-\[\#DCEBDD\]\/60 {
+  background-color: #1A382D !important;
+}
+
+.dark .bg-\[\#E8F3ED\],
+[data-theme="dark"] .bg-\[\#E8F3ED\],
+.dark .bg-\[\#E5F0E6\],
+[data-theme="dark"] .bg-\[\#E5F0E6\] {
+  background-color: #1A382D !important;
+}
+
+.dark .border-\[\#C6DFD0\],
+[data-theme="dark"] .border-\[\#C6DFD0\],
+.dark .border-\[\#CDE3CF\],
+[data-theme="dark"] .border-\[\#CDE3CF\],
+.dark .border-\[\#c5ddc6\],
+[data-theme="dark"] .border-\[\#c5ddc6\] {
+  border-color: #2C5A48 !important;
+}
+
+.dark .bg-\[\#FFFDF8\],
+[data-theme="dark"] .bg-\[\#FFFDF8\] {
+  background-color: #182C25 !important;
+}
+
+.dark .text-\[\#163D32\],
+[data-theme="dark"] .text-\[\#163D32\],
+.dark .text-\[\#18332B\],
+[data-theme="dark"] .text-\[\#18332B\],
+.dark .text-\[\#18332b\],
+[data-theme="dark"] .text-\[\#18332b\],
+.dark .text-\[\#0F2744\],
+[data-theme="dark"] .text-\[\#0F2744\] {
+  color: #F5F7F6 !important;
+}
+
+.dark .text-\[\#4B5B55\],
+[data-theme="dark"] .text-\[\#4B5B55\],
+.dark .text-\[\#4A5D54\],
+[data-theme="dark"] .text-\[\#4A5D54\],
+.dark .text-\[\#4A5D56\],
+[data-theme="dark"] .text-\[\#4A5D56\],
+.dark .text-\[\#5A6E65\],
+[data-theme="dark"] .text-\[\#5A6E65\],
+.dark .text-\[\#65736D\],
+[data-theme="dark"] .text-\[\#65736D\],
+.dark .text-\[\#8B9690\],
+[data-theme="dark"] .text-\[\#8B9690\] {
+  color: #C2D3CC !important;
+}
+
+.dark .text-\[\#12805A\],
+[data-theme="dark"] .text-\[\#12805A\],
+.dark .text-\[\#167957\],
+[data-theme="dark"] .text-\[\#167957\],
+.dark .text-\[\#1F5948\],
+[data-theme="dark"] .text-\[\#1F5948\],
+.dark .text-\[\#2E7D5B\],
+[data-theme="dark"] .text-\[\#2E7D5B\] {
+  color: #6EE7B7 !important;
+}
+
+.dark .recharts-legend-item-text,
+[data-theme="dark"] .recharts-legend-item-text {
+  color: #D5E1DC !important;
+}
+
+.dark .border-\[\#E6E1D8\],
+[data-theme="dark"] .border-\[\#E6E1D8\] {
+  border-color: #264338 !important;
+}
+
+.dark header,
+[data-theme="dark"] header,
+.dark nav,
+[data-theme="dark"] nav {
+  background-color: rgba(14, 27, 23, 0.94) !important;
+  border-color: #264338 !important;
+}
+
+.dark .bg-white,
+[data-theme="dark"] .bg-white,
+.dark .bg-white\/90,
+[data-theme="dark"] .bg-white\/90,
+.dark .bg-slate-50,
+[data-theme="dark"] .bg-slate-50,
+.dark .bg-slate-100,
+[data-theme="dark"] .bg-slate-100,
+.dark .bg-\[\#FFFDF8\]\/90,
+[data-theme="dark"] .bg-\[\#FFFDF8\]\/90,
+.dark .bg-\[\#F7F1E6\]\/60,
+[data-theme="dark"] .bg-\[\#F7F1E6\]\/60 {
+  background-color: #182C25 !important;
+}
+
+.dark .bg-\[\#DCEBDD\],
+[data-theme="dark"] .bg-\[\#DCEBDD\] {
+  background-color: #1F5948 !important;
+  color: #F5F7F6 !important;
+}
+
+.dark .text-slate-600,
+[data-theme="dark"] .text-slate-600,
+.dark .text-slate-500,
+[data-theme="dark"] .text-slate-500,
+.dark .text-slate-700,
+[data-theme="dark"] .text-slate-700 {
+  color: #C2D1CB !important;
+}
+
+.dark .text-slate-800,
+[data-theme="dark"] .text-slate-800,
+.dark .text-slate-900,
+[data-theme="dark"] .text-slate-900 {
+  color: #F5F7F6 !important;
 }

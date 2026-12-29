@@ -51,7 +51,7 @@ def test_chatbot_engine_greeting_no_rag():
     res = ask_chatbot_engine("hi", session_id=f"test_sess_greet_{int(__import__('time').time()*1000)}")
     assert res.get("responseType") == "GREETING"
     assert res.get("is_conversational") is True
-    assert "ARAM AI Legal Assistant" in res.get("reply") or "வணக்கம்" in res.get("reply")
+    assert "ARAM AI" in res.get("reply") or "வணக்கம்" in res.get("reply")
     assert res.get("category") == "CONVERSATIONAL"
     assert len(res.get("sections", [])) == 0
 

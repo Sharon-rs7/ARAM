@@ -94,13 +94,12 @@ const ManageVolunteers = () => {
 
     try {
       const result = await adminService.createVolunteer(form);
-      const tempPassword = "AramVol@" + form.mobile.substring(6);
       toast.success(
         <div className="space-y-1">
-          <p className="font-bold text-green-700">Legal Guide account created!</p>
-          <p className="text-xs">Temp Password: <span className="bg-slate-100 px-1 py-0.5 rounded font-mono font-bold select-all text-slate-800">{tempPassword}</span></p>
+          <p className="font-bold text-green-700">Legal Guide invitation sent!</p>
+          <p className="text-xs text-slate-600">{result?.message || "An activation link has been emailed so the guide can set their own password."}</p>
         </div>,
-        { duration: 10000 }
+        { duration: 8000 }
       );
       setShowAddModal(false);
       // Reset form

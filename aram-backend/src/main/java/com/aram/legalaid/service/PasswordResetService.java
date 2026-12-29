@@ -216,6 +216,7 @@ public class PasswordResetService {
 
         // Update password with encoder and revoke active sessions
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setForcePasswordChange(false);
         user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
 

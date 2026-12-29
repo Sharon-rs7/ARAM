@@ -267,7 +267,7 @@ export default function RegionalControlCenter() {
     setShowAiAuditModal(true);
     setTimeout(() => {
       setAiScanning(false);
-      toast.success(`AI Forensic Audit Complete for ${district} Jurisdiction!`);
+      toast.success(`Review complete for ${district}.`);
     }, 1200);
   };
 

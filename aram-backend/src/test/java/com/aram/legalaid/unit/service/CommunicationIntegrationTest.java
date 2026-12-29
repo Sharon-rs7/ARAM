@@ -53,8 +53,15 @@ class CommunicationIntegrationTest {
         assertTrue(smsService.isValidMobile("09876543210"));
         assertFalse(smsService.isValidMobile("1234567890"));
 
-        // Sandbox OTP dispatch succeeds without failing
+        // Sandbox OTP dispatch succeeds outside production profile
         assertTrue(smsService.sendOtp("+919876543210", "482913"));
+
+        // Sandbox mode under production profile must fail closed instead of faking success
+        MockEnvironment prodEnv = new MockEnvironment();
+        prodEnv.setActiveProfiles("prod");
+        ReflectionTestUtils.setField(smsService, "environment", prodEnv);
+        assertFalse(smsService.sendOtp("+919876543210", "482913"));
+        ReflectionTestUtils.setField(smsService, "environment", null);
 
         // Live MSG91 without template ID must return false instead of silently faking success
         ReflectionTestUtils.setField(smsService, "smsProvider", "MSG91");
@@ -74,6 +81,14 @@ class CommunicationIntegrationTest {
         assertEquals("******3210", masked);
         String redacted = ReflectionTestUtils.invokeMethod(whatsAppService, "redactSensitiveContent", "Your OTP is 482913");
         assertFalse(redacted.contains("482913"));
+
+        // Sandbox mode under production profile must fail closed instead of faking success
+        MockEnvironment prodEnv = new MockEnvironment();
+        prodEnv.setActiveProfiles("prod");
+        ReflectionTestUtils.setField(whatsAppService, "environment", prodEnv);
+        assertFalse(whatsAppService.sendTextMessage("09876543210", "Test status"));
+        assertFalse(whatsAppService.sendTemplateMessage("09876543210", "status_update", "en", List.of("ARAM-1")));
+        assertFalse(whatsAppService.sendDocumentMessage("09876543210", new byte[]{1, 2}, "test.pdf", "Status"));
     }
 
     @Test

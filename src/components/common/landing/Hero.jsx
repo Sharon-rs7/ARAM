@@ -19,20 +19,20 @@ const Hero = () => {
           <div className="lg:col-span-6 space-y-5 text-left">
             
             {/* Civic Eyebrow Badge */}
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#E5F0E6] border border-[#CDE3CF] px-3.5 py-1.5 text-xs font-bold text-[#167957] shadow-2xs">
-              <Leaf size={14} className="text-[#167957] shrink-0" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#E5F0E6] dark:bg-[#1A382D] border border-[#CDE3CF] dark:border-[#2C5A48] px-3.5 py-1.5 text-xs font-bold text-[#167957] dark:text-[#7CE8B9] shadow-2xs">
+              <Leaf size={14} className="text-[#167957] dark:text-[#7CE8B9] shrink-0" />
               <span>{t("hero.eyebrow", "Accessible Justice for Every Citizen")}</span>
             </div>
 
             {/* Main Editorial Heading */}
-            <h1 className="text-3xl sm:text-5xl lg:text-[46px] xl:text-[52px] font-black text-[#163D32] tracking-tight leading-[1.14]">
+            <h1 className="text-3xl sm:text-5xl lg:text-[46px] xl:text-[52px] font-black text-[#163D32] dark:text-[#F5F7F6] tracking-tight leading-[1.14]">
               {t("hero.title1", "Your Rights. Our Support.")} <br />
-              <span className="text-[#12805A]">{t("hero.title2", "A Fairer Tomorrow.")}</span>
+              <span className="text-[#12805A] dark:text-[#5DD3A4]">{t("hero.title2", "A Fairer Tomorrow.")}</span>
             </h1>
 
             {/* Supporting Scannable Text */}
-            <p className="text-sm sm:text-base text-[#4A5D54] leading-relaxed max-w-xl">
-              {t("hero.subtitle", "ARAM helps citizens understand legal information, identify the right authorities, organize supporting evidence, and connect with verified legal guides — in Tamil, English, and Hindi.")}
+            <p className="text-sm sm:text-base text-[#4A5D54] dark:text-[#D5E1DC] leading-relaxed max-w-xl">
+              {t("hero.subtitle", "ARAM helps citizens understand legal information, identify the right authorities, organize supporting evidence, and connect with volunteer legal guides — in Tamil and English.")}
             </p>
 
             {/* Structured CTAs with Clear Dominance Hierarchy */}
@@ -41,7 +41,7 @@ const Hero = () => {
               <button
                 type="button"
                 onClick={() => navigate("/chatbot")}
-                className="flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#0D3B2E] hover:bg-[#165340] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all duration-150 cursor-pointer min-h-[48px] active:scale-[0.98]"
+                className="flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#0D3B2E] hover:bg-[#165340] dark:bg-[#1F8A64] dark:hover:bg-[#27A176] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all duration-150 cursor-pointer min-h-[48px] active:scale-[0.98]"
               >
                 <MessageSquare size={17} />
                 <span>{t("hero.askAi", "Ask ARAM AI")}</span>
@@ -52,9 +52,9 @@ const Hero = () => {
               <button
                 type="button"
                 onClick={() => navigate("/citizen/submit-complaint")}
-                className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white border border-[#12805A] hover:border-[#0D3B2E] text-[#12805A] hover:bg-[#E8F3ED] font-bold text-sm shadow-2xs transition-all duration-150 cursor-pointer min-h-[48px] active:scale-[0.98]"
+                className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white dark:bg-[#182C25] border border-[#12805A] dark:border-[#5DD3A4] hover:border-[#0D3B2E] dark:hover:border-[#86E6BE] text-[#12805A] dark:text-[#86E6BE] hover:bg-[#E8F3ED] dark:hover:bg-[#203B31] font-bold text-sm shadow-2xs transition-all duration-150 cursor-pointer min-h-[48px] active:scale-[0.98]"
               >
-                <FileText size={16} className="text-[#12805A]" />
+                <FileText size={16} className="text-[#12805A] dark:text-[#86E6BE]" />
                 <span>{t("hero.fileGrievance", "File a Grievance")}</span>
               </button>
 
@@ -62,27 +62,27 @@ const Hero = () => {
               <button
                 type="button"
                 onClick={() => navigate("/track-complaint")}
-                className="flex items-center justify-center gap-1.5 px-4 py-3 rounded-full text-[#4A5D54] hover:text-[#163D32] hover:bg-[#DCEBDD]/40 font-bold text-xs sm:text-sm transition cursor-pointer min-h-[44px]"
+                className="flex items-center justify-center gap-1.5 px-4 py-3 rounded-full text-[#4A5D54] dark:text-[#D5E1DC] hover:text-[#163D32] dark:hover:text-white hover:bg-[#DCEBDD]/40 dark:hover:bg-white/10 font-bold text-xs sm:text-sm transition cursor-pointer min-h-[44px]"
               >
-                <Compass size={15} className="text-[#12805A]" />
+                <Compass size={15} className="text-[#12805A] dark:text-[#5DD3A4]" />
                 <span>{t("hero.trackCase", "Track My Case")}</span>
               </button>
             </div>
 
             {/* Reassuring Civic Safeguard Tagline */}
-            <div className="pt-3 flex items-center gap-4 text-xs font-semibold text-[#65736D]">
+            <div className="pt-3 flex items-center gap-4 text-xs font-semibold text-[#65736D] dark:text-[#B8C9C1]">
               <span className="flex items-center gap-1">
-                <CheckCircle2 size={13} className="text-[#12805A]" />
+                <CheckCircle2 size={13} className="text-[#12805A] dark:text-[#5DD3A4]" />
                 {t("hero.noLegalFees", "No Legal Fees")}
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
-                <CheckCircle2 size={13} className="text-[#12805A]" />
+                <CheckCircle2 size={13} className="text-[#12805A] dark:text-[#5DD3A4]" />
                 {t("hero.piiPrivacy", "Strict PII Privacy")}
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
-                <CheckCircle2 size={13} className="text-[#12805A]" />
+                <CheckCircle2 size={13} className="text-[#12805A] dark:text-[#5DD3A4]" />
                 {t("hero.dlsaAligned", "Experimental Grievance Assistance")}
               </span>
             </div>
@@ -91,7 +91,7 @@ const Hero = () => {
 
           {/* Right Column: Civic Legal Aid & Justice Showcase Visual */}
           <div className="lg:col-span-6 flex items-center justify-center lg:justify-end relative mt-6 lg:mt-0">
-            <div className="relative w-full max-w-[580px] rounded-3xl overflow-hidden border border-[#163D32]/10 bg-[#FAF8F2] shadow-[0_18px_45px_-22px_rgba(22,61,50,0.22)]">
+            <div className="relative w-full max-w-[580px] rounded-3xl overflow-hidden border border-[#163D32]/10 dark:border-white/10 bg-[#FAF8F2] dark:bg-[#182C25] shadow-[0_18px_45px_-22px_rgba(22,61,50,0.22)]">
               <img
                 src="/assets/aram_legal_hero.jpg"
                 alt="ARAM Civic Legal Aid — Balanced Scales of Justice & Citizen Rights"

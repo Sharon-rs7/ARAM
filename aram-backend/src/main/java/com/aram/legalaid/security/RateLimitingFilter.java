@@ -25,8 +25,9 @@ public class RateLimitingFilter implements Filter {
     @Value("${spring.redis.enabled:false}")
     private boolean redisEnabled;
 
-    // Limits: Max 20 requests per 1 minute per IP on sensitive public endpoints
+    // Limits: Max 20 requests per 1 minute per IP on auth/public AI endpoints; stricter 5/min on anonymous contact form
     private static final int MAX_REQUESTS = 20;
+    private static final int MAX_CONTACT_REQUESTS = 5;
     private static final long TIME_WINDOW_MS = 60000;
 
     @Override
@@ -37,7 +38,21 @@ public class RateLimitingFilter implements Filter {
         HttpServletResponse httpResponse = (HttpServletResponse) response;
         String path = httpRequest.getRequestURI();
 
-        // Apply rate limit strictly to authentication, OTP, password reset, and public contact endpoints
+        // Dedicated stricter limit for anonymous public contact form submissions
+        if (path.startsWith("/api/support/contact")) {
+            String ip = getClientIP(httpRequest);
+            long currentCount = incrementCounter("contact", ip);
+            if (currentCount > MAX_CONTACT_REQUESTS) {
+                httpResponse.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+                httpResponse.setContentType("application/json");
+                httpResponse.getWriter().write("{\"error\": \"Too many support inquiries submitted. Please try again after a minute.\"}");
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
+
+        // Apply rate limit strictly to authentication, OTP, password reset, and public AI endpoints
         if (path.startsWith("/api/auth/login")
                 || path.startsWith("/api/auth/register")
                 || path.startsWith("/api/auth/google")
@@ -46,16 +61,15 @@ public class RateLimitingFilter implements Filter {
                 || path.startsWith("/api/auth/verify-otp")
                 || path.startsWith("/api/auth/reset-password")
                 || path.startsWith("/api/auth/otp-verification")
-                || path.startsWith("/api/support/contact")
                 || path.startsWith("/api/public/chat")
                 || path.startsWith("/api/public/speech/transcribe")) {
             String ip = getClientIP(httpRequest);
-            long currentCount = incrementCounter(ip);
+            long currentCount = incrementCounter("auth", ip);
 
             if (currentCount > MAX_REQUESTS) {
                 httpResponse.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
                 httpResponse.setContentType("application/json");
-                httpResponse.getWriter().write("{\"error\": \"Too many login/registration attempts. Please try again after a minute.\"}");
+                httpResponse.getWriter().write("{\"error\": \"Too many requests. Please try again after a minute.\"}");
                 return;
             }
         }
@@ -63,10 +77,10 @@ public class RateLimitingFilter implements Filter {
         chain.doFilter(request, response);
     }
 
-    private long incrementCounter(String ip) {
+    private long incrementCounter(String bucket, String ip) {
+        String key = "rl:" + bucket + ":" + ip;
         if (redisEnabled && redisTemplate != null) {
             try {
-                String key = "rl:auth:" + ip;
                 Long count = redisTemplate.opsForValue().increment(key);
                 if (count != null && count == 1L) {
                     redisTemplate.expire(key, Duration.ofMillis(TIME_WINDOW_MS));
@@ -84,7 +98,7 @@ public class RateLimitingFilter implements Filter {
             ipRequestCounts.entrySet().removeIf(entry -> now - entry.getValue().windowStartTime > TIME_WINDOW_MS);
         }
 
-        RateLimitInfo info = ipRequestCounts.compute(ip, (k, v) -> {
+        RateLimitInfo info = ipRequestCounts.compute(key, (k, v) -> {
             if (v == null || now - v.windowStartTime > TIME_WINDOW_MS) {
                 return new RateLimitInfo(now, new AtomicInteger(1));
             } else {

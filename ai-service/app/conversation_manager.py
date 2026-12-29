@@ -262,7 +262,13 @@ class ConversationManager:
                 has_generic_issue_word
                 or clean in ["property", "property issue", "land dispute", "rent issue", "salary problem", "consumer issue", "cyber fraud"]
             )
-            and not any(specific in clean for specific in ["sqft", "acre", "survey no", "patta no", "cheque no", "rs", "inr", "months", "month", "years", "amazon", "flipkart", "fir", "police station", "defective", "stolen"])
+            and not any(specific in clean for specific in [
+                "sqft", "acre", "survey no", "patta no", "cheque no", "rs", "inr",
+                "months", "month", "years", "amazon", "flipkart", "fir", "police station",
+                "defective", "stolen", "deposit", "advance", "evict", "eviction", "vacate",
+                "unpaid", "not paying", "refund", "cheated", "harass", "withheld", "withholding",
+                "tharala", "tarala", "kudukala", "kudukkala", "kuduka", "thiruppi", "vaadagai"
+            ])
         )
 
         if is_vague and not state.get('subCategory') and category in CLARIFICATION_OPTIONS:
@@ -283,7 +289,21 @@ class ConversationManager:
         }
 
     def _build_clarification_prompt(self, category: str, language: str) -> str:
-        if language == "ta" or language == "ta-en":
+        lang = (language or "en").lower()
+        if lang in ("ta_tanglish", "ta-en", "ta_en", "tanglish"):
+            if category in ["PROPERTY_DISPUTE", "PROPERTY_CIVIL_DISPUTE"]:
+                return "Kandippa help panren! Sariyana legal route & authority solla, unga property issue exact-ah edhai pathi nu sollunga:"
+            elif category in ["TENANCY_DISPUTE", "RENT_TENANT_DISPUTE"]:
+                return "Vaadagai / landlord issue-ku correct legal route solla, unga problem exact-ah edhai pathi (deposit refund, eviction, agreement) nu sollunga:"
+            elif category == "LABOUR_DISPUTE":
+                return "Sambalam / job issue-ku help panna, unga problem exact-ah edhai pathi (unpaid salary, termination, PF/gratuity) nu sollunga:"
+            elif category == "CONSUMER_COMPLAINT":
+                return "Consumer complaint-ku help panna, defective product, refund, illa service issue-ah nu konjam detail-ah sollunga:"
+            elif category == "CYBER_CRIME":
+                return "Cyber fraud-ku udane 1930 / cybercrime.gov.in use pannunga. Enna madhiri fraud nadandhadhu nu sollunga:"
+            else:
+                return "Unga legal problem-ah sariyaaga guide panna, konjam detail-ah enna nadandhadhu nu sollunga:"
+        elif lang.startswith("ta"):
             if category in ["PROPERTY_DISPUTE", "PROPERTY_CIVIL_DISPUTE"]:
                 return "நிச்சயமாக, நான் உங்களுக்கு வழிகாட்டுகிறேன் 👍\n\nசரியான அதிகாரி மற்றும் சட்ட தீர்வை அடையாளம் காண, உங்கள் பிரச்சனை முக்கியமாக எதைப் பற்றியது என்று தெரிவியுங்கள்:"
             elif category == "TENANCY_DISPUTE":

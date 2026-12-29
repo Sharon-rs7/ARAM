@@ -40,6 +40,10 @@ public class EmailService {
         this.templateService = templateService;
     }
 
+    public boolean isMailConfigured() {
+        return mailEnabled && mailSender != null;
+    }
+
     private static String escapeHtml(String value) {
         return value == null ? "" : HtmlUtils.htmlEscape(value);
     }
@@ -72,26 +76,26 @@ public class EmailService {
         }
     }
 
-    private void sendEmailAsync(String to, String subject, EmailTemplateType type, Map<String, String> variables) {
+    private CompletableFuture<Boolean> sendEmailAsync(String to, String subject, EmailTemplateType type, Map<String, String> variables) {
         if (to == null || to.trim().isEmpty()) {
             log.warn("Cannot send transactional email: Recipient 'to' address is null or empty for type {}", type);
-            return;
+            return CompletableFuture.completedFuture(false);
         }
 
         // Run in background thread to prevent blocking transactional requests
-        CompletableFuture.runAsync(() -> {
+        return CompletableFuture.supplyAsync(() -> {
             String htmlContent = "";
             try {
                 htmlContent = templateService.buildEmail(type, variables);
             } catch (Exception te) {
                 log.error("Failed to build HTML template for email [Type: {}]: {}", type, te.getMessage());
-                return;
+                return false;
             }
 
             if (!mailEnabled || mailSender == null) {
                 log.info("Email sending disabled or mail sender unconfigured. Recorded outbox [Type: {}, To: {}]", type, maskEmail(to));
                 recordEmailOutbox(to, subject, type, htmlContent, "OUTBOX_SIMULATED", "Mail sender disabled or null JavaMailSender");
-                return;
+                return false;
             }
 
             int maxAttempts = 2;
@@ -109,7 +113,7 @@ public class EmailService {
                     mailSender.send(mimeMessage);
                     log.info("Email of type {} successfully sent via SMTP to: {}", type, maskEmail(to));
                     recordEmailOutbox(to, subject, type, htmlContent, "SENT", "SMTP 250 OK (attempt " + attempt + ")");
-                    return;
+                    return true;
                 } catch (Exception e) {
                     lastException = e;
                     if (attempt < maxAttempts) {
@@ -128,6 +132,7 @@ public class EmailService {
             log.error("Failed to send transactional email [Type: {}] to {} after {} attempts. Reason: {}",
                     type, maskEmail(to), maxAttempts, errorMsg);
             recordEmailOutbox(to, subject, type, htmlContent, "FAILED_OUTBOX_PRESERVED", errorMsg);
+            return false;
         });
     }
 
@@ -226,15 +231,23 @@ public class EmailService {
     }
 
     public void sendContactSupportEmail(String fromEmail, String fromName, String subject, String message) {
+        sendContactSupportEmailWithResult(fromEmail, fromName, subject, message, null);
+    }
+
+    public CompletableFuture<Boolean> sendContactSupportEmailWithResult(
+            String fromEmail, String fromName, String subject, String message, String adminInboxLink) {
         Map<String, String> vars = new HashMap<>();
         vars.put("userName", "ARAM Support Team");
-        vars.put("message", "You received a new contact support message from the Landing Page:<br><br>" +
+        String linkHtml = (adminInboxLink != null && !adminInboxLink.isBlank())
+                ? "<br><br><strong>Admin Support Inbox (Login Required):</strong> <a href=\"" + escapeHtml(adminInboxLink) + "\">" + escapeHtml(adminInboxLink) + "</a>"
+                : "";
+        vars.put("message", "You received a new contact support message:<br><br>" +
                 "<strong>Name:</strong> " + escapeHtml(fromName) + "<br>" +
                 "<strong>Email:</strong> " + escapeHtml(fromEmail) + "<br>" +
                 "<strong>Subject:</strong> " + escapeHtml(subject) + "<br><br>" +
-                "<strong>Message:</strong><br>" + escapeHtml(message));
+                "<strong>Message:</strong><br>" + escapeHtml(message) + linkHtml);
 
-        sendEmailAsync(mailFrom, "[ARAM Contact Support] " + escapeHtml(subject), EmailTemplateType.SECURITY_ALERT, vars);
+        return sendEmailAsync(mailFrom, "[ARAM Contact Support] " + escapeHtml(subject), EmailTemplateType.SECURITY_ALERT, vars);
     }
 
     public void sendComplaintStatusUpdateEmail(String to, String userName, String complaintCustomId, String oldStatus, String newStatus) {

@@ -2,6 +2,18 @@ import re
 import math
 from typing import List, Dict, Any, Tuple
 
+QUERY_STOPWORDS = {
+    "what", "is", "are", "was", "were", "the", "an", "of", "in", "on", "at", "to", "for", "by",
+    "with", "from", "under", "about", "and", "or", "my", "me", "you", "your", "we", "our", "they",
+    "their", "his", "her", "this", "that", "these", "those", "how", "why", "where", "when", "who",
+    "which", "can", "could", "should", "would", "will", "shall", "do", "does", "did", "has", "have",
+    "had", "not", "no", "any", "some", "all", "be", "been", "being", "if", "then", "into", "over",
+    "after", "before", "during", "also", "very", "just", "get", "tell", "please", "help", "give",
+    "need", "want", "know", "explain", "act", "section", "provision", "provisions", "law", "laws",
+    "rule", "rules", "fictional", "imaginary", "hypothetical", "fake", "en", "nu", "oru", "la",
+    "enna", "epdi", "eppadi", "irukku", "kitta", "sollunga", "seivadhu", "செய்வது", "என்ன"
+}
+
 def tokenize_legal_text(text: str) -> List[str]:
     """
     Tokenizes legal text supporting English legal terms, Tamil characters, Act names, and Sections.
@@ -12,6 +24,19 @@ def tokenize_legal_text(text: str) -> List[str]:
     # Normalize punctuation while keeping alphanumeric and unicode script words
     tokens = re.findall(r"[\w\u0B80-\u0BFF\u0900-\u097F]+", clean)
     return [t for t in tokens if len(t) > 1]
+
+def extract_substantive_tokens(text: str) -> List[str]:
+    """
+    Returns deduplicated substantive tokens with common question/boilerplate stopwords removed.
+    """
+    seen = set()
+    result = []
+    for tok in tokenize_legal_text(text):
+        if tok in QUERY_STOPWORDS or tok in seen:
+            continue
+        seen.add(tok)
+        result.append(tok)
+    return result
 
 class BM25OkapiIndexer:
     """
@@ -27,6 +52,7 @@ class BM25OkapiIndexer:
         self.df: Dict[str, int] = {}
         self.idf: Dict[str, float] = {}
         self.doc_tokens: List[List[str]] = []
+        self.doc_token_sets: List[set] = []
         self.is_indexed: bool = False
 
     def build_index(self, chunks: List[Dict[str, Any]]):
@@ -36,17 +62,21 @@ class BM25OkapiIndexer:
         self.corpus = chunks
         self.doc_lengths = []
         self.doc_tokens = []
+        self.doc_token_sets = []
         self.df = {}
         n_docs = len(chunks)
 
         for chunk in chunks:
-            text = f"{chunk.get('title', '')} {chunk.get('act_name', '')} Section {chunk.get('section', '')} {chunk.get('text', '')}"
+            sec_val = chunk.get('section')
+            sec_part = f"Section {sec_val}" if sec_val not in (None, "", "None") else ""
+            text = f"{chunk.get('title', '')} {chunk.get('act_name', '')} {sec_part} {chunk.get('text', '')}"
             tokens = tokenize_legal_text(text)
             self.doc_tokens.append(tokens)
             self.doc_lengths.append(len(tokens))
 
             # Calculate document frequencies
             seen = set(tokens)
+            self.doc_token_sets.append(seen)
             for t in seen:
                 self.df[t] = self.df.get(t, 0) + 1
 
@@ -67,7 +97,9 @@ class BM25OkapiIndexer:
         if not self.is_indexed or not query.strip():
             return []
 
-        q_tokens = tokenize_legal_text(query)
+        q_tokens = extract_substantive_tokens(query)
+        if not q_tokens:
+            q_tokens = tokenize_legal_text(query)
         if not q_tokens:
             return []
 
@@ -91,5 +123,15 @@ class BM25OkapiIndexer:
         indexed_scores = [(i, round(score, 4)) for i, score in enumerate(scores) if score > 0.0]
         indexed_scores.sort(key=lambda x: x[1], reverse=True)
         return indexed_scores[:top_k]
+
+    def get_term_coverage(self, query_tokens: List[str], doc_idx: int) -> Tuple[int, float]:
+        """
+        Returns (matched_count, coverage_ratio) of query_tokens against doc_idx.
+        """
+        if not query_tokens or doc_idx < 0 or doc_idx >= len(self.doc_token_sets):
+            return 0, 0.0
+        d_set = self.doc_token_sets[doc_idx]
+        matched = sum(1 for tok in query_tokens if tok in d_set)
+        return matched, matched / len(query_tokens)
 
 bm25_indexer = BM25OkapiIndexer()

@@ -26,8 +26,18 @@ export const volunteerService = {
     return res.data;
   },
 
-  updateAvailability: async (status) => {
-    const res = await api.put("/helper/availability", { status });
+  declineCase: async (id, reason) => {
+    const res = await api.post(`/helper/cases/${id}/decline`, { reason });
+    return res.data;
+  },
+
+  getCasePreview: async (id) => {
+    const res = await api.get(`/helper/cases/${id}/preview`);
+    return res.data;
+  },
+
+  updateAvailability: async (availabilityStatus) => {
+    const res = await api.put("/helper/availability", { availabilityStatus });
     return res.data;
   },
 

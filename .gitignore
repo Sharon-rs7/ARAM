@@ -35,3 +35,6 @@ docs/legacy_reports/
 *.mv.db
 *.trace.db
 aram-backend/data/
+
+# Maven wrapper downloaded tools (CI and local builds use mvnw)
+aram-backend/.tools/

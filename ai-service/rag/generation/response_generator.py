@@ -4,6 +4,7 @@ from rag.schemas.rag_response import (
     RAGStructuredResponse,
     RAGRetrievalResult,
     RAGResultStatus,
+    SourceType,
     LawCitation,
     PunishmentDetail,
     SourceReference,
@@ -12,6 +13,17 @@ from rag.schemas.rag_response import (
     LegalClaim
 )
 from llm.llm_router import llm_router
+from app.safety.emergency_engine import get_emergency_fallback_guidance
+
+def _clean_template_text(raw: str) -> str:
+    """Strips raw internal template labels like 'Sample Grievances:' before display."""
+    if not raw:
+        return ""
+    cleaned = raw
+    for marker in ("Sample Grievances:", "Sample Grievance:"):
+        if marker in cleaned:
+            cleaned = cleaned.split(marker, 1)[0].strip()
+    return cleaned.strip()
 
 def generate_rag_response(
     query: str,
@@ -46,8 +58,10 @@ def generate_rag_response(
     )
 
     valid_chunk_ids = {c.chunk_id: c for c in retrieval_result.top_k_chunks}
+    has_verified_statute = any(c.source_type == SourceType.VERIFIED_OFFICIAL_STATUTE for c in retrieval_result.top_k_chunks)
+    retrieval_mode = (retrieval_result.diagnostics or {}).get("retrievalMode", "unknown")
 
-    # Format laws strictly from verified retrieved chunks
+    # Format laws / references strictly preserving source classification
     laws: List[LawCitation] = []
     if not is_fail_closed:
         seen_laws = set()
@@ -55,15 +69,28 @@ def generate_rag_response(
         
         if not raw_sections and retrieval_result.top_k_chunks:
             for c in retrieval_result.top_k_chunks[:2]:
+                if c.source_type == SourceType.VERIFIED_OFFICIAL_STATUTE:
+                    rel_text = f"Retrieved statutory provision under {c.act_name}"
+                    title_text = f"Section {c.section}" if c.section else "Statutory Provision"
+                elif c.source_type == SourceType.OFFICIAL_GOVERNMENT_GUIDANCE:
+                    rel_text = f"Official government guidance reference: {c.act_name}"
+                    title_text = "Official Guidance"
+                elif c.source_type == SourceType.GENERAL_INFORMATIONAL_TEMPLATE:
+                    rel_text = f"General informational template (not a verified statutory citation): {c.act_name}"
+                    title_text = "Informational Template"
+                else:
+                    rel_text = f"Unverified reference: {c.act_name} (confirm with a qualified legal professional)"
+                    title_text = "Unverified Reference"
                 raw_sections.append({
                     "act": c.act_name,
                     "section": c.section,
-                    "title": f"Section {c.section}" if c.section else "Statutory Provision",
-                    "relevance": f"Verified statutory provision under {c.act_name}"
+                    "title": title_text,
+                    "relevance": rel_text,
+                    "sourceType": c.source_type,
                 })
 
         for s in raw_sections:
-            act_name = s.get("act", "Indian Legal Statute")
+            act_name = s.get("act", "Legal-Aid Reference")
             sec_num = s.get("section")
             dedup_key = (act_name.strip().lower(), str(sec_num or "").strip())
             if dedup_key in seen_laws:
@@ -71,18 +98,32 @@ def generate_rag_response(
             seen_laws.add(dedup_key)
 
             matched_chunk_id = None
+            matched_source_type = s.get("sourceType") or SourceType.UNVERIFIED_INFORMATION
             for cid, c in valid_chunk_ids.items():
                 if c.act_name == act_name or (c.section and str(c.section) == str(sec_num)):
                     matched_chunk_id = cid
+                    matched_source_type = c.source_type
                     break
+
+            is_statute_verified = bool(matched_chunk_id) and matched_source_type == SourceType.VERIFIED_OFFICIAL_STATUTE
+            raw_expl = _clean_template_text(str(s.get("relevance", "")))
+            if not raw_expl:
+                raw_expl = (
+                    f"Retrieved statutory provision under {act_name}"
+                    if is_statute_verified
+                    else f"General legal-aid template reference for {act_name} (not a verified statutory citation)"
+                )
+            elif not is_statute_verified and "verified statutory provision" in raw_expl.lower():
+                raw_expl = raw_expl.replace("Verified statutory provision", "General informational template (not a verified statutory citation)")
 
             laws.append(LawCitation(
                 actName=act_name,
                 section=sec_num,
-                provision=s.get("title", s.get("relevance", "Statutory Provision")),
-                explanation=s.get("relevance", f"Statutory provision under {act_name}"),
+                provision=s.get("title", raw_expl),
+                explanation=raw_expl,
                 sourceChunkId=matched_chunk_id,
-                verified=bool(matched_chunk_id)
+                sourceType=matched_source_type,
+                verified=is_statute_verified
             ))
 
     # Format punishment
@@ -127,6 +168,7 @@ def generate_rag_response(
                 actName=c.act_name,
                 section=c.section,
                 source=c.source,
+                sourceType=c.source_type,
                 relevanceScore=score
             ))
 
@@ -147,7 +189,11 @@ def generate_rag_response(
     ])
 
     provider_used = guided_data.get("provider", "rag_router")
-    formatted_answer = guided_data.get("reply") or _build_formatted_answer(
+    raw_reply = guided_data.get("reply")
+    # Never echo raw template blobs ('Sample Grievances: ...') directly to the user
+    if raw_reply and ("Sample Grievances:" in raw_reply or "Sample Grievance:" in raw_reply):
+        raw_reply = None
+    formatted_answer = raw_reply or _build_formatted_answer(
         understanding=understanding,
         laws=laws,
         punishment=punishment,
@@ -156,25 +202,36 @@ def generate_rag_response(
         steps=procedure_steps,
         suggested_evidence=suggested_evidence,
         is_fail_closed=is_fail_closed,
+        has_verified_statute=has_verified_statute,
         language=language
     )
 
-    is_sensitive = category_name in ["DOMESTIC_VIOLENCE", "WOMEN_SAFETY", "WOMEN_SAFETY_DOMESTIC_VIOLENCE", "CYBER_CRIME", "CRIMINAL_COMPLAINT"]
-    is_emergency = category_name in ["DOMESTIC_VIOLENCE", "WOMEN_SAFETY", "WOMEN_SAFETY_DOMESTIC_VIOLENCE"]
-    human_review = is_sensitive or is_fail_closed or guided_data.get("human_review_required", False)
-    auth_verified = not is_fail_closed and bool(recommended_authority)
-    rec_auth = recommended_authority if auth_verified else None
+    is_sensitive = category_name in ["DOMESTIC_VIOLENCE", "WOMEN_SAFETY", "WOMEN_SAFETY_DOMESTIC_VIOLENCE", "CYBER_CRIME", "CRIMINAL_COMPLAINT", "CHILD_SAFETY"]
+    is_emergency = category_name in ["DOMESTIC_VIOLENCE", "WOMEN_SAFETY", "WOMEN_SAFETY_DOMESTIC_VIOLENCE", "CHILD_SAFETY"]
+    if is_emergency:
+        em_fallback = get_emergency_fallback_guidance(category_name, language=language, text=query)
+        if em_fallback["response"] not in formatted_answer:
+            formatted_answer = em_fallback["response"] + "\n\n---\n\n" + formatted_answer
+
+    human_review = is_sensitive or is_fail_closed or (not has_verified_statute) or guided_data.get("human_review_required", False)
+    auth_verified = not is_fail_closed and has_verified_statute and bool(recommended_authority)
+    rec_auth = recommended_authority if (not is_fail_closed and bool(recommended_authority)) else None
     auth_prov = AuthorityProvenance(
         authority=rec_auth,
         verified=auth_verified,
-        sourceChunkId=retrieval_result.top_k_chunks[0].chunk_id if (auth_verified and retrieval_result.top_k_chunks) else None,
-        routingNote="Verified statutory redressal authority from corpus." if auth_verified else "No specific authority routing could be verified from available sources."
+        sourceChunkId=retrieval_result.top_k_chunks[0].chunk_id if (rec_auth and retrieval_result.top_k_chunks) else None,
+        routingNote=(
+            "Matched verified statutory authority."
+            if auth_verified
+            else ("Suggested authority from general legal-aid template (please confirm)." if rec_auth else "Share a few more details so we can suggest the exact office.")
+        )
     )
 
     claims = [
         LegalClaim(
             claim=l.explanation,
             sourceChunkId=l.sourceChunkId,
+            sourceType=l.sourceType,
             act=l.actName,
             section=l.section,
             verified=l.verified
@@ -186,6 +243,8 @@ def generate_rag_response(
         language=language,
         problemUnderstanding=understanding,
         rag_status=retrieval_result.status,
+        hasVerifiedStatute=has_verified_statute,
+        retrievalMode=retrieval_mode,
         category=CategoryInfo(id=category_id, name=category_name),
         laws=laws,
         punishment=punishment,
@@ -218,61 +277,95 @@ def _build_formatted_answer(
     steps: List[str],
     suggested_evidence: List[str],
     is_fail_closed: bool,
-    language: str
+    language: str,
+    has_verified_statute: bool = False
 ) -> str:
     parts = []
     nl = "\n"
     
-    if language == "ta":
-        parts.append(f"### பிரச்சனை புரிதல்:\n{understanding}")
+    if language in ("ta_tanglish", "ta-en", "ta_en", "tanglish"):
         if not is_fail_closed and laws:
-            parts.append("### தொடர்புடைய சட்டங்கள் & பிரிவுகள்:")
+            heading = (
+                "### Sambandhappatta Sattangal & Pirivugal (Verified Source):"
+                if has_verified_statute
+                else "### Pothuvaana Satta Udhavi Vazhikaattudhal (Informational Template — Verified Statute Alla):"
+            )
+            parts.append(heading)
+            for l in laws:
+                sec_str = f" (Section {l.section})" if l.section else ""
+                parts.append(f"• **{l.actName}{sec_str}**: {l.explanation}")
+            parts.append(f"### Theervu / Legal Remedy:\n{punishment.details}")
+            parts.append(f"### Yaarai Anuganum:\n• **{authority}**")
+            if docs:
+                parts.append(f"### Thevaiyaana Aavanangal (Documents):\n• " + f"{nl}• ".join(docs))
+        else:
+            parts.append(f"### Adutha Katta Vazhikaattudhal:\n{understanding}")
+            if suggested_evidence:
+                parts.append(f"### Kaiyil Vaithirukka Vendiyavai:\n• " + f"{nl}• ".join(suggested_evidence))
+        if steps:
+            parts.append(f"### Adutha Katta Nadavadikkaigal:\n" + nl.join(f"{i+1}. {s}" for i, s in enumerate(steps)))
+    elif language == "ta":
+        if not is_fail_closed and laws:
+            heading = (
+                "### தொடர்புடைய சட்டங்கள் & பிரிவுகள் (சரிபார்க்கப்பட்ட மூலம்):"
+                if has_verified_statute
+                else "### பொதுவான சட்ட உதவி வழிகாட்டுதல் (மாதிரி தகவல் — சரிபார்க்கப்பட்ட சட்டப் பிரிவு அல்ல):"
+            )
+            parts.append(heading)
             for l in laws:
                 sec_str = f" - பிரிவு {l.section}" if l.section else ""
                 parts.append(f"• **{l.actName}{sec_str}**: {l.explanation}")
             parts.append(f"### தீர்வு / அபராதம் விபரம்:\n{punishment.details}")
-            parts.append(f"### பரிந்துரைக்கப்பட்ட அதிகாரம்:\n• **{authority}**")
+            parts.append(f"### யாரை அணுக வேண்டும்:\n• **{authority}**")
             if docs:
                 parts.append(f"### தேவையான ஆவணங்கள்:\n• " + f"{nl}• ".join(docs))
         else:
-            parts.append("### சட்டப் பிரிவுகள் சரிபார்ப்பு:\n• ARAM-ன் உள்ளூர் சட்டத் தரவுத்தளத்தில் (Legal Corpus) இந்த குறிப்பிட்ட பிரச்சனைக்கு நேரடியான சரிபார்க்கப்பட்ட சட்டப்பிரிவு (Verified Statutory Section) கிடைக்கவில்லை.")
+            parts.append(f"### அடுத்த கட்ட வழிகாட்டுதல்:\n{understanding}")
             if suggested_evidence:
-                parts.append(f"### நீங்கள் திரட்ட வேண்டிய நடைமுறை சான்றுகள்:\n• " + f"{nl}• ".join(suggested_evidence))
+                parts.append(f"### கையில் வைத்திருக்க வேண்டியவை:\n• " + f"{nl}• ".join(suggested_evidence))
         if steps:
-            parts.append(f"### அடுத்த கட்ட நடவடிக்கைகள்:\n1. " + f"{nl}2. ".join(steps))
+            parts.append(f"### அடுத்த கட்ட நடவடிக்கைகள்:\n" + nl.join(f"{i+1}. {s}" for i, s in enumerate(steps)))
     elif language == "hi":
-        parts.append(f"### समस्या की समझ:\n{understanding}")
         if not is_fail_closed and laws:
-            parts.append("### प्रासंगिक अधिनियम और धाराएं:")
+            heading = (
+                "### प्रासंगिक अधिनियम और धाराएं (सत्यापित स्रोत):"
+                if has_verified_statute
+                else "### सामान्य कानूनी सहायता मार्गदर्शन (टेम्प्लेट जानकारी — सत्यापित कानूनी धारा नहीं):"
+            )
+            parts.append(heading)
             for l in laws:
                 sec_str = f" - धारा {l.section}" if l.section else ""
                 parts.append(f"• **{l.actName}{sec_str}**: {l.explanation}")
             parts.append(f"### समाधान / जुर्माना विवरण:\n{punishment.details}")
-            parts.append(f"### अनुशंसित प्राधिकारी:\n• **{authority}**")
+            parts.append(f"### कहाँ शिकायत करें:\n• **{authority}**")
             if docs:
                 parts.append(f"### आवश्यक दस्तावेज:\n• " + f"{nl}• ".join(docs))
         else:
-            parts.append("### वैधानिक प्रावधान सत्यापन:\n• ARAM के उपलब्ध कानूनी डेटाबेस (Legal Corpus) में इस विशिष्ट समस्या से संबंधित कोई प्रत्यक्ष सत्यापित वैधानिक धारा उपलब्ध नहीं है।")
+            parts.append(f"### व्यावहारिक मार्गदर्शन:\n{understanding}")
             if suggested_evidence:
-                parts.append(f"### एकत्रित करने योग्य व्यावहारिक साक्ष्य:\n• " + f"{nl}• ".join(suggested_evidence))
+                parts.append(f"### संभालकर रखने योग्य जानकारी:\n• " + f"{nl}• ".join(suggested_evidence))
         if steps:
-            parts.append(f"### अगले कदम:\n1. " + f"{nl}2. ".join(steps))
+            parts.append(f"### अगले कदम:\n" + nl.join(f"{i+1}. {s}" for i, s in enumerate(steps)))
     else:
-        parts.append(f"### Understanding of Situation:\n{understanding}")
         if not is_fail_closed and laws:
-            parts.append("### Relevant Statutory Provisions & Acts:")
+            heading = (
+                "### Relevant Laws & Sections (Verified Statutory Source):"
+                if has_verified_statute
+                else "### General Legal-Aid Guidance (Informational Template — Not a Verified Statutory Citation):"
+            )
+            parts.append(heading)
             for l in laws:
                 sec_str = f" (Section {l.section})" if l.section else ""
                 parts.append(f"• **{l.actName}{sec_str}**: {l.explanation}")
-            parts.append(f"### Statutory Penalty / Legal Consequence:\n{punishment.details}")
-            parts.append(f"### Recommended Authority Routing:\n• **{authority}**")
+            parts.append(f"### Possible Legal Remedy:\n{punishment.details}")
+            parts.append(f"### Where to Approach:\n• **{authority}**")
             if docs:
-                parts.append(f"### Required Evidence Documents:\n• " + f"{nl}• ".join(docs))
+                parts.append(f"### Documents to Keep Ready:\n• " + f"{nl}• ".join(docs))
         else:
-            parts.append("### Statutory Provision Verification:\n• I could not verify the exact applicable statutory provisions from ARAM's available legal knowledge base for this specific situation.")
+            parts.append(f"### Practical Guidance:\n{understanding}")
             if suggested_evidence:
-                parts.append(f"### Suggested Practical Evidence to Gather:\n• " + f"{nl}• ".join(suggested_evidence))
+                parts.append(f"### Helpful Details to Gather:\n• " + f"{nl}• ".join(suggested_evidence))
         if steps:
-            parts.append(f"### Recommended Procedural Steps:\n1. " + f"{nl}2. ".join(steps))
+            parts.append(f"### Recommended Next Steps:\n" + nl.join(f"{i+1}. {s}" for i, s in enumerate(steps)))
 
     return "\n\n".join(parts)

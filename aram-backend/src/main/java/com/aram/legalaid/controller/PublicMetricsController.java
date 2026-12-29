@@ -41,7 +41,7 @@ public class PublicMetricsController {
         metrics.put("legalGuides", Math.max(helpers, 0));
         metrics.put("districtsCovered", 38);
         metrics.put("updatedAt", LocalDateTime.now().toString());
-        metrics.put("source", "ARAM Statewide Central Civic Registry");
+        metrics.put("source", "ARAM Student Legal Aid Prototype Database");
 
         return ResponseEntity.ok(metrics);
     }

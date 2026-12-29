@@ -158,15 +158,20 @@ export const GoogleAuthModal = ({ isOpen, onClose, defaultRole = 'CITIZEN', defa
           {hasRealGoogleClient ? (
             <div className="space-y-4 text-center py-2">
               <p className="text-xs text-[#4A5D56] dark:text-slate-300 leading-relaxed">
-                Continue with your real Google account. Your Google ID token is verified directly by the ARAM backend.
+                Sign in quickly and securely with your Google account.
               </p>
+              {typeof window !== 'undefined' && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname) && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-100 text-[11px] leading-relaxed text-left">
+                  Google Sign-In is blocked on local Wi-Fi addresses unless this address is added in Google Cloud Console. Please sign in with your <strong>email and password</strong> instead.
+                </div>
+              )}
               <div className="flex justify-center min-h-[44px]">
                 <div ref={gsiContainerRef} aria-label="Sign in with Google" />
               </div>
               {(!gsiReady || loading) && !error && (
                 <div className="inline-flex items-center gap-2 text-xs text-[#65736D]">
                   <Loader2 size={14} className="animate-spin" />
-                  {loading ? 'Verifying Google account...' : 'Loading Google Identity Services...'}
+                  {loading ? 'Signing you in...' : 'Loading Google Sign-In...'}
                 </div>
               )}
             </div>

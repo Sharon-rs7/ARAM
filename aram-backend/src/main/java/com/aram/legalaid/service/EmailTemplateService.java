@@ -66,6 +66,11 @@ public class EmailTemplateService {
             if (type == EmailTemplateType.EMAIL_VERIFICATION_OTP || type == EmailTemplateType.PASSWORD_RESET_OTP) {
                 html.append("        <div style=\"display: inline-block; background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 16px 32px; border-radius: 6px; font-size: 28px; font-weight: 700; letter-spacing: 4px; color: #0f172a;\">")
                     .append(actionOrOtp).append("</div>\n");
+            } else if (type == EmailTemplateType.ADMIN_INVITATION || type == EmailTemplateType.GUIDE_INVITATION) {
+                html.append("        <a href=\"").append(actionOrOtp)
+                    .append("\" style=\"display: inline-block; background-color: #163D32; color: #ffffff; padding: 14px 28px; border-radius: 8px; font-weight: 700; font-size: 15px; text-decoration: none;\">Activate Account &amp; Set Password</a>\n");
+                html.append("        <p style=\"margin: 14px 0 0 0; font-size: 12px; color: #64748b; word-break: break-all;\">Or copy this link into your browser:<br>")
+                    .append("<a href=\"").append(actionOrOtp).append("\" style=\"color: #1F5948;\">").append(actionOrOtp).append("</a></p>\n");
             } else {
                 html.append("        <div style=\"display: inline-block; background-color: #0f172a; color: #ffffff; padding: 12px 24px; border-radius: 6px; font-weight: 600; text-decoration: none;\">")
                     .append(actionOrOtp).append("</div>\n");

@@ -127,7 +127,7 @@ export const chatbotService = {
       documentChecklist: docsList,
       authority: authorityName,
       safetyNotice: safetyText,
-      sourceReference: "ARAM Certified Indian Legal Corpus (1,306 Verified Chunks)"
+      sourceReference: "Indian & Tamil Nadu Legal Guidance"
     };
   },
   askChatbot: async (payload) => {

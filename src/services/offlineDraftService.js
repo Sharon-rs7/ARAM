@@ -102,14 +102,19 @@ export const offlineDraftService = {
     }
   },
 
-  // Queue complaint for offline outbox submission
+  // Queue complaint for offline outbox submission (deduplicated by clientReferenceKey)
   queueSubmission: async (complaintData) => {
     try {
       const db = await openDB();
+      const existing = await offlineDraftService.getQueuedSubmissions();
+      if (complaintData?.clientReferenceKey && existing.some((item) => item.clientReferenceKey === complaintData.clientReferenceKey)) {
+        return true;
+      }
       const tx = db.transaction(QUEUE_STORE, "readwrite");
       const store = tx.objectStore(QUEUE_STORE);
       const record = {
         queuedAt: new Date().toISOString(),
+        clientReferenceKey: complaintData?.clientReferenceKey || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `offline-${Date.now()}`),
         ...complaintData
       };
       store.add(record);

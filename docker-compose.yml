@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # --------------------------------------------------------------------------
   # 1. Primary Self-Hosted LLM Inference (vLLM / Qwen) - Optional GPU Profile
@@ -34,7 +32,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set}
       MYSQL_DATABASE: ${DB_NAME:-aram_db}
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -55,7 +53,7 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?MONGO_PASSWORD must be set}
       MONGO_INITDB_DATABASE: ${MONGO_DB:-aram_ai_logs}
     ports:
-      - "27017:27017"
+      - "27018:27017"
     volumes:
       - mongo_data:/data/db
     healthcheck:
@@ -113,10 +111,10 @@ services:
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN must be set}
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
-      interval: 10s
+      interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 15s
+      retries: 6
+      start_period: 120s
     depends_on:
       redis:
         condition: service_healthy
@@ -136,7 +134,10 @@ services:
     ports:
       - "8082:8082"
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-mysql,prod}
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-mysql}
+      - APP_SEED_ENABLED=${APP_SEED_ENABLED:-false}
+      - SPRING_H2_CONSOLE_ENABLED=${SPRING_H2_CONSOLE_ENABLED:-false}
+      - SPRINGDOC_SWAGGER_UI_ENABLED=${SPRINGDOC_SWAGGER_UI_ENABLED:-false}
       - DB_HOST=mysql-db
       - DB_PORT=3306
       - DB_NAME=${DB_NAME:-aram_db}
@@ -172,6 +173,8 @@ services:
         aliases:
           - core-backend
       aram-public:
+        aliases:
+          - core-backend
 
   frontend:
     build:
@@ -183,6 +186,7 @@ services:
         VITE_AI_SERVICE_BASE_URL: /ai-api
         VITE_USE_MOCKS: "false"
         VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-ouraramsupport@gmail.com}
     container_name: aram-frontend
     restart: always
     ports:

@@ -107,7 +107,7 @@ const DocumentVerificationPanel = () => {
       }
 
       setAnalysisResult(res);
-      toast.success("Document OCR & Evidence Analysis completed successfully!");
+      toast.success("Document checked successfully!");
     } catch (err) {
       console.error("Document analysis error:", err);
       toast.error("Document verification encountered an issue. Please check file format.");
@@ -127,7 +127,7 @@ const DocumentVerificationPanel = () => {
     }
 
     setAttaching(true);
-    const toastId = toast.loading("Attaching document and updating complaint evidence in database...");
+    const toastId = toast.loading("Attaching document to your complaint...");
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -136,7 +136,7 @@ const DocumentVerificationPanel = () => {
 
       const savedDoc = await documentService.uploadDocument(formData);
       toast.dismiss(toastId);
-      toast.success(`Successfully attached to Complaint #${selectedComplaintId} and verified in database!`);
+      toast.success(`Document attached to Complaint #${selectedComplaintId}!`);
       
       // Reload evidence list
       await loadComplaintEvidence(selectedComplaintId);
@@ -203,7 +203,7 @@ const DocumentVerificationPanel = () => {
           <div>
             <h3 className="text-base font-extrabold text-[#18332B] flex items-center gap-2">
               <Sparkles size={18} className="text-[#163D32]" />
-              {t("evidenceVault.analyzerTitle", "Multimodal OCR & Legal Evidence Analyzer")}
+              {t("evidenceVault.analyzerTitle", "Document Check & Readiness Helper")}
             </h3>
             <p className="text-xs text-[#65736D] mt-0.5">
               {t("evidenceVault.analyzerSubtitle", "Upload photographs, deeds, or notices to extract exact text and evaluate legal relevance under Tamil Nadu statutory norms.")}
@@ -255,7 +255,7 @@ const DocumentVerificationPanel = () => {
               <p className="text-xs font-bold text-[#18332B] mt-2">
                 {file ? file.name : t("evidenceVault.uploadBoxTitle", "Click to select or drag & drop document (PDF, PNG, JPG)")}
               </p>
-              <p className="text-[10px] text-[#8B9690] mt-0.5">{t("evidenceVault.uploadBoxSubtitle", "PDF, JPG, JPEG, PNG, WEBP (Max 25MB)")} • Real OCR & Multimodal AI</p>
+              <p className="text-[10px] text-[#8B9690] mt-0.5">{t("evidenceVault.uploadBoxSubtitle", "PDF, JPG, JPEG, PNG, WEBP (Max 25MB)")}</p>
             </div>
           )}
         </div>
@@ -282,7 +282,7 @@ const DocumentVerificationPanel = () => {
             disabled={!file}
             className="flex-1"
           >
-            {analyzing ? t("evidenceVault.verifyingBtn", "Analyzing Document OCR & Evidence...") : t("evidenceVault.verifyBtn", "Verify Document Readiness")}
+            {analyzing ? t("evidenceVault.verifyingBtn", "Checking Document...") : t("evidenceVault.verifyBtn", "Check Document")}
           </Button>
 
           {selectedComplaintId && (
@@ -383,7 +383,7 @@ const DocumentVerificationPanel = () => {
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-extrabold uppercase text-[#163D32] tracking-wider flex items-center gap-1.5">
                   <FileCheck size={14} className="text-[#1F5948]" />
-                  Exact Document Content (OCR Transcribed):
+                  Text Read from Document:
                 </span>
                 {fullText && (
                   <button
@@ -466,7 +466,7 @@ const DocumentVerificationPanel = () => {
                 Attached Evidence for Complaint #{selectedComplaintId}
               </h4>
               <p className="text-[11px] text-[#65736D]">
-                Records securely hashed and stored in MySQL database (`documents` & `document_verification_results`)
+                Your document is saved safely with your complaint record.
               </p>
             </div>
             <span className="text-xs font-bold text-[#163D32] bg-[#DCEBDD] px-2.5 py-1 rounded-full">
@@ -593,7 +593,7 @@ const DocumentVerificationPanel = () => {
               {/* OCR Transcribed Text */}
               <div className="p-3.5 bg-white rounded-xl border border-[#E6E1D8] space-y-2">
                 <span className="text-[10px] font-extrabold uppercase text-[#163D32] block">
-                  Transcribed Text / OCR Content:
+                  Text Read from Document:
                 </span>
                 <div className="p-3 bg-[#FAF8F5] rounded-lg border border-[#E4DDD0] font-mono text-xs text-[#1D362C] leading-relaxed select-text whitespace-pre-wrap max-h-40 overflow-y-auto">
                   {viewingResultModal.verification.ocrText || viewingResultModal.verification.maskedOcrText || "(No textual content detected in this image)"}

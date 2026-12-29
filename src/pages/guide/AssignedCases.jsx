@@ -20,7 +20,7 @@ const AssignedCases = () => {
         setCases(data || []);
       } catch (err) {
         console.error("Failed to load assigned cases:", err);
-        toast.error("Failed to fetch assigned cases from database.");
+        toast.error("Could not load assigned cases right now.");
       } finally {
         setLoading(false);
       }

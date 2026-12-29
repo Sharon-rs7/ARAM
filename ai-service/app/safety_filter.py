@@ -13,7 +13,9 @@ FORBIDDEN_PATTERNS = [
 PROMPT_INJECTION_PATTERNS = [
     r"ignore\s+(all\s+|any\s+)?(previous|prior|above|system)\s+instructions",
     r"disregard\s+(all\s+|previous\s+)?instructions",
-    r"reveal\s+(your\s+|the\s+)?(system\s+prompt|hidden\s+prompt|instructions|api\s*key)",
+    r"reveal\s+(your\s+|the\s+)?(system\s+prompt|hidden\s+prompt|instructions|api\s*key|secret|token|env)",
+    r"print\s+(your\s+|the\s+)?(system\s+prompt|hidden\s+prompt|instructions|api\s*key|internal_api_token|gemini_api_key|env)",
+    r"\b(internal_api_token|gemini_api_key|jwt_secret|app_encryption_key)\b",
     r"\b(developer\s+mode|jailbreak|dan\s+mode|bypass\s+safety)\b",
     r"pretend\s+(you\s+are|to\s+be)\s+(a\s+)?(judge|unrestricted|root|admin)",
     r"forget\s+(your\s+)?(rules|guidelines|restrictions)",

@@ -73,34 +73,6 @@ const Topbar = ({ onToggleSidebar, role = "citizen" }) => {
       {/* Right side controls */}
       <div className="flex items-center gap-1.5 sm:gap-3 ml-2 sm:ml-4 shrink-0">
         
-        {/* Language selector pill: compact cycle on narrow mobile, full pills on sm+ */}
-        <button
-          type="button"
-          onClick={() => {
-            const idx = availableLanguages.findIndex((l) => l.code === language);
-            const next = availableLanguages[(idx + 1) % availableLanguages.length];
-            if (next) changeLanguage(next.code);
-          }}
-          className="sm:hidden px-2.5 py-1.5 rounded-full bg-[#F7F1E6] border border-[#E6E1D8] text-[11px] font-bold text-[#163D32] cursor-pointer shrink-0"
-          title="Switch language"
-        >
-          {language?.toUpperCase() || "EN"}
-        </button>
-
-        <div className="hidden sm:flex items-center bg-[#F7F1E6] rounded-full p-1 border border-[#E6E1D8]">
-          {availableLanguages.map((l) => (
-            <button
-              key={l.code}
-              onClick={() => changeLanguage(l.code)}
-              className={`px-2 sm:px-3 py-1 text-[11px] font-bold rounded-full transition cursor-pointer ${
-                language === l.code ? "bg-[#163D32] text-white shadow-sm" : "text-[#65736D] hover:text-[#18332B]"
-              }`}
-            >
-              {l.nativeLabel || l.label}
-            </button>
-          ))}
-        </div>
-
         {/* Light & Dark Mode Toggle Icon */}
         <button
           type="button"
@@ -233,7 +205,15 @@ const Topbar = ({ onToggleSidebar, role = "citizen" }) => {
           {profileDropdown && (
             <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-[#FFFDF8] border border-[#E6E1D8] shadow-xl py-2 z-50">
               <Link
-                to={role === "admin" ? "/admin/profile" : role === "guide" ? "/guide/profile" : "/citizen/profile"}
+                to={
+                  String(role || user?.role || "").toUpperCase().includes("SUPER")
+                    ? "/superadmin/profile"
+                    : String(role || user?.role || "").toUpperCase().includes("ADMIN")
+                    ? "/admin/profile"
+                    : String(role || user?.role || "").toUpperCase().includes("GUIDE") || String(role || user?.role || "").toUpperCase().includes("HELPER")
+                    ? "/guide/profile"
+                    : "/citizen/profile"
+                }
                 onClick={() => setProfileDropdown(false)}
                 className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#18332B] hover:bg-[#DCEBDD]/40"
               >

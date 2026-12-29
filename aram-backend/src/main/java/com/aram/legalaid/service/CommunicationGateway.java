@@ -67,7 +67,7 @@ public class CommunicationGateway {
                 String waMsg = String.format(
                         "🟢 *ARAM — Grievance Registered*\n\n" +
                         "Vanakkam %s,\n" +
-                        "Your grievance has been successfully submitted to the ARAM civic registry.\n\n" +
+                        "Your request has been saved on the ARAM Legal Assistance platform (not an official government filing).\n\n" +
                         "📋 *Case ID:* %s\n" +
                         "📍 *District:* %s\n" +
                         "📌 *Status:* AI Analysis in Progress\n\n" +

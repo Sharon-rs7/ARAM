@@ -208,7 +208,7 @@ const Profile = () => {
       setIsEditing(false);
       setConflictData(null);
       toast.dismiss(toastId);
-      toast.success(claimMobile ? "Mobile number transferred & profile updated successfully!" : "Citizen profile and jurisdiction updated successfully in database!");
+      toast.success(claimMobile ? "Mobile number updated and profile saved!" : "Your profile and district have been saved.");
     } catch (err) {
       toast.dismiss(toastId);
       const msg = err.response?.data?.message || err.message || "";
@@ -248,7 +248,7 @@ const Profile = () => {
       setIsEditing(false);
       setConflictData(null);
       toast.dismiss(toastId);
-      toast.success("District and address updated successfully in database!");
+      toast.success("District and address saved.");
     } catch (err) {
       toast.dismiss(toastId);
       toast.error("Failed to update district: " + (err.response?.data?.message || err.message));

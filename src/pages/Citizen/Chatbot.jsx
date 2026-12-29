@@ -11,7 +11,7 @@ import { complaintService } from "@/services/complaintService";
 import { speechService } from "@/services/speechService";
 import { voiceService } from "@/services/voiceService";
 import { useAuth } from "@/context/AuthContext";
-import { useLanguage, availableLanguages } from "@/context/LanguageContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useNotifications } from "@/context/NotificationContext";
 import { toast } from "sonner";
 import { ARAMAvatar } from "@/components/common/brand/ARAMAvatar";
@@ -97,7 +97,7 @@ const Chatbot = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isGuest = !user;
-  const { language, changeLanguage } = useLanguage();
+  const { language } = useLanguage();
   const { fetchNotifications } = useNotifications();
 
   const [messages, setMessages] = useState([
@@ -198,7 +198,7 @@ const Chatbot = () => {
       return;
     }
     setSubmittingComplaint(true);
-    const toastId = toast.loading("Registering complaint in ARAM Legal Registry...");
+    const toastId = toast.loading("Submitting your complaint...");
 
     try {
       const caseData = assessmentData || activeCaseContext;
@@ -233,7 +233,7 @@ const Chatbot = () => {
         sender: "ai",
         isComplaintSuccess: true,
         complaintId: res.id,
-        text: `✅ **Grievance Registered Successfully in ARAM Registry!**\n\n📋 **Complaint Reference ID**: #${res.id}\n📁 **Category**: ${res.category || finalCat}\n⚡ **Priority Level**: ${res.priority || finalPriority}\n📍 **Assigned Jurisdiction**: ${res.district || "Coimbatore"}\n\nOur legal aid volunteer network and DLSA grievance cell have been notified. You can track real-time resolution progress anytime under **Track Complaints**.`,
+        text: `✅ **Complaint Submitted!**\n\n📋 **Reference Number**: #${res.id}\n📁 **Category**: ${res.category || finalCat}\n⚡ **Priority**: ${res.priority || finalPriority}\n📍 **District**: ${res.district || "Coimbatore"}\n\nOur volunteer Legal Guide team has been notified. You can check updates anytime under **Track Complaints**.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 
@@ -285,19 +285,8 @@ const Chatbot = () => {
     setInputQuery("");
     setLoading(true);
 
-    // Resolve target speaking language
-    let targetLang = "en";
-    if (languageHint) {
-      const lh = languageHint.toLowerCase();
-      targetLang = (lh.includes("tam") || lh === "ta" || lh.includes("tang")) ? "ta" :
-                   (lh.includes("hin") || lh === "hi" || lh.includes("hing")) ? "hi" : "en";
-    } else if (/[\u0B80-\u0BFF]/.test(text) || /\b(romba|illai|illa|vanakkam|sollunga|kudunga|panren|panna|irukku|sambalam|macha|nanba)\b/i.test(text)) {
-      targetLang = "ta";
-    } else if (/[\u0900-\u097F]/.test(text) || /\b(karo|chahiye|batao|madad|mera|meri|mujhe|aapko|shikayat|namaste)\b/i.test(text)) {
-      targetLang = "hi";
-    } else if (language && (language.startsWith("ta") || language.startsWith("hi"))) {
-      targetLang = language.startsWith("ta") ? "ta" : "hi";
-    }
+    // Always let the assistant detect the user's exact message language/mix silently
+    const targetLang = languageHint ? languageHint : "auto";
 
     try {
       const response = await chatbotService.askLegalAI({
@@ -381,11 +370,15 @@ const Chatbot = () => {
     browserCapturedRef.current = "";
     setVoiceMeta(null);
 
-    const speechLang = language?.startsWith("ta")
-      ? "ta-IN"
-      : language?.startsWith("hi")
-      ? "hi-IN"
-      : "en-IN";
+    const speechLang = language?.startsWith("ta") ? "ta-IN" : "en-IN";
+
+    // On mobile over plain HTTP (not localhost/HTTPS), browsers block microphone APIs.
+    if (!window.isSecureContext) {
+      toast.error("Voice input needs a secure HTTPS connection on mobile. Please type your message instead.", {
+        duration: 7000
+      });
+      return;
+    }
 
     // 1. Browser Native SpeechRecognition for zero-latency recognition
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -474,8 +467,8 @@ const Chatbot = () => {
         if (chunks.length === 0) {
           if (capturedFallback) {
             setInputQuery(capturedFallback);
-            setVoiceMeta({ detectedLanguage: speechLang === "ta-IN" ? "Tamil" : speechLang === "hi-IN" ? "Hindi" : "English" });
-            toast.info("Please verify your spoken text below before pressing Send.");
+            setVoiceMeta({ detectedLanguage: speechLang === "ta-IN" ? "Tamil" : "English" });
+            toast.info("Please check your text below before pressing Send.");
             if (inputRef.current) inputRef.current.focus();
           } else {
             toast.info("No speech detected. Please speak clearly.");
@@ -484,7 +477,7 @@ const Chatbot = () => {
         }
 
         const audioBlob = new Blob(chunks, { type: mimeType || "audio/webm" });
-        const toastId = toast.loading("Transcribing voice with ARAM AI...");
+        const toastId = toast.loading("Converting your voice to text...");
         try {
           const res = await speechService.transcribeAudio(audioBlob, speechLang);
           toast.dismiss(toastId);
@@ -494,9 +487,9 @@ const Chatbot = () => {
           
           if (finalText) {
             setInputQuery(finalText);
-            const detected = res?.detectedLanguage || (/[\u0B80-\u0BFF]/.test(finalText) ? "Tamil" : /[\u0900-\u097F]/.test(finalText) ? "Hindi" : "English");
+            const detected = /[\u0B80-\u0BFF]/.test(finalText) ? "Tamil" : "English";
             setVoiceMeta({ detectedLanguage: detected, confidence: res?.confidence });
-            toast.success(`Speech transcribed (${detected})! Review or edit below, then press Send.`);
+            toast.success("Voice ready! Review or edit below, then press Send.");
             if (inputRef.current) {
               inputRef.current.focus();
             }
@@ -508,11 +501,11 @@ const Chatbot = () => {
           console.error("Voice transcription fallback notice:", err);
           if (browserCapturedRef.current) {
             setInputQuery(browserCapturedRef.current);
-            setVoiceMeta({ detectedLanguage: speechLang === "ta-IN" ? "Tamil" : speechLang === "hi-IN" ? "Hindi" : "English" });
-            toast.success("Speech captured via browser! Review or edit below, then press Send.");
+            setVoiceMeta({ detectedLanguage: speechLang === "ta-IN" ? "Tamil" : "English" });
+            toast.success("Voice ready! Review or edit below, then press Send.");
             if (inputRef.current) inputRef.current.focus();
           } else {
-            toast.error("Voice transcription failed. Please try again or type manually.");
+            toast.error("Couldn't hear that clearly. Please try again or type your message.");
           }
         }
       };
@@ -597,9 +590,6 @@ const Chatbot = () => {
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.2 rounded-full border border-emerald-200">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Online & Ready
-                </span>
-                <span className="text-[10px] text-[#8B9690] hidden sm:inline">
-                  Tamil • Tanglish • English • Hindi
                 </span>
               </div>
             </div>
@@ -726,7 +716,7 @@ const Chatbot = () => {
                     {msg.sender === "ai" ? (
                       <ReadAloudButton 
                         text={msg.text} 
-                        language={language?.startsWith("ta") ? "ta-IN" : language?.startsWith("hi") ? "hi-IN" : "en-IN"} 
+                        language={/[\u0B80-\u0BFF]/.test(msg.text) ? "ta-IN" : "en-IN"} 
                       />
                     ) : <span />}
                     <span className={`text-[9px] font-mono shrink-0 ${msg.sender === "user" ? "text-emerald-100/75" : "text-[#8B9690]"}`}>
@@ -788,7 +778,7 @@ const Chatbot = () => {
               <ARAMAvatar size="xs" state="thinking" showStatus={false} />
               <div className="flex items-center gap-2">
                 <Loader2 className="animate-spin text-[#E8C978]" size={15} />
-                <span>Checking verified statutory sections & formulating guidance...</span>
+                <span>Finding the best next steps for you...</span>
               </div>
             </div>
           )}
@@ -796,55 +786,14 @@ const Chatbot = () => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Bar with Auto-Detect & Language Bar */}
+        {/* Input Bar */}
         <div className="p-2.5 sm:p-3 rounded-3xl bg-[#FFFDF8] border border-[#E6E1D8] shadow-xs space-y-2">
-          
-          {/* Auto-Detect Status & Supported Languages Info */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 pt-0.5 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#DCEBDD] text-[#163D32] border border-[#c5ddc6]">
-                <Sparkles size={11} className="text-[#1F5948]" />
-                Auto-Detect Active
-              </span>
-              <span className="text-[10px] text-[#65736D]">
-                <span className="font-semibold text-[#18332B]">Available:</span> தமிழ் (Tamil) • English • हिंदी (Hindi) • Tanglish • Hinglish
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <Globe size={12} className="text-[#65736D]" />
-              <button
-                onClick={() => changeLanguage("auto")}
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${
-                  (language === "auto" || !language)
-                    ? "bg-[#163D32] text-white shadow-2xs"
-                    : "bg-[#F7F1E6]/70 text-[#65736D] hover:bg-[#E6E1D8]"
-                }`}
-                title="Auto detect language"
-              >
-                Auto
-              </button>
-              {availableLanguages.map((lang) => (
-                <button
-                  key={lang.code}
-                  onClick={() => changeLanguage(lang.code)}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${
-                    language === lang.code
-                      ? "bg-[#163D32] text-white shadow-2xs"
-                      : "bg-[#F7F1E6]/70 text-[#65736D] hover:bg-[#E6E1D8]"
-                  }`}
-                >
-                  {lang.nativeLabel}
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Voice Transcript Verification Banner */}
           {voiceMeta && inputQuery.trim() && (
             <div className="mb-2 px-3 py-2 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-between gap-2 text-[11px] text-[#0F2744]">
               <span className="font-medium">
-                <strong>Voice Captured ({voiceMeta.detectedLanguage})</strong> — Please verify or edit your spoken grievance below before sending.
+                <strong>Voice captured</strong> — Please check or edit your message below before sending.
               </span>
               <button
                 type="button"
@@ -865,7 +814,7 @@ const Chatbot = () => {
                   ? "bg-red-600 text-white animate-pulse shadow-md px-3.5" 
                   : "bg-[#DCEBDD] text-[#163D32] hover:bg-[#c6dcc7] border border-[#c5ddc6]"
               }`}
-              title="Voice Input (Auto-Detect: Tamil, English, Hindi, Tanglish, Hinglish)"
+              title="Voice input"
             >
               <Mic size={17} />
               {isRecording && <span className="text-[11px] font-bold hidden sm:inline">Listening...</span>}
@@ -877,7 +826,7 @@ const Chatbot = () => {
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
-              placeholder="Type or speak in Tamil, Tanglish, English, or Hindi..."
+              placeholder="Tell me what happened..."
               className="flex-1 bg-[#FAF8F5] border border-[#E6E1D8] focus:border-[#163D32] focus:bg-[#FFFDF8] rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#18332B] placeholder-[#8B9690] outline-none transition shadow-2xs"
             />
 

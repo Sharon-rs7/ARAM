@@ -281,7 +281,11 @@ public class CaseCommunicationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
 
         // Access checks
-        if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN) {
+        if (currentUser.getRole() == Role.ADMIN && currentUser.getDistrict() != null && !currentUser.getDistrict().equalsIgnoreCase("GLOBAL")) {
+            if (complaint.getDistrict() == null || !complaint.getDistrict().equalsIgnoreCase(currentUser.getDistrict())) {
+                throw new ForbiddenException("Access to this chat is forbidden for your district");
+            }
+        } else if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN) {
             boolean isCitizenOwner = currentUser.getId().equals(complaint.getUser().getId());
             boolean isAssignedHelper = complaint.getAssignedHelper() != null && currentUser.getId().equals(complaint.getAssignedHelper().getId());
             if (!isCitizenOwner && !isAssignedHelper) {
@@ -299,7 +303,11 @@ public class CaseCommunicationService {
         Complaint complaint = complaintRepository.findById(complaintId)
                 .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
 
-        if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN) {
+        if (currentUser.getRole() == Role.ADMIN && currentUser.getDistrict() != null && !currentUser.getDistrict().equalsIgnoreCase("GLOBAL")) {
+            if (complaint.getDistrict() == null || !complaint.getDistrict().equalsIgnoreCase(currentUser.getDistrict())) {
+                throw new ForbiddenException("You cannot send messages to a case outside your district");
+            }
+        } else if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN) {
             boolean isCitizenOwner = currentUser.getId().equals(complaint.getUser().getId());
             boolean isAssignedHelper = complaint.getAssignedHelper() != null && currentUser.getId().equals(complaint.getAssignedHelper().getId());
             if (!isCitizenOwner && !isAssignedHelper) {

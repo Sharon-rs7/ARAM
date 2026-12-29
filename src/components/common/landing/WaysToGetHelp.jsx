@@ -50,7 +50,7 @@ const WaysToGetHelp = () => {
       recorder.start();
       setMediaRecorder(recorder);
       setIsRecording(true);
-      toast.info("Listening... Speak your grievance in Tamil, Hindi, or English.");
+      toast.info("Listening... Speak your issue in Tamil or English.");
     } catch (err) {
       toast.error("Microphone permission required. Opening AI assistant...");
       navigate("/chatbot");
@@ -63,12 +63,12 @@ const WaysToGetHelp = () => {
       icon: Mic,
       title: t("waysToGetHelp.speakTitle", "Speak"),
       subtitle: t("waysToGetHelp.speakSubtitle", "Voice-First Assistance"),
-      desc: t("waysToGetHelp.speakDesc", "Describe your issue naturally in Tamil, English, or Hindi using your voice."),
+      desc: t("waysToGetHelp.speakDesc", "Describe your issue naturally in Tamil or English using your voice."),
       actionLabel: isRecording ? t("waysToGetHelp.speakListening", "Listening...") : t("waysToGetHelp.speakAction", "Tap to Speak"),
       action: handleVoice,
       active: isRecording,
       color: "bg-[#DCEBDD] text-[#163D32]",
-      badge: t("waysToGetHelp.speakBadge", "Tamil • Hindi • English")
+      badge: t("waysToGetHelp.speakBadge", "Tamil • English")
     },
     {
       id: "type",
@@ -90,7 +90,7 @@ const WaysToGetHelp = () => {
       actionLabel: t("waysToGetHelp.uploadAction", "Inspect Documents"),
       action: () => navigate("/citizen/submit-complaint"),
       color: "bg-[#E8C978]/40 text-[#7A5A0A]",
-      badge: t("waysToGetHelp.uploadBadge", "Deep OCR Ready")
+      badge: t("waysToGetHelp.uploadBadge", "Smart Scan Ready")
     },
     {
       id: "connect",

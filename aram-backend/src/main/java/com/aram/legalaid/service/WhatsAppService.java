@@ -2,7 +2,10 @@ package com.aram.legalaid.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -19,6 +22,9 @@ import java.util.*;
 public class WhatsAppService {
 
     private static final Logger log = LoggerFactory.getLogger(WhatsAppService.class);
+
+    @Autowired(required = false)
+    private Environment environment;
 
     @Value("${whatsapp.enabled:true}")
     private boolean whatsappEnabled;
@@ -45,6 +51,10 @@ public class WhatsAppService {
         this.restTemplate = new RestTemplate(factory);
     }
 
+    private boolean isProductionProfile() {
+        return environment != null && environment.acceptsProfiles(Profiles.of("prod", "production"));
+    }
+
     /**
      * Sends a direct text message via WhatsApp.
      */
@@ -58,6 +68,10 @@ public class WhatsAppService {
 
         if (isSandboxMode()) {
             recordOutbox("TEXT", formattedMobile, message, null, null);
+            if (isProductionProfile()) {
+                log.error("[WHATSAPP PROD GUARD] Sandbox/mock mode under production profile; refusing silent success");
+                return false;
+            }
             log.info("[WHATSAPP SANDBOX] Text queued (len={})", message != null ? message.length() : 0);
             return true;
         }
@@ -112,6 +126,10 @@ public class WhatsAppService {
 
         if (isSandboxMode()) {
             recordOutbox("TEMPLATE:" + templateName, formattedMobile, paramSummary, null, null);
+            if (isProductionProfile()) {
+                log.error("[WHATSAPP PROD GUARD] Template [{}] blocked from silent sandbox success in production", templateName);
+                return false;
+            }
             log.info("[WHATSAPP SANDBOX] Template [{}] queued", templateName);
             return true;
         }
@@ -161,6 +179,10 @@ public class WhatsAppService {
 
         if (isSandboxMode()) {
             recordOutbox("DOCUMENT:" + filename, formattedMobile, caption + " (" + (pdfBytes != null ? pdfBytes.length : 0) + " bytes)", "SANDBOX_OK", null);
+            if (isProductionProfile()) {
+                log.error("[WHATSAPP PROD GUARD] Document [{}] blocked from silent sandbox success in production", filename);
+                return false;
+            }
             log.info("[WHATSAPP SANDBOX] Document [{}] ({} bytes) dispatched to {}: {}", 
                     filename, pdfBytes != null ? pdfBytes.length : 0, maskPhone(formattedMobile), caption);
             return true;

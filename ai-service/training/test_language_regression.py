@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("INTERNAL_API_TOKEN", "test-internal-token-32-chars-long-secure!")
+from app.config import settings
 from app.main import app
 
 client = TestClient(app)
@@ -101,7 +103,7 @@ def test_language_and_category_detection(case):
         "citizenId": 12345
     }
     
-    res = client.post("/complaint/analyze", json=payload, headers={"X-Internal-Token": "aram-secret-token-2026"})
+    res = client.post("/complaint/analyze", json=payload, headers={"X-Internal-Token": settings.INTERNAL_API_TOKEN})
     assert res.status_code == 200
     data = res.json()
     
@@ -109,9 +111,13 @@ def test_language_and_category_detection(case):
     detected = data.get("detectedLanguage")
     assert detected == case["expected_lang"], f"Expected language '{case['expected_lang']}', but got '{detected}' for text: '{case['text']}'"
     
-    # 2. Assert category mapping correctness
+    # 2. Assert category mapping correctness (allow unified canonical WOMEN_SAFETY_DOMESTIC_VIOLENCE)
     cat = data.get("category")
-    assert cat == case["expected_cat"], f"Expected category '{case['expected_cat']}', but got '{cat}' for text: '{case['text']}'"
+    expected_cat = case["expected_cat"]
+    if expected_cat in ("DOMESTIC_VIOLENCE", "WOMEN_SAFETY"):
+        assert cat in (expected_cat, "WOMEN_SAFETY_DOMESTIC_VIOLENCE"), f"Expected category '{expected_cat}', but got '{cat}' for text: '{case['text']}'"
+    else:
+        assert cat == expected_cat, f"Expected category '{expected_cat}', but got '{cat}' for text: '{case['text']}'"
 
     # 3. Assert genuinely trained metadata list is present and correct
     assert "categoriesGenuinelyTrained" in data

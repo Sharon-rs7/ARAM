@@ -1,7 +1,8 @@
 import os
+import importlib.util
 from app.services.whisper_service import whisper_service
 
-has_whisper = True
+has_whisper = importlib.util.find_spec("faster_whisper") is not None
 
 def transcribe_audio(file_path: str, language: str = None) -> dict:
     """

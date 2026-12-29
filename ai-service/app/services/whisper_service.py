@@ -62,14 +62,24 @@ class WhisperService:
             lang = None
             if language_code:
                 clean_lang = language_code.strip().lower()
-                if "ta" in clean_lang:
-                    lang = "ta"
-                elif "hi" in clean_lang:
-                    lang = "hi"
-                elif "en" in clean_lang:
-                    lang = "en"
+                if clean_lang not in ("auto", "detect", ""):
+                    lang_aliases = {
+                        "ta": "ta", "tamil": "ta",
+                        "hi": "hi", "hindi": "hi",
+                        "en": "en", "english": "en",
+                        "te": "te", "telugu": "te",
+                        "kn": "kn", "kannada": "kn",
+                        "ml": "ml", "malayalam": "ml",
+                        "mr": "mr", "marathi": "mr",
+                        "bn": "bn", "bengali": "bn",
+                        "gu": "gu", "gujarati": "gu",
+                        "pa": "pa", "punjabi": "pa",
+                        "ur": "ur", "urdu": "ur",
+                    }
+                    base = clean_lang.split("-")[0]
+                    lang = lang_aliases.get(clean_lang) or lang_aliases.get(base)
 
-            # Language resolution (ta, hi, en, or None for native auto-detect)
+            # Language resolution (None triggers Whisper native multi-language auto-detection)
             segments, info = self.model.transcribe(
                 audio_path,
                 language=lang,
@@ -86,8 +96,8 @@ class WhisperService:
                     prob = math.exp(segment.avg_logprob)
                     segment_confidences.append(prob)
                 
-            # Strip any hallucinated Cyrillic, Arabic, or CJK characters
-            cleaned_text = re.sub(r'[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]+', '', " ".join(text_segments)).strip()
+            # Strip only stray Cyrillic/CJK hallucinations while preserving Indian/Urdu scripts
+            cleaned_text = re.sub(r'[\u0400-\u04FF\u4E00-\u9FFF]+', '', " ".join(text_segments)).strip()
             full_transcript = re.sub(r'\s+', ' ', cleaned_text).strip()
             
             if not full_transcript:
@@ -102,7 +112,7 @@ class WhisperService:
             avg_confidence = (sum(segment_confidences) / len(segment_confidences)) if segment_confidences else info.language_probability
             
             det_base = (info.language or "en").split("-")[0].lower() if hasattr(info, "language") and info.language else "en"
-            det_lang = det_base if det_base in ["ta", "hi", "en"] else "en"
+            det_lang = det_base or "en"
 
             return {
                 "transcript": full_transcript,

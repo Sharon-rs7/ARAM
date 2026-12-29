@@ -7,9 +7,11 @@ import {
 import { toast } from "sonner";
 import { userService } from "@/services/userService";
 import { useTheme } from "@/context/ThemeContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function SettingsCenter({ role = "citizen" }) {
   const { mode, setMode } = useTheme();
+  const { changeLanguage } = useLanguage();
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -152,6 +154,7 @@ export default function SettingsCenter({ role = "citizen" }) {
       };
 
       await userService.updateMe(payload);
+      changeLanguage(preferredLang === "Tamil" ? "ta-IN" : "en-IN");
       
       // Save local preferences
       localStorage.setItem("local_settings", JSON.stringify({
@@ -346,7 +349,6 @@ export default function SettingsCenter({ role = "citizen" }) {
               >
                 <option value="English">English</option>
                 <option value="Tamil">Tamil</option>
-                <option value="Hindi">Hindi</option>
               </select>
             </div>
           </div>
@@ -568,7 +570,7 @@ export default function SettingsCenter({ role = "citizen" }) {
                   type="text"
                   value={languagesKnown}
                   onChange={(e) => setLanguagesKnown(e.target.value)}
-                  placeholder="e.g. English, Tamil, Hindi"
+                  placeholder="e.g. English, Tamil"
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 px-4 text-xs font-medium focus:border-indigo-500 outline-none"
                 />
               </div>
@@ -682,7 +684,6 @@ export default function SettingsCenter({ role = "citizen" }) {
               >
                 <option value="English">English</option>
                 <option value="Tamil">Tamil</option>
-                <option value="Hindi">Hindi</option>
               </select>
             </div>
             <div>

@@ -27,6 +27,16 @@ public class RegionalAdminService {
         this.userRepository = userRepository;
     }
 
+    public static String normalizeDistrictAlias(String name) {
+        if (name == null) return "";
+        String t = name.trim();
+        if (t.equalsIgnoreCase("Trichy") || t.equalsIgnoreCase("Tiruchy")) return "Tiruchirappalli";
+        if (t.equalsIgnoreCase("Tuticorin")) return "Thoothukudi";
+        if (t.equalsIgnoreCase("Kanniyakumari")) return "Kanyakumari";
+        if (t.equalsIgnoreCase("Villupuram")) return "Viluppuram";
+        return t;
+    }
+
     private void validateDistrictAccess(User admin, String targetDistrict) {
         if (admin.getRole() == Role.SUPER_ADMIN) {
             return; // Super Admin has unrestricted statewide access to all 38 districts
@@ -35,7 +45,9 @@ public class RegionalAdminService {
             return; // Global or Statewide admin has access to all districts
         }
         if (admin.getRole() == Role.ADMIN) {
-            if (admin.getDistrict() == null || !admin.getDistrict().equalsIgnoreCase(targetDistrict)) {
+            String adminDist = normalizeDistrictAlias(admin.getDistrict());
+            String reqDist = normalizeDistrictAlias(targetDistrict);
+            if (adminDist.isEmpty() || !adminDist.equalsIgnoreCase(reqDist)) {
                 throw new ForbiddenException("Access Denied: You are restricted strictly to your assigned district: " + admin.getDistrict());
             }
         }

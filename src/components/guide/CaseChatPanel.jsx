@@ -27,12 +27,12 @@ export default function CaseChatPanel({ complaintId, userRole }) {
 
   const handleStartCall = () => {
     setCallActive(true);
-    setCallStateText("Connecting WebRTC signaling channel...");
+    setCallStateText("Connecting secure voice call...");
     setTimeout(() => {
       setCallStateText("Exchanging secure ICE SDP headers...");
       setTimeout(() => {
         setCallStateText("Encrypted voice pipeline ready");
-        toast.success("WebRTC Secure Audio Connection Established!");
+        toast.success("Secure voice call connected!");
       }, 1000);
     }, 8000); // 8 seconds of signaling connection sequence
   };
@@ -560,7 +560,7 @@ export default function CaseChatPanel({ complaintId, userRole }) {
             </div>
 
             <div className="space-y-1">
-              <h4 className="text-base font-bold tracking-wide">ARAM Secure WebRTC Voice Call</h4>
+              <h4 className="text-base font-bold tracking-wide">ARAM Secure Voice Call</h4>
               <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
                 {userRole === "HELPER" ? "Citizen Peer Connection" : "Legal Guide Peer Connection"}
               </p>
@@ -589,7 +589,7 @@ export default function CaseChatPanel({ complaintId, userRole }) {
                 onClick={() => {
                   setCallActive(false);
                   setCallStateText("Idle");
-                  toast.error("WebRTC Voice Call Terminated");
+                  toast.error("Voice call ended.");
                 }}
                 className="h-12 w-12 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center text-white transition transform active:scale-95 cursor-pointer shadow-lg shadow-rose-900/40"
                 title="Hang Up"

@@ -236,6 +236,7 @@ public class AuthService {
 
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setStatus(UserStatus.ACTIVE);
+        user.setForcePasswordChange(false);
         userRepository.save(user);
         
         invitation.setUsed(true);

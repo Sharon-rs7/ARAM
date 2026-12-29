@@ -7,7 +7,7 @@ const AIHumanBridge = () => {
   const { t } = useLanguage();
 
   const aiCapabilities = [
-    "Multilingual speech and text interaction in Tamil, English & Hindi",
+    "Speech and text support in Tamil & English",
     "Preliminary statutory case understanding and issue categorization",
     "Grounded legal information retrieval from verified Indian legal codes",
     "Evidence document organization and legibility inspection",
@@ -103,7 +103,7 @@ const AIHumanBridge = () => {
                         {t("aiHuman.humanTitle", "Human Support")}
                       </h3>
                       <p className="text-[11px] text-[#DCEBDD]/80">
-                        {t("aiHuman.humanSubtitle", "Accredited DLSA & Legal Guides")}
+                        {t("aiHuman.humanSubtitle", "Volunteer Guides & DLSA Pathways")}
                       </p>
                     </div>
                   </div>
